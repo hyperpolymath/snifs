@@ -24,7 +24,7 @@
 
 * Deployed and dogfooded on the snifs project itself
 * CI passing (dogfood-gate, hypatia-scan, static-analysis-gate)
-* `TEST-NEEDS.md` documents the test matrix
+* link:TEST-NEEDS.adoc[Test inventory] documents the test matrix
 * No home failures
 * Deep code and folder annotation in place per CRG v2 requirements
 

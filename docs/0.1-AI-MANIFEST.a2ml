@@ -13,7 +13,9 @@ description: |
   subdirectories.
 
 canonical_locations:
-  quickstart: "QUICKSTART.adoc"
+  quickstart: "../QUICKSTART-USER.adoc"
+  developer_quickstart: "../QUICKSTART-DEV.adoc"
+  maintainer_quickstart: "../QUICKSTART-MAINTAINER.adoc"
   state_visualizer: "STATE-VISUALIZER.adoc"
   governance: "governance/"
   architecture: "architecture/"

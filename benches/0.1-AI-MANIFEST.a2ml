@@ -14,7 +14,6 @@ description: |
 canonical_locations:
   safety_assertion: "assert_safer.py"
   eval_driver: "snif_eval.sh"
-  template_bench: "template_bench.sh"
 
 invariants:
   - "Generated outputs (eval_results.json, eval_tmp/) are build artifacts and MUST NOT be committed."
