@@ -86,30 +86,28 @@ pub extern "C" fn snif_dealloc(ptr: u32, len: u32) {
 
 /// Read-only buffer NIF: sum n f32s at ptr.
 ///
-/// # Panics
-///
-/// Traps unless (ptr, n) lies inside a live `snif_alloc` block and ptr is
+/// Traps (wasm `unreachable`) unless (ptr, n) lies inside a live `snif_alloc` block and ptr is
 /// 4-aligned.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
 pub extern "C" fn sum_f32(ptr: u32, n: u32) -> f32 {
     let Some(mut r) = snif_abi::f32_region(ptr as usize, n as usize) else {
-        panic!("sum_f32: region outside a live snif_alloc block")
+        // Contract violation: trap at once. The host sees {:error, _}.
+        core::arch::wasm32::unreachable()
     };
     snif_logic::sum_f32(r.as_mut_slice())
 }
 
 /// In-place buffer NIF: scale every element by k (host reads result back).
 ///
-/// # Panics
-///
-/// Traps, before writing anything, unless (ptr, n) lies inside a live
+/// Traps (wasm `unreachable`), before writing anything, unless (ptr, n) lies inside a live
 /// `snif_alloc` block and ptr is 4-aligned.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
 pub extern "C" fn scale_f32(ptr: u32, n: u32, k: f32) {
     let Some(mut r) = snif_abi::f32_region(ptr as usize, n as usize) else {
-        panic!("scale_f32: region outside a live snif_alloc block")
+        // Contract violation: trap before any write. The host sees {:error, _}.
+        core::arch::wasm32::unreachable()
     };
     snif_logic::scale_f32(r.as_mut_slice(), k);
 }

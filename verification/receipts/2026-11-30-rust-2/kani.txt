@@ -71,3 +71,4 @@ bounds: harnesses use Registry<2> (production MAX_LIVE = 64), block length <= 16
    | Failed Checks: dereference failure: pointer invalid
    | VERIFICATION:- FAILED
 re-run after replacing the harness module's wildcard import with explicit names (SonarCloud rust:S2208) and cargo fmt: cargo kani -p snif-abi -> Complete - 5 successfully verified harnesses, 0 failures, 5 total.
+re-run after SAFETY-comment reordering and the unreachable() change: cargo kani -p snif-abi -> Complete - 5 successfully verified harnesses, 0 failures, 5 total; both Clippy commands exit 0.

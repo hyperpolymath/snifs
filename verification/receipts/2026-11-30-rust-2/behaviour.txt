@@ -159,3 +159,5 @@ e = await fresh();
 rec("alloc 70 live 8-byte blocks: count of nonzero", () => { let n = 0; for (let i = 0; i < 70; i++) { if (e.snif_alloc(8) !== 0) n++; } return n; });
 
 console.log(out.join("\n"));
+
+== re-run after replacing the two new panic! traps in sum_f32/scale_f32 with core::arch::wasm32::unreachable() (Hypatia panic_macro): output identical to 'after' above; module size 1796 bytes (was 1788).

@@ -101,9 +101,9 @@ impl<const N: usize> Registry<N> {
         }) else {
             return 0;
         };
-        // SAFETY: `layout` has non-zero size (len > 0) and a valid alignment.
         // Zeroing makes every byte initialised in Rust's model before the host
         // writes its payload.
+        // SAFETY: `layout` has non-zero size (len > 0) and a valid alignment.
         let base = unsafe { alloc::alloc::alloc_zeroed(layout) };
         if base.is_null() {
             slot.used.store(false, Release);
@@ -136,9 +136,9 @@ impl<const N: usize> Registry<N> {
                 return false;
             };
             s.base.store(ptr::null_mut(), Release);
-            // SAFETY: `base` came from `alloc_zeroed` with this exact layout
-            // (same len, ALIGN), it is no longer recorded, and no region over
-            // it is alive, so nothing can reach it after this call.
+            // `base` came from `alloc_zeroed` with this exact layout (same len,
+            // ALIGN), it is no longer recorded, and no region over it is alive.
+            // SAFETY: matching layout, and nothing can reach `base` after this call.
             unsafe { alloc::alloc::dealloc(base, layout) };
             s.used.store(false, Release);
             return true;
@@ -216,15 +216,15 @@ impl F32Region<'_> {
     /// The region as a mutable slice.
     #[allow(unsafe_code)]
     pub fn as_mut_slice(&mut self) -> &mut [f32] {
-        // SAFETY: either len == 0 and ptr is dangling but aligned (allowed for
-        // an empty slice), or `Registry::f32_region` checked that
-        // [ptr, ptr + 4·len) lies inside one live, zero-initialised block from
-        // `alloc_zeroed`, that ptr is 4-aligned and derived from that block's
-        // pointer, and it set the block's `borrowed` flag, which stays set
-        // until this region is dropped. The block cannot be freed while
-        // borrowed, and no other region over it can exist, so this is the only
-        // reference to those bytes for the lifetime of `&mut self`. Any bit
-        // pattern is a valid f32.
+        // Either len == 0 and ptr is dangling but aligned (allowed for an empty
+        // slice), or `Registry::f32_region` checked that [ptr, ptr + 4·len)
+        // lies inside one live, zero-initialised block from `alloc_zeroed`,
+        // that ptr is 4-aligned and derived from that block's pointer, and it
+        // set the block's `borrowed` flag, which stays set until this region is
+        // dropped. The block cannot be freed while borrowed, and no other
+        // region over it can exist. Any bit pattern is a valid f32. Kani
+        // harnesses below check these conditions (RUST-2).
+        // SAFETY: valid, aligned, initialised, and the only reference to these bytes.
         unsafe { core::slice::from_raw_parts_mut(self.ptr.as_ptr(), self.len) }
     }
 }
