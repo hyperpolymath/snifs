@@ -57,10 +57,10 @@ jobs:
     timeout-minutes: 40
     steps:
       - name: Checkout
-        uses: actions/checkout@v4.3.1
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
 
       - name: Install Zig 0.15.1
-        uses: goto-bus-stop/setup-zig@v2.2.1
+        uses: goto-bus-stop/setup-zig@abea47f85e598557f500fa1fd2ab7464fcb39406 # v2.2.1
         with:
           version: 0.15.1
 
@@ -79,7 +79,7 @@ jobs:
           ls -la priv/*.wasm
 
       - name: Install Erlang/Elixir
-        uses: erlef/setup-beam@v1.24.1
+        uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
         with:
           # OTP 28.3 + Elixir 1.19.4 matches what the rest of the estate
           # uses (bofj-kitt static-analysis-gate verified working). The
