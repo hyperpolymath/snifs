@@ -168,11 +168,13 @@ pinned by digest, which these are not.
 *Source of the grade rules.* The §8 rules above are as relayed on
 2026-11-30 by the coordinating session, which read
 `+metadatastician/standards+` `+3-practice/PROOF-POLICY.adoc+`. The
-session that wrote this ledger could not open that file. Two readings
-are the owner's to confirm: that "`no standard library`" satisfies the
-standard-library pin field, and that §2.1 is the
-`+--safe --without-K --cubical-compatible+` invocation. If either is
-wrong, both rows drop to `+ungraded+`.
+session that wrote this ledger could not open that file. Both readings
+the grades depend on are settled. §2.1 is
+`+agda --safe --without-K --cubical-compatible <module.agda>+`, read
+verbatim from PROOF-POLICY by the coordinating session. A Builtin-only
+import cone with "`standard-library: none`" recorded on the receipt is a
+valid standard-library pin: owner ruling, given through the hub,
+2026-11-30.
 
 ==== Negative controls
 
