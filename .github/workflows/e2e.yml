@@ -42,9 +42,19 @@ jobs:
   # are absent on that artifact — by design for the demo, and the proof that
   # the test discriminates between modes rather than passing trivially).
   e2e:
-    name: E2E — Build-mode invariant
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    name: E2E — Build-mode invariant (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+            audit_sha256: b77993532b253fcbf550996d7716465ec3d734d4e74e7f87bfb65a19add0fb59
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+            audit_sha256: 00eff3158429b9629abe8748e971f29f99ee53d4cff54a25072cbb15167bdda8
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
     steps:
       - name: Checkout
         uses: actions/checkout@v4.3.1
@@ -69,7 +79,7 @@ jobs:
           ls -la priv/*.wasm
 
       - name: Install Erlang/Elixir
-        uses: erlef/setup-beam@v1.24.0
+        uses: erlef/setup-beam@v1.24.1
         with:
           # OTP 28.3 + Elixir 1.19.4 matches what the rest of the estate
           # uses (bofj-kitt static-analysis-gate verified working). The
@@ -78,7 +88,18 @@ jobs:
           otp-version: '28.3'
           elixir-version: '1.19.4'
 
-      - name: Run demo test suite
+      - name: Install the RustSec scanner
+        env:
+          ARCH: ${{ matrix.arch }}
+          AUDIT_SHA256: ${{ matrix.audit_sha256 }}
+        run: |
+          archive="cargo-audit-${ARCH}-unknown-linux-gnu-v0.23.0"
+          curl --proto '=https' --proto-redir '=https' -fsSLo "$RUNNER_TEMP/audit.tgz" "https://github.com/rustsec/rustsec/releases/download/cargo-audit/v0.23.0/$archive.tgz"
+          echo "$AUDIT_SHA256  $RUNNER_TEMP/audit.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/audit.tgz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/$archive" >> "$GITHUB_PATH"
+
+      - name: Build, audit and test the pinned SNIF host
         working-directory: demo
         run: |
           # Install latest Hex/rebar compatible with the Elixir/OTP combo.
@@ -88,7 +109,17 @@ jobs:
           # Hex archive before `mix deps.get` tries to use it.
           mix local.hex --force
           mix local.rebar --force
-          mix deps.get
+          mix deps.get --check-locked
+          host=deps/wasmex/native/wasmex
+          cargo audit --file "$host/Cargo.lock"
+          cargo tree --locked --manifest-path "$host/Cargo.toml" -e normal,build --prefix none > "$RUNNER_TEMP/host-tree"
+          grep -qE '^wasmtime-internal-cranelift v' "$RUNNER_TEMP/host-tree"
+          if grep -E '^(wasmtime-wasi[^ ]*|wasi-common|wasmtime-internal-winch|winch-codegen) v' "$RUNNER_TEMP/host-tree"; then
+            echo "::error::Disallowed WASI or Winch host dependency"
+            exit 1
+          fi
+          MIX_ENV=test mix deps.compile
+          git -C deps/wasmex diff --exit-code HEAD -- native/wasmex/Cargo.lock
           mix test --trace
 
   ## === DENO/RESCRIPT E2E ===

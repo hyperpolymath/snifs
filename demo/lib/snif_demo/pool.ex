@@ -12,7 +12,7 @@ defmodule Snif.Pool do
     * re-instantiate-per-call (the cheap step gives a guaranteed-clean
       guest, preserving NO-SHARED-STATE — see ADR-004);
     * fuel per fresh instance (the liveness / DoS guard);
-    * Store recycling after `:max_instantiations` (because a wasmex 0.14
+    * Store recycling after `:max_instantiations` (because a Wasmex
       Store NEVER frees old instances — its own moduledoc warns it is
       "unsuitable for creating an unbounded number of instances").
 
