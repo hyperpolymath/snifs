@@ -1,0 +1,14 @@
+base commit: 0bc6d6095a5f6d3f497f340322606fe5eb42f9af plus this branch's changes
+tools: rustc 1.95.0 (59807616e 2026-04-14); Kani Rust Verifier 0.68.0 (cargo plugin); CBMC 6.11.0 (cbmc-6.11.0)
+invocation: (cd rust && cargo kani -p snif-logic)
+exit=0 seconds=320
+  | Checking harness proofs::scale_is_the_ieee_product...
+  | VERIFICATION:- SUCCESSFUL
+  | Checking harness proofs::sum_is_the_ieee_left_fold...
+  | VERIFICATION:- SUCCESSFUL
+  | Checking harness proofs::sum_empty_is_zero...
+  | VERIFICATION:- SUCCESSFUL
+  | Checking harness proofs::checked_add_is_exact_or_none...
+  | VERIFICATION:- SUCCESSFUL
+  | Complete - 4 successfully verified harnesses, 0 failures, 4 total.
+bounds: sum_is_the_ieee_left_fold and scale_is_the_ieee_product cover slices of length 0..3 with finite f32 inputs (and finite k); NaN and infinite inputs are excluded by kani::assume, because Kani's default NaN checks would otherwise flag inf + -inf and 0 * inf.

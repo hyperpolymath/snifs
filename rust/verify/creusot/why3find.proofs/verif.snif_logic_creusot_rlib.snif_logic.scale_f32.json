@@ -1,0 +1,9 @@
+{
+  "profile": [],
+  "proofs": {
+    "Coma": {
+      "vc_len_f32": { "prover": "alt-ergo", "time": 0.022 },
+      "vc_scale_f32": { "prover": "alt-ergo", "time": 0.165 }
+    }
+  }
+}
