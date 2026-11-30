@@ -74,7 +74,9 @@ mod proofs {
     }
 
     // sum_f32 of a length-0 slice is 0.0 (boundary the buffer ABI relies on).
+    // The empty slice exits on the first loop guard. Kani checks this bound.
     #[kani::proof]
+    #[kani::unwind(1)]
     fn sum_empty_is_zero() {
         let xs: [f32; 0] = [];
         assert!(sum_f32(&xs) == 0.0);
