@@ -32,6 +32,6 @@ exit=42 (expected non-zero)
   | when checking that the expression alive has type
 == PWG-3 fields (read from the runs above; nothing new was run)
 agda version: 2.6.3
-standard library: none. Every run used --no-libraries, and the import cone above is Agda.Builtin.Equality, Agda.Builtin.Nat and SnifVerdict only, so no library version enters the check.
+standard-library: none (no library imports; --no-libraries). The import cone above is Agda.Builtin.Equality, Agda.Builtin.Nat and SnifVerdict only.
 flags in force: --safe --without-K --no-libraries (gate); --safe --without-K --cubical-compatible --no-libraries (canonical); both exit 0 for both files
 import cone: as listed above; postulate/pragma scan: none; holes: 0
