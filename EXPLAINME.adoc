@@ -105,14 +105,16 @@ ambition lives in groove/cleave, not here.
 *SEC-1 is proven modulo an explicit TCB.* The crash-isolation theorem holds
 relative to the `FaithfulRuntime` record hypothesis (the wasmtime/wasmex runtime
 behaves as modelled). This is an honest assumption boundary, not a postulate —
-see `PROOF-STATUS.md` for the trusted-base statement.
+see `PROOF-STATUS.adoc` for the trusted-base statement.
 ====
 
 [CAUTION]
 ====
-*ABI conformance gates 15 of ~20 Zig export sites.* `buffer_abi` is fully
-modelled (7/7); `safe_nif` coverage is partial. Tracked in `PROOF-NEEDS.md`
-(ABI-7).
+*The Idris2 ABI model covers 15 of 20 Zig export sites.* `safe_nif` (8 of 8)
+and `buffer_abi` (7 of 7) are modelled; `burble_fft` (5) is not, and neither
+Rust guest is. The conformance gate that compares the model with the compiled
+guests was not re-run on 2026-11-30 (see `PROOF-STATUS.adoc`, Ledger). Tracked
+in `PROOF-NEEDS.adoc` (ABI-7).
 ====
 
 [CAUTION]

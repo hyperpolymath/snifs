@@ -1,0 +1,88 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
+// Copyright (c) Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>
+= Proof receipts — 2026-11-30
+:toc: preamble
+
+These files are the raw output of checks run on 2026-11-30 against
+commit `0bc6d6095a5f6d3f497f340322606fe5eb42f9af` (main after #124).
+Each file records the tool version, the invocation and the exit code.
+`PROOF-STATUS.adoc` (section "Ledger") cites these files. A row in that
+ledger may claim a check passed only if a file here shows it.
+
+The runs were made in an Ubuntu 24.04 container, not in CI. Where the
+local tool version differs from the CI pin, the file says so.
+
+[cols="1,3,2",options="header"]
+|===
+|File |What was run |Result
+
+|`agda.txt`
+|`SnifVerdict.agda`, `SnifIsolation.agda` under the gate flags
+(`--safe --without-K --no-libraries`) and under
+`--safe --without-K --cubical-compatible`; import cone listed;
+postulate/pragma/hole scan; two negative controls
+|Both files exit 0 under both flag sets. Both negative controls refused.
+
+|`lean.txt`
+|`ApiTypes.lean`; `#print axioms` for all 17 theorems; one negative control
+|Exit 0. 14 theorems use `propext`; 3 use no axioms. Negative control refused.
+
+|`idris2.txt`
+|Every `.idr` under `verification/proofs/idris2` with
+`idris2 --check --source-dir verification/proofs/idris2`; one negative control
+|See the file.
+
+|`kani.txt`
+|`cargo kani -p snif-logic` (both harnesses); one negative control
+|Exit 0, 2 of 2 harnesses verified. Negative control failed as required.
+
+|`rust-static.txt`
+|Release wasm32 build and both Clippy commands from `rust-guest-verify.yml`;
+count of `#[allow(unsafe_code)]` sites
+|All exit 0. 14 allowed-unsafe sites; 0 Kani harnesses cover them.
+
+|`scan.txt`
+|`just proof-scan-dangerous`
+|Exit 0.
+|===
+
+== Negative controls
+
+A check that cannot fail shows nothing. Each control below edits a copy of
+the source in a scratch directory, never the tracked file.
+
+* *Agda 1:* a `postulate` appended to `SnifVerdict.agda` is refused by `--safe`.
+* *Agda 2:* replacing `trapOk s refl alive` with `alive` at
+  `SnifIsolation.agda:221` is refused with `h != FaithfulRuntime.recover rt h`.
+  This shows the per-step trap hypothesis (F5) is used.
+* *Lean:* `theorem neg_control : (1 : Nat) = 2 := by decide` is refused.
+* *Kani:* replacing `a.checked_add(b)` with `Some(a.wrapping_add(b))` makes
+  `checked_add_is_exact_or_none` fail.
+* *Idris2:* see `idris2.txt`.
+
+== Not run in this session
+
+[cols="1,3",options="header"]
+|===
+|Check |Reason
+
+|`just abi-conformance` (model ↔ compiled guest signatures)
+|On `main` the gate is `verification/tools/abi_conformance.py`. The
+standing rule for this work is no Python. Open PR #114 ports it to Julia;
+it can be run here once that merges.
+
+|GAP-1b metamorphic tests and the 32 ExUnit tests
+|They need the source-built Wasmex host, Elixir and both Zig guests. They
+are tests, not proofs. Neither proof status depends on them.
+
+|Creusot (Pearlite) and Verus on the Rust crates
+|No Creusot or Verus specifications exist in `rust/` or `rust-guest/`.
+There is nothing to run yet.
+
+|Rocq and Lean rechecks of the Agda theory
+|No Rocq or Lean statement of `SnifVerdict` or `SnifIsolation` exists.
+`verification/proofs/coq/TypeSafety.v` is template scaffold.
+
+|`cargo deny check`
+|A supply-chain check, not a proof. Out of scope for this ledger.
+|===

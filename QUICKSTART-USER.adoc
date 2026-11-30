@@ -60,7 +60,7 @@ just doctor          # checks dependencies, permissions, paths
 == Get Help
 
 * **Architecture & evidence**: link:EXPLAINME.adoc[EXPLAINME]
-* **What is proven vs tested vs trusted**: link:PROOF-STATUS.md[PROOF-STATUS]
+* **What is proven vs tested vs trusted**: link:PROOF-STATUS.adoc[PROOF-STATUS]
 * **Guided tour**: `just tour`
 * **Report a problem**: `just help-me` (pre-fills diagnostic context)
 

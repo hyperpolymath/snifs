@@ -1,0 +1,32 @@
+commit: 0bc6d6095a5f6d3f497f340322606fe5eb42f9af
+tool: Agda version 2.6.3
+invocation: agda -i verification/proofs/agda --safe --without-K --no-libraries <file>
+file: verification/proofs/agda/SnifVerdict.agda exit=0 seconds=0
+  | Checking SnifVerdict (<repo>/verification/proofs/agda/SnifVerdict.agda).
+file: verification/proofs/agda/SnifIsolation.agda exit=0 seconds=1
+  | Checking SnifIsolation (<repo>/verification/proofs/agda/SnifIsolation.agda).
+== canonical flags (PROOF-POLICY): --safe --without-K --cubical-compatible
+file: SnifVerdict.agda exit=0
+file: SnifIsolation.agda exit=0
+  |  Checking SnifVerdict (<repo>/verification/proofs/agda/SnifVerdict.agda).
+== import cone
+verification/proofs/agda/SnifVerdict.agda:27:open import Agda.Builtin.Equality using (_≡_; refl)
+verification/proofs/agda/SnifIsolation.agda:67:open import Agda.Builtin.Equality using (_≡_; refl)
+verification/proofs/agda/SnifIsolation.agda:68:open import Agda.Builtin.Nat using (Nat; zero; suc)
+verification/proofs/agda/SnifIsolation.agda:70:open import SnifVerdict
+== postulate / pragma scan over the cone (non-comment lines)
+none found
+== holes
+verification/proofs/agda/SnifIsolation.agda:0
+verification/proofs/agda/SnifVerdict.agda:0
+== negative control 1: append a postulate to a copy of SnifVerdict.agda; --safe must refuse
+exit=1 (expected non-zero)
+  | <scratch>/neg/SnifVerdict.agda:120,3-24
+  | Cannot postulate cheat with safe flag
+  | when scope checking the declaration
+== negative control 2 (F5 load-bearing): replace 'trapOk s refl alive' with bare 'alive' at SnifIsolation.agda:221 in a copy; must be refused
+exit=42 (expected non-zero)
+  |  Checking SnifVerdict (<scratch>/neg2/SnifVerdict.agda).
+  | <scratch>/neg2/SnifIsolation.agda:221,51-56
+  | h != FaithfulRuntime.recover rt h of type H
+  | when checking that the expression alive has type
