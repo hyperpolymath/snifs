@@ -30,7 +30,7 @@ postulate/pragma/hole scan; two negative controls
 |`idris2.txt`
 |Every `.idr` under `verification/proofs/idris2` with
 `idris2 --check --source-dir verification/proofs/idris2`; one negative control
-|See the file.
+|All 7 files exit 0 at Idris2 0.8.0-15a3e4e70; `just proof-check-idris2` passes. Negative control refused.
 
 |`kani.txt`
 |`cargo kani -p snif-logic` (both harnesses); one negative control
@@ -58,7 +58,7 @@ the source in a scratch directory, never the tracked file.
 * *Lean:* `theorem neg_control : (1 : Nat) = 2 := by decide` is refused.
 * *Kani:* replacing `a.checked_add(b)` with `Some(a.wrapping_add(b))` makes
   `checked_add_is_exact_or_none` fail.
-* *Idris2:* see `idris2.txt`.
+* *Idris2:* `negControl : the Nat 1 = 2; negControl = Refl` appended to a copy of `ABI/Layout.idr` is refused.
 
 == Not run in this session
 

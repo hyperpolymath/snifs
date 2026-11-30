@@ -43,33 +43,33 @@ column quotes or paraphrases the proposition, not the theorem's name.
 `+checkAddrOutOfBounds : checkAddr n n = Nothing+`,
 `+safePtrNeverNull : So (sp.ptr /= 0)+`,
 `+regionLengthBounded : LTE r.length memSize+` |Idris2 (engineering)
-|re-run pending |n/a |n/a |pending (Idris2 build in progress)
+|`+proven+` |n/a |n/a |`+R/idris2.txt+`
 
 |ABI-2 |`+Layout.idr+`: every `+WasmValType+` has size 4 or 8, is
 naturally aligned, size ≥ 4; padding and field-alignment facts
-|Idris2 (engineering) |re-run pending |n/a |n/a |pending (Idris2 build in progress)
+|Idris2 (engineering) |`+proven+` |n/a |n/a |`+R/idris2.txt+`
 
 |ABI-3 |`+Platform.idr+`: pointer and Zig integer sizes per platform
 (`+zigUsizeIs4OnWasm+`, `+sizeTEqPtrSize+`), WASM page size and
 `+WasmMaxPages * WasmPageSize = 4294967296+` |Idris2 (engineering)
-|re-run pending |n/a |n/a |pending (Idris2 build in progress)
+|`+proven+` |n/a |n/a |`+R/idris2.txt+`
 
 |ABI-4 |`+Foreign.idr+`: the 8 hand-written `+safe_nif+` spec records
 have the stated return types and arities, and there are 8 of them. These
 are facts about the spec records. Agreement with the compiled guest is
-ABI-C |Idris2 (engineering) |re-run pending |n/a |n/a |pending (Idris2 build in progress)
+ABI-C |Idris2 (engineering) |`+proven+` |n/a |n/a |`+R/idris2.txt+`
 
 |ABI-5 |`+Compliance.idr+`: each of the 8 spec records is
 `+ScalarABICompliant+`; the empty struct and empty array are valid
-|Idris2 (engineering) |re-run pending |n/a |n/a |pending (Idris2 build in progress)
+|Idris2 (engineering) |`+proven+` |n/a |n/a |`+R/idris2.txt+`
 
 |ABI-7a |`+BufferAbi.idr+`: the 7 `+buffer_abi+` spec records have the
 stated returns (3 void) and arities, and there are 7 |Idris2
-(engineering) |re-run pending |n/a |n/a |pending (Idris2 build in progress)
+(engineering) |`+proven+` |n/a |n/a |`+R/idris2.txt+`
 
 |TP-1 |`+Types.idr+`: well-formedness of `+WasmTrapKind+`,
 `+SNIFCallResult+`, `+CompilationMode+` |Idris2 (engineering)
-|re-run pending |n/a |n/a |pending (Idris2 build in progress)
+|`+proven+` |n/a |n/a |`+R/idris2.txt+`
 
 |TP-2 |`+ApiTypes.lean+`, 17 theorems: functor and monad laws for
 `+SNIFResult+`; `+ReleaseSafe+`/`+Debug+` safe and
@@ -136,8 +136,7 @@ Denominator: the 20 rows above.
 [cols="3,1",options="header"]
 |===
 |Status token |Rows
-|`+proven+` |5 (5 with a receipt from this run)
-|re-run pending (Idris2, last checked 2026-06-16) |7
+|`+proven+` |12 (12 with a receipt from this run)
 |`+proven-with-postulates+` |0
 |`+tested-only+` |2 (0 re-run in this session)
 |`+argued+` |0
@@ -160,8 +159,8 @@ cross-prover recheck.
 Each checker was shown to reject a bad input (receipts as above): a
 postulate under `+--safe+`; the F5 mutation at `+SnifIsolation.agda:221+`
 (`+h != FaithfulRuntime.recover rt h+`); `+(1 : Nat) = 2+` in Lean;
-`+wrapping_add+` in place of `+checked_add+` under Kani; and an Idris2
-control recorded in `+R/idris2.txt+`.
+`+wrapping_add+` in place of `+checked_add+` under Kani; and
+`+the Nat 1 = 2+` by `+Refl+` in Idris2 (`+R/idris2.txt+`).
 
 ==== Not run, or not supported
 
