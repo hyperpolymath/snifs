@@ -4,16 +4,16 @@
 version: 'v0.0.3'
 workflows:
     '.github/workflows/boj-build.yml':
-        - 'actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd'
+        - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
     '.github/workflows/codeql.yml':
-        - 'actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd'
+        - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'github/codeql-action@c6f931105cb2c34c8f901cc885ba1e2e259cf745'
     '.github/workflows/dogfood-gate.yml':
-        - 'actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5'
+        - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'hyperpolymath/deed-ecosystem@aa4b836bd969df2bc58128cb8e3d20bbc88d5e79'
         - 'hyperpolymath/k9-ecosystem@89f3c2702f4f650a92aa7411502f38da06abd562'
     '.github/workflows/e2e.yml':
-        - 'actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5'
+        - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124'
         - 'goto-bus-stop/setup-zig@abea47f85e598557f500fa1fd2ab7464fcb39406'
     '.github/workflows/governance.yml':
@@ -27,29 +27,29 @@ workflows:
     '.github/workflows/mirror.yml':
         - 'metadatastician/standards@64a9d9e8e0aa53388f097aa442235fbf291fef61'
     '.github/workflows/openssf-compliance.yml':
-        - 'actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5'
+        - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
     '.github/workflows/pages.yml':
-        - 'actions/checkout@11d5960a326750d5838078e36cf38b85af677262'
+        - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e'
         - 'actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa'
     '.github/workflows/proofs.yml':
-        - 'actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5'
+        - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'goto-bus-stop/setup-zig@abea47f85e598557f500fa1fd2ab7464fcb39406'
     '.github/workflows/push-email-notify.yml':
         - 'hyperpolymath/smtp-notify-action@ede1191ef6ff3ac02c4f4d9efdf837ee517e11d7'
     '.github/workflows/release.yml':
-        - 'actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5'
+        - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'softprops/action-gh-release@a06a81a03ee405af7f2048a818ed3f03bbf83c7b'
     '.github/workflows/rhodibot.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
     '.github/workflows/rust-guest-verify.yml':
-        - 'actions/checkout@11d5960a326750d5838078e36cf38b85af677262'
+        - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
     '.github/workflows/scorecard.yml':
         - 'metadatastician/standards@64a9d9e8e0aa53388f097aa442235fbf291fef61'
     '.github/workflows/secret-scanner.yml':
         - 'metadatastician/standards@64a9d9e8e0aa53388f097aa442235fbf291fef61'
     '.github/workflows/static-analysis-gate.yml':
-        - 'actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd'
+        - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'actions/download-artifact@fa0a91b85d4f404e444e00e005971372dc801d16'
         - 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02'
         - 'erlef/setup-beam@e6d7c94229049569db56a7ad5a540c051a010af9'
@@ -59,24 +59,9 @@ dependencies:
         commit: 'sha1-55cc8345863c7cc4c66a329aec7e433d2d1c52a9'
         owner_id: 44036562
         repo_id: 215566462
-    'actions/checkout@11d5960a326750d5838078e36cf38b85af677262':
-        ref: 'v4.4.0'
-        commit: 'sha1-11d5960a326750d5838078e36cf38b85af677262'
-        owner_id: 44036562
-        repo_id: 197814629
-    'actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5':
-        ref: 'v4.3.1'
-        commit: 'sha1-34e114876b0b11c390a56381ad16ebd13914f8d5'
-        owner_id: 44036562
-        repo_id: 197814629
     'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1':
         ref: 'v7.0.1'
         commit: 'sha1-3d3c42e5aac5ba805825da76410c181273ba90b1'
-        owner_id: 44036562
-        repo_id: 197814629
-    'actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd':
-        ref: 'v6.0.2'
-        commit: 'sha1-de0fac2e4500dabe0009e67214ff5f5447ce83dd'
         owner_id: 44036562
         repo_id: 197814629
     'actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e':
@@ -104,13 +89,18 @@ dependencies:
         commit: 'sha1-ea165f8d65b6e75b540449e92b4886f43607fa02'
         owner_id: 44036562
         repo_id: 192625955
+    'actions/upload-artifact@v4':
+        ref: 'v4'
+        commit: 'sha1-ea165f8d65b6e75b540449e92b4886f43607fa02'
+        owner_id: 44036562
+        repo_id: 192625955
     'actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa':
         ref: 'v3.0.1'
         commit: 'sha1-56afc609e74202658d3ffba0e8f6dda462b719fa'
         owner_id: 44036562
         repo_id: 496012378
         uses:
-            - 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02'
+            - 'actions/upload-artifact@v4'
     'denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed':
         ref: 'v2.0.5'
         commit: 'sha1-22d081ff2d3a40755e97629de92e3bcbfa7cf2ed'

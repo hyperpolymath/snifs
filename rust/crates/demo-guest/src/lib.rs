@@ -109,7 +109,11 @@ pub extern "C" fn fibonacci(n: i32) -> i64 {
     snif_logic::fib(n)
 }
 
-/// STRICTER than Zig's wrapping checked_add: overflow => trap.
+/// Add two signed integers.
+///
+/// # Panics
+///
+/// An overflowing sum panics and traps the guest.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
 pub extern "C" fn checked_add(a: i32, b: i32) -> i32 {
@@ -119,6 +123,11 @@ pub extern "C" fn checked_add(a: i32, b: i32) -> i32 {
     }
 }
 
+/// Exercise the guest panic handler.
+///
+/// # Panics
+///
+/// Always panics to test host isolation.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
 pub extern "C" fn crash_panic() -> i32 {

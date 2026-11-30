@@ -13,31 +13,32 @@
 #![no_std]
 #![forbid(unsafe_code)]
 
-/// Iterative Fibonacci. Mirrors safe_nif.zig `fibonacci`.
-pub fn fib(n: i32) -> i64 {
-    if n <= 0 {
+/// Iterative Fibonacci. Mirrors `safe_nif.zig` `fibonacci`.
+#[must_use]
+pub fn fib(index: i32) -> i64 {
+    if index <= 0 {
         return 0;
     }
-    let (mut a, mut b): (i64, i64) = (0, 1);
-    let mut i = 1;
-    while i < n {
-        let t = a + b; // overflow-checks=true makes this trap past fib(92)
-        a = b;
-        b = t;
-        i += 1;
+    let (mut previous, mut current): (i64, i64) = (0, 1);
+    for _ in 1..index {
+        let next = previous + current;
+        previous = current;
+        current = next;
     }
-    b
+    current
 }
 
 /// Total addition. Returns None on overflow; the GUEST layer decides to trap.
-/// Contrast safe_nif.zig `checked_add` which uses wrapping `+%`; the Rust SNIF
+/// Contrast `safe_nif.zig` `checked_add` which uses wrapping `+%`; the Rust SNIF
 /// is STRICTER — it surfaces overflow as a trap rather than wrapping silently.
+#[must_use]
 pub fn checked_add(a: i32, b: i32) -> Option<i32> {
     a.checked_add(b)
 }
 
 /// Buffer kernel: sum a borrowed f32 slice. The guest builds the slice from a
 /// vetted linear-memory region; this function never touches raw pointers.
+#[must_use]
 pub fn sum_f32(xs: &[f32]) -> f32 {
     let mut acc = 0.0f32;
     for &x in xs {
