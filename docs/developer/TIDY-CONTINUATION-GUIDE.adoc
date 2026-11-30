@@ -75,18 +75,12 @@ WP-2 done. WP-3 (CLADE clade-prefix) *dropped by owner decision* — leave the
   and `template-readonly` greps a `RSR_TEMPLATE_DO_NOT_EDIT` marker that no longer exists
   (remove/repurpose). *Fix the check, never the repo, to satisfy a stale gate.*
 
-*WP-5 — deletions + format (its own PR; per-file owner approval).*
+*WP-5:* The template bootstrap, validator and its callers were retired under
+owner ruling D198. See link:../RSR_OUTLINE.adoc[the SNIF repository map] and
+link:../../TEST-NEEDS.adoc[the current test inventory].
 
-* `docs/QUICKSTART.adoc` (dup of the root `QUICKSTART-*.adoc` trio) → delete.
-* `.machine_readable/ai/PLACEHOLDERS.adoc` (the init recipe says `rm` it) → delete.
-* `docs/RSR_OUTLINE.adoc` (pure template doc) → delete or rewrite as a snifs outline.
-* `READINESS.md` → `READINESS.adoc` (convert + fill `{{DATE}}` + snif→snifs).
-
-*Open decisions (get from owner before executing):* D-a (keep/remove bootstrap
-tooling: `scripts/validate-template.sh`, `setup.sh`, self-validating `k9` examples),
-D-c (Mustfile-check fix approach), D-d (confirm WP-5 deletions + RSR_OUTLINE
-delete-vs-rewrite), D-e (`docs/decisions/0000-template.adoc` keep-vs-neutralize),
-D-f (`docs/governance/` subtree numbering: normalize vs promote to root pillar).
+*Other decisions:* the self-validating K9 examples, Mustfile checks and
+ADR template have separate scope.
 
 *Already deferred / flagged (don't silently absorb):* `docs/whitepapers/academic/snif.tex`
 (two `\url{}` → `snif`; published DOI'd paper — owner action: fix + `just paper` rebuild +

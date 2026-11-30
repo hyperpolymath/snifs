@@ -13,7 +13,7 @@ and a tagged version on Zenodo — not shipping an installable end-user applicat
 
 == Runtime Dependencies
 
-* Elixir 1.15+ on OTP 25+ (host); `wasmex` → `wasmtime` (sandbox).
+* Elixir 1.18+ (CI uses Elixir 1.19.4 on OTP 28.3), Rust 1.97+ and a native linker for the Wasmex host.
 * Zig 0.15+ and a Rust→wasm32 toolchain (to rebuild guests).
 * Idris2 / Lean4 / Agda (to re-check proofs); `just`; Guix or Nix.
 

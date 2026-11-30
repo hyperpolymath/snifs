@@ -22,20 +22,16 @@ defmodule Snif do
        worker — observe ZERO guest state carried over. Mutable guest
        globals (e.g. `safe_nif.zig`'s `runtime_index`/`crash_layout`) and
        linear memory are restored to their post-instantiation values before
-       the next call begins. The realised mechanism in wasmex 0.14 is
+       the next call begins. Each worker uses
        RE-INSTANTIATION (`Wasmex.Instance.new/4`), which re-runs the
        module's data-segment init and global initializers — see
-       ADR-004. There is no in-place memory/global reset primitive in
-       wasmex 0.14, and in-place reuse is therefore forbidden because the
-       guest has mutable globals.
+       ADR-004.
 
     3. LIVENESS / DoS guard (new — safety -> safety+liveness):
        A runaway guest (infinite loop, fuel exhaustion) is forcibly
-       trapped, not allowed to hang the pool. In wasmex 0.14 this is fuel
-       (`EngineConfig.consume_fuel/2` + `StoreOrCaller.set_fuel/2`) backed
-       by the `call_function/4` host-side timeout. (Epoch interruption is
-       NOT in wasmex 0.14; fuel is the deterministic guard we have — see
-       ADR-004 §Liveness.)
+       trapped, not allowed to hang the pool. Each call uses fuel
+       (`EngineConfig.consume_fuel/2` and `StoreOrCaller.set_fuel/2`).
+       The worker also bounds its wait for the reply (ADR-004).
 
   ## The behaviour
 

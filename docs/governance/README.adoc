@@ -1,3 +1,9 @@
 // SPDX-License-Identifier: CC-BY-SA-4.0
 // Copyright (c) Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>
 = Governance Pillar (TSDM)
+
+The manifest filename and its `level` field follow the directory depth from
+the repository root. Start at link:0.2-AI-MANIFEST.a2ml[governance, level 2],
+then follow an axis such as link:audit/0.3-AI-MANIFEST.a2ml[audit, level 3]
+to a unit such as link:audit/compliance/0.4-AI-MANIFEST.a2ml[compliance, level 4].
+Each manifest names its immediate parent.

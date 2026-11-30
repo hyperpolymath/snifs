@@ -23,7 +23,7 @@ jobs:
       run:
         working-directory: rust
     steps:
-      - uses: actions/checkout@v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Toolchain + wasm32 target
         run: |
@@ -48,7 +48,9 @@ jobs:
           fi
 
       - name: Clippy (pedantic, warnings = errors)
-        run: cargo clippy --all-targets -- -D warnings -W clippy::pedantic
+        run: |
+          cargo clippy -p snif-logic -p snif-abi --all-targets -- -D warnings -W clippy::pedantic
+          cargo clippy --workspace --lib --release --target wasm32-unknown-unknown -- -D warnings -W clippy::pedantic
 
       - name: Supply-chain (bans rustler stack)
         run: |

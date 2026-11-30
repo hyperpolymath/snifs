@@ -24,13 +24,13 @@ use core::alloc::Layout;
 /// offset, or 0 on failure / len==0. The host writes its payload here, then
 /// passes the offset to a buffer NIF.
 #[allow(unsafe_code)]
+#[must_use]
 pub fn host_alloc(len: u32) -> u32 {
     if len == 0 {
         return 0;
     }
-    let layout = match Layout::from_size_align(len as usize, 8) {
-        Ok(l) => l,
-        Err(_) => return 0,
+    let Ok(layout) = Layout::from_size_align(len as usize, 8) else {
+        return 0;
     };
     // SAFETY: layout is non-zero and well-formed; ptr is returned to the host
     // which owns its lifetime until the matching host_dealloc.
@@ -51,6 +51,7 @@ pub fn host_dealloc(ptr: u32, len: u32) {
 
 /// Read one f32 at a linear-memory offset. OOB => wasm memory-access trap.
 #[allow(unsafe_code)]
+#[must_use]
 pub fn read_f32(addr: usize) -> f32 {
     // SAFETY: read is bounds-enforced by the wasm engine; worst case is a trap.
     unsafe { core::ptr::read(addr as *const f32) }

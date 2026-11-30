@@ -24,6 +24,7 @@ Thumbs.db
 /node_modules/
 /vendor/
 /deps/
+/demo/deps/
 /.elixir_ls/
 
 # Rust

@@ -21,34 +21,32 @@ the demo and watch the BEAM survive a guest crash.
 == Prerequisites
 
 * **just** — task runner (https://github.com/casey/just[install guide])
-* **Elixir 1.15+** on **OTP 25+** (the precompiled `wasmex` `nif-2.15` artifact loads
-  on OTP 25 through 28)
-* **Zig 0.15+** — only if you want to rebuild the `.wasm` guests yourself
-  (pre-built binaries ship in `priv/`)
+* **Elixir 1.18+** on a compatible Erlang/OTP. CI uses Elixir 1.19.4 on OTP 28.3.
+* **Rust 1.97+** and a native linker to compile the Wasmex host.
+* **Zig 0.15.1** to build the WebAssembly guests.
 
 == Run the demo
 
 [source,bash]
 ----
 git clone https://github.com/hyperpolymath/snifs.git
-cd snifs/demo
-mix deps.get
-mix test
+cd snifs
+just test-demo
 ----
 
 The ExUnit suite triggers every guest failure mode — out-of-bounds, `@panic`,
 overflow, divide-by-zero — and asserts that each returns `{:error, _}` while the
 caller process stays alive. That is crash isolation, demonstrated.
 
-== Rebuild the WASM guests (optional)
+== Rebuild the WASM guests
 
 [source,bash]
 ----
 just build-wasm
 ----
 
-Always built with `-OReleaseSafe`; `ReleaseFast` turns the same faults into silent
-wrong answers and is kept only as a negative control.
+The recipe builds both modes. ReleaseSafe provides the checked guest and
+ReleaseFast provides the negative control for the tests.
 
 == Self-diagnostic
 

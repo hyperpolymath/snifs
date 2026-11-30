@@ -1,116 +1,23 @@
 // SPDX-License-Identifier: CC-BY-SA-4.0
 // Copyright (c) Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>
-= RSR Template Repository
+= SNIF repository layout
 
-image:[Palimpsest-MPL-1.0,link="https://github.com/hyperpolymath/palimpsest-license"] image:[Palimpsest,link="https://github.com/hyperpolymath/palimpsest-license"]
-:toc:
-:sectnums:
-
-// Badges
-image:https://img.shields.io/badge/RSR-Infrastructure-cd7f32[RSR Infrastructure]
-image:https://img.shields.io/badge/Phase-Maintenance-brightgreen[Phase]
-image:https://img.shields.io/badge/Guix-Primary-purple?logo=gnu[Guix]
-
-== Overview
-
-**The canonical template for RSR (Rhodium Standard Repository) projects.**
-
-This repository provides the standardized structure, configuration, and tooling for all RSR-compliant repos. Use it to:
-
-* Bootstrap new projects with RSR compliance
-* Reference the standard directory structure
-* Copy configuration templates (Justfile, STATE.a2ml, etc.)
-
-== Quick Start
-
-[source,bash]
-----
-# Clone the template
-git clone https://github.com/hyperpolymath/RSR-template-repo my-project
-cd my-project
-
-# Remove template git history
-rm -rf .git
-git init
-
-# Interactive bootstrap — replaces all placeholders
-just init
-
-# Enter development environment
-guix shell -D -f guix.scm
-
-# Validate compliance
-just validate-rsr
-----
-
-== What's Included
+SNIF runs freestanding WebAssembly guests from the BEAM. Start with the
+link:../QUICKSTART-USER.adoc[user], link:../QUICKSTART-DEV.adoc[developer], or
+link:../QUICKSTART-MAINTAINER.adoc[maintainer] quickstart.
 
 [cols="1,3"]
 |===
-|File/Directory |Purpose
-
-|`.editorconfig`
-|Editor configuration (indent, charset)
-
-|`.gitignore`
-|Standard ignore patterns
-
-|`.gitattributes`
-|Line endings, diff drivers, binary detection
-
-|`.guix-channel`
-|Guix channel definition
-
-|`.well-known/`
-|RFC-compliant metadata (security.txt, ai.txt, humans.txt)
-
-|`.machine_readable/`
-|All machine-readable content: state files (6 a2ml), `bot_directives/`, `contractiles/`
-
-|`docs/`
-|Documentation directory
-
-|`guix.scm`
-|Guix package definition
-
-|`Justfile`
-|Task runner with 40+ recipes
-
-|`Containerfile`
-|Container build (Wolfi base, Podman)
-
-|`LICENSE`
-|MPL-2.0 (Palimpsest MPL)
-
-|`EXHIBIT-A-ETHICAL-USE.txt`
-|Ethical use guidelines (LICENSE Exhibit A)
-
-|`EXHIBIT-B-QUANTUM-SAFE.txt`
-|Quantum-safe provenance spec (LICENSE Exhibit B)
-
-|`README.adoc`
-|Project overview
-
-|`TOPOLOGY.md`
-|Architecture diagram and completion dashboard
-
-|`PLACEHOLDERS.md`
-|Template variable reference and replacement guide
-
-|`0-AI-MANIFEST.a2ml`
-|Universal AI agent entry point
-
-|`AI.a2ml`
-|Claude-specific instructions
-
-|`src/abi/`
-|Idris2 ABI definitions (Types, Layout, Foreign)
-
-|`ffi/zig/`
-|Zig FFI implementation
-
-|`generated/abi/`
-|Auto-generated C headers from Idris2 ABI
+|Location |Contents
+|link:../zig/src/[zig/src] |Zig guest exports and buffer operations.
+|link:../rust/[rust] |Rust guest workspace, ABI and guest logic.
+|link:../rust-guest/[rust-guest] |Standalone Rust guest experiment.
+|link:../demo/lib/snif_demo/[demo/lib/snif_demo] |Elixir loader, guest adapters and worker pool.
+|link:../demo/test/[demo/test] |ExUnit integration, metamorphic and pool suites.
+|link:../verification/[verification] |Proofs, ABI checks and verification evidence.
+|link:../benches/[benches] |Guest evaluation and safety assertions.
+|link:decisions/[docs/decisions] |Architecture decisions for the guest and host.
+|link:../.machine_readable/[.machine_readable] |Repository state, policies and contractiles.
 |===
 
 == Justfile Features
