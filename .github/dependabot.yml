@@ -4,7 +4,7 @@
 
 version: 2
 updates:
-  # GitHub Actions - always include
+  # Keep direct actions/checkout pins aligned across workflows so grouped updates resolve against actions.lock.
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
