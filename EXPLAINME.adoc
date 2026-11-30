@@ -86,7 +86,7 @@ ambition lives in groove/cleave, not here.
 | Technology / Pattern | Used here | Also used in
 
 | Idris2 ABI / capability proofs
-| `verification/proofs/idris2/ABI/` models each guest's export signature; the conformance gate fails on model↔binary drift.
+| `verification/proofs/idris2/ABI/` models the export signatures of the `safe_nif` and `buffer_abi` Zig guests (15 of 20 Zig sites; not `burble_fft`, not the Rust guests); the conformance gate fails on model↔binary drift for those guests.
 | link:https://github.com/hyperpolymath/bag-of-actions[bag-of-actions] (capability `Protocol.idr`), link:https://github.com/hyperpolymath/proven[proven] (Idris2 proven-library)
 
 | Zig → wasm32-freestanding (`-OReleaseSafe`) guests

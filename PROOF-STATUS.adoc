@@ -6,7 +6,10 @@ This ledger is the current record. Each row carries three separate
 fields: a status token, a correspondence state (theory rows only) and a
 Proof Witness Grade (theory rows only). A row says a check passed only
 where a file in `+verification/receipts/2026-11-30/+` shows it. All
-receipts were made against commit `+0bc6d60+` (main after #124).
+receipts were made against commit `+0bc6d60+` (main after #124), except
+`+idris2.txt+`, which was made at `+53471fb+` (the first docs-only commit
+of this branch). Between the two, `+verification/proofs/idris2/+` is
+identical; `+idris2.txt+` records the check.
 
 *Policy source.* The verifier split below follows PROOF-POLICY §1 as
 stated in the 2026-11-30 work brief and in the estate proof-craft
@@ -81,8 +84,9 @@ nothing about the BEAM. Axioms: `+propext+` (14 theorems), none (3)
 |Lean 4 (engineering; policy home Idris2) |`+proven+` |n/a |n/a
 |`+R/lean.txt+`
 
-|DOM-1 |`+SnifVerdict.agda+`: `+dichotomy+`, `+no-reflect+` (no total
-extractor `+Verdict A R → A+`), `+deniable-upto-redaction+`,
+|DOM-1 |`+SnifVerdict.agda+`: `+dichotomy+`, `+no-reflect+`
+(`+(∀ {A R : Set} → Verdict A R → A) → ⊥+`: no extractor uniform in
+`+A+`; for a fixed inhabited `+A+` a constant function exists), `+deniable-upto-redaction+`,
 `+perfect-deniable+`. Import cone: `+Agda.Builtin.Equality+` only; no
 postulates |Agda (theory) |`+proven+` |`+AGDA-VERIFIED+` |`+PWG-3+`
 |`+R/agda.txt+`
