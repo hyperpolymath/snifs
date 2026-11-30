@@ -34,23 +34,31 @@ fn panic_to_trap(_: &PanicInfo) -> ! {
 // (both no_std, both already audited upstream) for real dealloc/reuse. The bump
 // arena here never frees, which is fine because the SNIF pool RE-INSTANTIATES
 // per call (ADR-004) — every call gets a fresh linear memory, so the arena is
-// reset for free between calls.
+// reset for free between calls. The address arithmetic is
+// `snif_abi::bump_next`, which is checked and Kani-verified; a failed request
+// leaves the arena unchanged, so a later smaller request can still succeed.
 mod galloc {
     use core::alloc::{GlobalAlloc, Layout};
+    use core::sync::atomic::{AtomicUsize, Ordering::Relaxed};
+    const CAP: usize = 1 << 20; // 1 MiB
+    static mut ARENA: [u8; CAP] = [0; CAP];
+    static OFFSET: AtomicUsize = AtomicUsize::new(0);
     pub struct Bump;
-    static mut OFFSET: usize = 0;
-    static mut ARENA: [u8; 1 << 20] = [0; 1 << 20]; // 1 MiB
     #[allow(unsafe_code)]
+    // SAFETY: `alloc` returns null or a pointer into ARENA, aligned to
+    // `l.align()`, with `l.size()` bytes that no earlier call returned
+    // (`bump_next` only moves forward and stays inside CAP). `dealloc` is a no-op.
     unsafe impl GlobalAlloc for Bump {
         unsafe fn alloc(&self, l: Layout) -> *mut u8 {
-            unsafe {
-                let base = core::ptr::addr_of_mut!(ARENA) as usize;
-                let off = (OFFSET + l.align() - 1) & !(l.align() - 1);
-                OFFSET = off + l.size();
-                if OFFSET > (1 << 20) {
-                    return core::ptr::null_mut();
-                }
-                (base + off) as *mut u8
+            let base = (&raw mut ARENA).cast::<u8>();
+            let b = base as usize;
+            let step = |off| snif_abi::bump_next(b, off, l.size(), l.align(), CAP).map(|(_, n)| n);
+            match OFFSET.fetch_update(Relaxed, Relaxed, step) {
+                Ok(prev) => match snif_abi::bump_next(b, prev, l.size(), l.align(), CAP) {
+                    Some((start, _)) => base.wrapping_add(start - b),
+                    None => core::ptr::null_mut(),
+                },
+                Err(_) => core::ptr::null_mut(),
             }
         }
         unsafe fn dealloc(&self, _p: *mut u8, _l: Layout) {}
@@ -67,38 +75,43 @@ static GLOBAL: galloc::Bump = galloc::Bump;
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
 pub extern "C" fn snif_alloc(len: u32) -> u32 {
-    snif_abi::host_alloc(len)
+    u32::try_from(snif_abi::host_alloc(len as usize)).unwrap_or(0)
 }
 
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
 pub extern "C" fn snif_dealloc(ptr: u32, len: u32) {
-    snif_abi::host_dealloc(ptr, len);
+    snif_abi::host_dealloc(ptr as usize, len as usize);
 }
 
 /// Read-only buffer NIF: sum n f32s at ptr.
+///
+/// # Panics
+///
+/// Traps unless (ptr, n) lies inside a live `snif_alloc` block and ptr is
+/// 4-aligned.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
 pub extern "C" fn sum_f32(ptr: u32, n: u32) -> f32 {
-    let mut acc = 0.0f32;
-    let mut i = 0u32;
-    while i < n {
-        acc += snif_abi::read_f32((ptr + i * 4) as usize);
-        i += 1;
-    }
-    acc
+    let Some(mut r) = snif_abi::f32_region(ptr as usize, n as usize) else {
+        panic!("sum_f32: region outside a live snif_alloc block")
+    };
+    snif_logic::sum_f32(r.as_mut_slice())
 }
 
 /// In-place buffer NIF: scale every element by k (host reads result back).
+///
+/// # Panics
+///
+/// Traps, before writing anything, unless (ptr, n) lies inside a live
+/// `snif_alloc` block and ptr is 4-aligned.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
 pub extern "C" fn scale_f32(ptr: u32, n: u32, k: f32) {
-    let mut i = 0u32;
-    while i < n {
-        let a = (ptr + i * 4) as usize;
-        snif_abi::write_f32(a, snif_abi::read_f32(a) * k);
-        i += 1;
-    }
+    let Some(mut r) = snif_abi::f32_region(ptr as usize, n as usize) else {
+        panic!("scale_f32: region outside a live snif_alloc block")
+    };
+    snif_logic::scale_f32(r.as_mut_slice(), k);
 }
 
 // ── Scalar NIFs mirroring the Zig Snif surface ────────────────────────────

@@ -1,0 +1,72 @@
+base commit: 0bc6d6095a5f6d3f497f340322606fe5eb42f9af (main after #124); working tree = this branch's changes to rust/crates/{snif-abi,demo-guest}
+tools: rustc 1.95.0 (59807616e 2026-04-14); Kani Rust Verifier 0.68.0 (cargo plugin); CBMC 6.11.0 (cbmc-6.11.0)
+invocation: (cd rust && cargo kani -p snif-abi)
+exit=0
+  | Checking harness proofs::bump_steps_are_aligned_bounded_and_disjoint...
+  |  ** 1 of 1 cover properties satisfied
+  | VERIFICATION:- SUCCESSFUL
+  | Checking harness proofs::alloc_alignment_and_capacity...
+  |  ** 1 of 1 cover properties satisfied
+  | VERIFICATION:- SUCCESSFUL
+  | Checking harness proofs::freed_or_mismatched_blocks...
+  |  ** 1 of 1 cover properties satisfied
+  | VERIFICATION:- SUCCESSFUL
+  | Checking harness proofs::region_is_exclusive_and_pins_the_block...
+  |  ** 1 of 1 cover properties satisfied
+  | VERIFICATION:- SUCCESSFUL
+  | Checking harness proofs::region_accesses_stay_inside_a_live_block...
+  |  ** 2 of 2 cover properties satisfied
+  | VERIFICATION:- SUCCESSFUL
+  | Complete - 5 successfully verified harnesses, 0 failures, 5 total.
+invocation: (cd rust && cargo kani -p snif-logic)   (existing harnesses, unchanged code)
+exit=0
+  | Checking harness proofs::sum_empty_is_zero...
+  | VERIFICATION:- SUCCESSFUL
+  | Checking harness proofs::checked_add_is_exact_or_none...
+  | VERIFICATION:- SUCCESSFUL
+  | Complete - 2 successfully verified harnesses, 0 failures, 2 total.
+bounds: harnesses use Registry<2> (production MAX_LIVE = 64), block length <= 16 bytes, region length n <= 4, bump alignments 1..32. Kani checks the 64-bit host build, not wasm32; Kani's allocator model stands in for the Bump global allocator, whose arithmetic (bump_next) is checked separately.
+== negative controls (each mutates a scratch copy; the named harness must fail)
+== M1 containment widened by 4 bytes
+   mutation: if addr < start || end > limit + 4 { 
+   harness: proofs::region_accesses_stay_inside_a_live_block
+   exit=1 (expected non-zero)
+   | Failed Checks: assertion failed: inside(a1, l1) || inside(a2, l2)
+   | VERIFICATION:- FAILED
+== M2 second region not refused while one is alive
+   mutation: s.borrowed.store(true, Release); 
+   harness: proofs::region_is_exclusive_and_pins_the_block
+   exit=1 (expected non-zero)
+   | Failed Checks: assertion failed: reg.f32_region(a + 4 * i, 1).is_none()
+   | VERIFICATION:- FAILED
+== M3 dealloc ignores a live region
+   mutation: (deleted) the `if s.borrowed.load(Acquire) { return false; }` guard in dealloc
+   harness: proofs::region_is_exclusive_and_pins_the_block
+   exit=1 (expected non-zero)
+   | Failed Checks: assertion failed: !reg.dealloc(a, 8)
+   | VERIFICATION:- FAILED
+== M4 alignment check removed
+   mutation: (deleted) the `if !addr.is_multiple_of(4) { return None; }` guard in f32_region
+   harness: proofs::region_accesses_stay_inside_a_live_block
+   exit=1 (expected non-zero)
+   | Failed Checks: assertion failed: addr % 4 == 0
+   | VERIFICATION:- FAILED
+== M5 bump step does not align
+   mutation: let start = cur.checked_add(align - 1)?; 
+   harness: proofs::bump_steps_are_aligned_bounded_and_disjoint
+   exit=1 (expected non-zero)
+   | Failed Checks: assertion failed: st1 % al1 == 0
+   | VERIFICATION:- FAILED
+== M6 dealloc leaves the block registered
+   mutation: (deleted) `s.base.store(ptr::null_mut(), Release);` in dealloc
+   harness: proofs::freed_or_mismatched_blocks
+   exit=1 (expected non-zero)
+   | Failed Checks: assertion failed: reg.f32_region(a + 4 * off, 1).is_none()
+   | VERIFICATION:- FAILED
+== M1b containment widened AND the explicit inside() assertion deleted (only Kani's own pointer checks remain)
+   mutation: if addr < start || end > limit + 4 { 
+   harness: proofs::region_accesses_stay_inside_a_live_block
+   exit=1 (expected non-zero)
+   | Failed Checks: Offset result and original pointer must point to the same allocation
+   | Failed Checks: dereference failure: pointer invalid
+   | VERIFICATION:- FAILED

@@ -1,0 +1,161 @@
+Behaviour of demo_guest.wasm before (main 0bc6d60) and after (this branch), driven by Node v22.23.5 WebAssembly with no imports.
+Each 'violation' case breaks the host contract (ptr from snif_alloc, n*4 <= allocated length, block not freed).
+Both modules export the same 10 functions plus memory, and import nothing.
+
+== before
+scalar fibonacci(10): ok "55n"
+scalar checked_add(2,3): ok 5
+scalar still_alive(): ok 42
+scalar checked_add(MAX,1): TRAP (RuntimeError: unreachable)
+scalar crash_panic(): TRAP (RuntimeError: unreachable)
+scalar crash_overflow(): TRAP (RuntimeError: unreachable)
+contract alloc(20) nonzero, 8-aligned: ok [true,0]
+contract sum_f32(p,5): ok 15
+contract scale_f32(p,5,10) then read: ok [10,20,30,40,50]
+contract sum_f32(p,0): ok 0
+contract sum_f32(0,0): ok 0
+contract dealloc(p,20): ok undefined
+violation sum_f32(p, n larger than allocation=3): ok 16
+violation sum_f32(p+1, 1) unaligned: ok 5.95782781324968e-39
+violation sum_f32(16, 1) pointer not from snif_alloc: ok 0
+violation sum_f32(0, 1) null: ok 0
+violation sum_f32(p, 0x40000000) n*4 overflows u32: TRAP (RuntimeError: memory access out of bounds)
+violation sum_f32(p, 1<<24) past memory end: TRAP (RuntimeError: memory access out of bounds)
+violation scale_f32(p, n past memory end) then first two values: ok ["trapped",[2,4]]
+violation sum_f32 after dealloc: ok 0
+alloc(0): ok 0
+alloc(0x80000000): ok 0
+alloc until exhaustion (64 KiB chunks): count of nonzero: ok 16
+alloc(8) after exhaustion: ok 0
+alloc 40 live 8-byte blocks: count of nonzero: ok 40
+alloc(0x7fff0000) fails, then alloc(8): ok [0,false]
+alloc 70 live 8-byte blocks: count of nonzero: ok 70
+
+== after
+scalar fibonacci(10): ok "55n"
+scalar checked_add(2,3): ok 5
+scalar still_alive(): ok 42
+scalar checked_add(MAX,1): TRAP (RuntimeError: unreachable)
+scalar crash_panic(): TRAP (RuntimeError: unreachable)
+scalar crash_overflow(): TRAP (RuntimeError: unreachable)
+contract alloc(20) nonzero, 8-aligned: ok [true,0]
+contract sum_f32(p,5): ok 15
+contract scale_f32(p,5,10) then read: ok [10,20,30,40,50]
+contract sum_f32(p,0): ok 0
+contract sum_f32(0,0): ok 0
+contract dealloc(p,20): ok undefined
+violation sum_f32(p, n larger than allocation=3): TRAP (RuntimeError: unreachable)
+violation sum_f32(p+1, 1) unaligned: TRAP (RuntimeError: unreachable)
+violation sum_f32(16, 1) pointer not from snif_alloc: TRAP (RuntimeError: unreachable)
+violation sum_f32(0, 1) null: TRAP (RuntimeError: unreachable)
+violation sum_f32(p, 0x40000000) n*4 overflows u32: TRAP (RuntimeError: unreachable)
+violation sum_f32(p, 1<<24) past memory end: TRAP (RuntimeError: unreachable)
+violation scale_f32(p, n past memory end) then first two values: ok ["trapped",[1,2]]
+violation sum_f32 after dealloc: TRAP (RuntimeError: unreachable)
+alloc(0): ok 0
+alloc(0x80000000): ok 0
+alloc until exhaustion (64 KiB chunks): count of nonzero: ok 16
+alloc(8) after exhaustion: ok 0
+alloc 40 live 8-byte blocks: count of nonzero: ok 40
+alloc(0x7fff0000) fails, then alloc(8): ok [0,true]
+alloc 70 live 8-byte blocks: count of nonzero: ok 64
+
+== diff (before -> after)
+13,20c13,20
+< violation sum_f32(p, n larger than allocation=3): ok 16
+< violation sum_f32(p+1, 1) unaligned: ok 5.95782781324968e-39
+< violation sum_f32(16, 1) pointer not from snif_alloc: ok 0
+< violation sum_f32(0, 1) null: ok 0
+< violation sum_f32(p, 0x40000000) n*4 overflows u32: TRAP (RuntimeError: memory access out of bounds)
+< violation sum_f32(p, 1<<24) past memory end: TRAP (RuntimeError: memory access out of bounds)
+< violation scale_f32(p, n past memory end) then first two values: ok ["trapped",[2,4]]
+< violation sum_f32 after dealloc: ok 0
+---
+> violation sum_f32(p, n larger than allocation=3): TRAP (RuntimeError: unreachable)
+> violation sum_f32(p+1, 1) unaligned: TRAP (RuntimeError: unreachable)
+> violation sum_f32(16, 1) pointer not from snif_alloc: TRAP (RuntimeError: unreachable)
+> violation sum_f32(0, 1) null: TRAP (RuntimeError: unreachable)
+> violation sum_f32(p, 0x40000000) n*4 overflows u32: TRAP (RuntimeError: unreachable)
+> violation sum_f32(p, 1<<24) past memory end: TRAP (RuntimeError: unreachable)
+> violation scale_f32(p, n past memory end) then first two values: ok ["trapped",[1,2]]
+> violation sum_f32 after dealloc: TRAP (RuntimeError: unreachable)
+26,27c26,27
+< alloc(0x7fff0000) fails, then alloc(8): ok [0,false]
+< alloc 70 live 8-byte blocks: count of nonzero: ok 70
+---
+> alloc(0x7fff0000) fails, then alloc(8): ok [0,true]
+> alloc 70 live 8-byte blocks: count of nonzero: ok 64
+
+== driver source (scratch file, not committed as code; kept here so the run can be repeated)
+// Scratch behaviour driver for demo_guest.wasm (not committed; no npm deps).
+// Usage: node drive.mjs <guest.wasm>
+import { readFileSync } from "node:fs";
+
+const bytes = readFileSync(process.argv[2]);
+const fresh = async () => (await WebAssembly.instantiate(bytes, {})).instance.exports;
+const out = [];
+const rec = (name, f) => {
+  try { out.push(`${name}: ok ${JSON.stringify(f(), (k, v) => typeof v === "bigint" ? v.toString() + "n" : v)}`); }
+  catch (e) { out.push(`${name}: TRAP (${e.constructor.name}: ${e.message})`); }
+};
+const f32s = (e, p, n) => Array.from(new Float32Array(e.memory.buffer, p, n));
+const put = (e, p, xs) => new Float32Array(e.memory.buffer, p, xs.length).set(xs);
+
+let e = await fresh();
+rec("scalar fibonacci(10)", () => e.fibonacci(10));
+rec("scalar checked_add(2,3)", () => e.checked_add(2, 3));
+rec("scalar still_alive()", () => e.still_alive());
+e = await fresh(); rec("scalar checked_add(MAX,1)", () => e.checked_add(2147483647, 1));
+e = await fresh(); rec("scalar crash_panic()", () => e.crash_panic());
+e = await fresh(); rec("scalar crash_overflow()", () => e.crash_overflow());
+
+e = await fresh();
+const p = e.snif_alloc(20);
+rec("contract alloc(20) nonzero, 8-aligned", () => [p !== 0, p % 8]);
+put(e, p, [1, 2, 3, 4, 5]);
+rec("contract sum_f32(p,5)", () => e.sum_f32(p, 5));
+rec("contract scale_f32(p,5,10) then read", () => { e.scale_f32(p, 5, 10); return f32s(e, p, 5); });
+rec("contract sum_f32(p,0)", () => e.sum_f32(p, 0));
+rec("contract sum_f32(0,0)", () => e.sum_f32(0, 0));
+rec("contract dealloc(p,20)", () => e.snif_dealloc(p, 20));
+
+e = await fresh(); const q = e.snif_alloc(8); put(e, q, [7, 9]);
+rec("violation sum_f32(p, n larger than allocation=3)", () => e.sum_f32(q, 3));
+e = await fresh(); const r = e.snif_alloc(8); put(e, r, [7, 9]);
+rec("violation sum_f32(p+1, 1) unaligned", () => e.sum_f32(r + 1, 1));
+e = await fresh(); e.snif_alloc(8);
+rec("violation sum_f32(16, 1) pointer not from snif_alloc", () => e.sum_f32(16, 1));
+e = await fresh();
+rec("violation sum_f32(0, 1) null", () => e.sum_f32(0, 1));
+e = await fresh(); const s = e.snif_alloc(8);
+rec("violation sum_f32(p, 0x40000000) n*4 overflows u32", () => e.sum_f32(s, 0x40000000));
+e = await fresh(); const t = e.snif_alloc(8);
+rec("violation sum_f32(p, 1<<24) past memory end", () => e.sum_f32(t, 1 << 24));
+e = await fresh(); const u = e.snif_alloc(8); put(e, u, [1, 2]);
+const pages = e.memory.buffer.byteLength;
+rec("violation scale_f32(p, n past memory end) then first two values", () => {
+  try { e.scale_f32(u, (pages - u) / 4 + 4, 2); } catch (x) { return ["trapped", f32s(e, u, 2)]; }
+  return ["no trap", f32s(e, u, 2)];
+});
+e = await fresh(); const v = e.snif_alloc(8); e.snif_dealloc(v, 8);
+rec("violation sum_f32 after dealloc", () => e.sum_f32(v, 1));
+
+e = await fresh();
+rec("alloc(0)", () => e.snif_alloc(0));
+rec("alloc(0x80000000)", () => e.snif_alloc(0x80000000));
+e = await fresh();
+rec("alloc until exhaustion (64 KiB chunks): count of nonzero", () => {
+  let n = 0; for (let i = 0; i < 64; i++) { if (e.snif_alloc(65536) !== 0) n++; } return n;
+});
+rec("alloc(8) after exhaustion", () => e.snif_alloc(8));
+e = await fresh();
+rec("alloc 40 live 8-byte blocks: count of nonzero", () => {
+  let n = 0; for (let i = 0; i < 40; i++) { if (e.snif_alloc(8) !== 0) n++; } return n;
+});
+
+e = await fresh();
+rec("alloc(0x7fff0000) fails, then alloc(8)", () => [e.snif_alloc(0x7fff0000), e.snif_alloc(8) !== 0]);
+e = await fresh();
+rec("alloc 70 live 8-byte blocks: count of nonzero", () => { let n = 0; for (let i = 0; i < 70; i++) { if (e.snif_alloc(8) !== 0) n++; } return n; });
+
+console.log(out.join("\n"));
