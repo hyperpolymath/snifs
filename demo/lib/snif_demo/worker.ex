@@ -23,9 +23,7 @@ defmodule Snif.Worker do
 
   ### Why re-instantiate every call (NO-SHARED-STATE)
 
-  wasmex 0.14 has NO in-place memory/global reset primitive (verified:
-  no `reset`/`reinstantiate`/`fresh` function exists in the API). The guest
-  (`safe_nif.zig`) has MUTABLE module-level globals
+  The guest (`safe_nif.zig`) has MUTABLE module-level globals
   (`runtime_index`, `runtime_zero`, `runtime_max`, `crash_layout`) that live
   in WASM globals / linear-memory data segments. If we reused one instance
   across calls, a call that mutated a global would be observable by the next
@@ -48,16 +46,12 @@ defmodule Snif.Worker do
   is bound to the Store it was compiled in. This bounds resident memory at
   roughly `max_instantiations` live-instance footprints per worker.
 
-  ### Liveness guard (fuel + host timeout; NO epoch in 0.14)
+  ### Liveness guard (fuel and host timeout)
 
   The engine is built with `consume_fuel: true`; each fresh Store is given
   `fuel_per_call` units via `StoreOrCaller.set_fuel/2`. A runaway guest
   exhausts fuel and TRAPS deterministically -> `{:error, {:fuel_exhausted,_}}`.
-  Above that, `Wasmex.call_function/4`'s timeout is a wall-clock backstop for
-  anything fuel cannot bound (e.g. a host import that blocks). Epoch-based
-  interruption is NOT available in wasmex 0.14, so fuel is the deterministic
-  primitive; when the project moves to a wasmex version exposing epochs, an
-  epoch deadline can be added alongside fuel without changing this contract.
+  The worker also bounds its wait for the native reply with a wall-clock timeout.
   """
 
   use GenServer
@@ -254,19 +248,8 @@ defmodule Snif.Worker do
   # leave the worker. The wasmex NIF computes the call on a Tokio task and
   # delivers the result by replying to the GenServer `from` we pass in.
   #
-  # GROUND-TRUTH (pinned against vendored wasmex 0.14.0 Rust NIF,
-  # native/wasmex/src/instance.rs:215-258): `instance_call_exported_function`
-  # spawns a Tokio task and, on completion, runs
-  #
-  #     let (caller_pid, ref_term) = from.decode::<(LocalPid, Term)>();
-  #     env.send(&caller_pid, make_tuple(env, &[ref_term, result_term]));
-  #
-  # i.e. it sends EXACTLY `{ref, result}` to the pid in the `from` tuple —
-  # the standard `GenServer.reply/2` wire format. So with `from = {self(), ref}`
-  # the message that lands here is `{ref, result}` and nothing else. `result`
-  # is `{:ok, [values]}` on success or `{:error, binary()}` on trap/fuel/not-found
-  # (instance.rs:296-320 wraps every wasmtime trap as an `error_tuple` binary).
-  # There is no `{:returned_function_call, ...}` shape in 0.14; do not add one.
+  # Wasmex.Native sends {ref, result} to the pid in {pid, ref}. Each call
+  # supplies a fresh reference so an old reply cannot satisfy a later call.
   #
   # The `after call_timeout` clause is a wall-clock backstop ABOVE fuel: it
   # catches the (rare) case fuel cannot bound — e.g. a blocking host import —

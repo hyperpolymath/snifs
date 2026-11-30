@@ -1,0 +1,23 @@
+{
+  "title": "SNIFs: Safer Native Implemented Functions for the BEAM via WebAssembly Sandboxing",
+  "description": "Software and verification artifacts for running freestanding WebAssembly guests from the BEAM. This version builds the Wasmex host from source with Wasmtime 51.0.0, Cranelift and no WASI.",
+  "upload_type": "software",
+  "version": "1.0.2",
+  "publication_date": "2026-11-30",
+  "license": "MPL-2.0",
+  "creators": [
+    {
+      "name": "Jewell, Jonathan D. A.",
+      "orcid": "0000-0002-3078-6652",
+      "affiliation": "The Open University"
+    }
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.5281/zenodo.19680824",
+      "relation": "isDocumentedBy",
+      "scheme": "doi",
+      "resource_type": "publication"
+    }
+  ]
+}

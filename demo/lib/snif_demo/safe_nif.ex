@@ -29,7 +29,7 @@ defmodule SnifDemo.SafeNif do
 
   # Path resolved at runtime, not compile time, so the artifact can be rebuilt
   # by `just build-wasm` without recompiling Elixir.
-  @wasm_relpath ["..", "..", "priv", "safe_nif_ReleaseSafe.wasm"]
+  @wasm_relpath ["..", "..", "..", "priv", "safe_nif_ReleaseSafe.wasm"]
 
   # Per-call fuel budget. fibonacci(10) costs well under 10_000 fuel units;
   # a runaway/looping guest exhausts this and traps deterministically as

@@ -27,7 +27,7 @@ updates:
 
   # Elixir/Mix
   - package-ecosystem: "mix"
-    directory: "/"
+    directory: "/demo"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 3

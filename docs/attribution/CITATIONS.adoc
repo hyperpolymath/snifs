@@ -4,7 +4,8 @@
 :toc:
 
 If you use this work, please cite it. The canonical machine-readable record is
-link:CITATION.cff[CITATION.cff] (DOI `10.5281/zenodo.19520245`).
+link:../../CITATION.cff[CITATION.cff]. The accompanying paper has DOI
+https://doi.org/10.5281/zenodo.19680824[10.5281/zenodo.19680824].
 
 == BibTeX
 
@@ -15,7 +16,7 @@ link:CITATION.cff[CITATION.cff] (DOI `10.5281/zenodo.19520245`).
   title   = {SNIFs: Safer Native Implemented Functions for the BEAM via WebAssembly Sandboxing},
   year    = {2026},
   url     = {https://github.com/hyperpolymath/snifs},
-  doi     = {10.5281/zenodo.19520245},
+  version = {1.0.2},
   license = {MPL-2.0}
 }
 ----

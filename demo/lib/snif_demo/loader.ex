@@ -5,9 +5,8 @@ defmodule SnifDemo.Loader do
   Loads a WASM module via wasmex and calls exported functions.
   Returns {:ok, results} | {:error, reason} — never crashes the calling process.
 
-  Uses Wasmex.start_link/1 (GenServer) + Wasmex.call_function/3, which is
-  the correct wasmex 0.14 API. WASM traps surface as {:error, reason} tuples;
-  the BEAM process remains alive in both the success and trap cases.
+  Wasmex.start_link/1 starts the instance. Wasmex.call_function/3 returns
+  a result tuple for both successful exports and guest traps.
   """
 
   @doc """
