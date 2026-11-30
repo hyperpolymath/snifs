@@ -12,7 +12,8 @@ receipts were made against commit `+0bc6d60+` (main after #124).
 stated in the 2026-11-30 work brief and in the estate proof-craft
 summary of `+standards/3-practice/PROOF-POLICY.adoc+` at `+75d38f8+`.
 The policy text itself could not be opened from the session that wrote
-this ledger. Anything below that depends on its exact wording is marked.
+this ledger. The PWG rules (§8) were relayed by the coordinating session
+that read it. Anything below that depends on its exact wording is marked.
 
 ==== Verifier homes (PROOF-POLICY §1)
 
@@ -83,7 +84,7 @@ nothing about the BEAM. Axioms: `+propext+` (14 theorems), none (3)
 |DOM-1 |`+SnifVerdict.agda+`: `+dichotomy+`, `+no-reflect+` (no total
 extractor `+Verdict A R → A+`), `+deniable-upto-redaction+`,
 `+perfect-deniable+`. Import cone: `+Agda.Builtin.Equality+` only; no
-postulates |Agda (theory) |`+proven+` |`+AGDA-VERIFIED+` |`+ungraded+`
+postulates |Agda (theory) |`+proven+` |`+AGDA-VERIFIED+` |`+PWG-3+`
 |`+R/agda.txt+`
 
 |SEC-1 |`+SnifIsolation.agda+`:
@@ -91,7 +92,7 @@ postulates |Agda (theory) |`+proven+` |`+AGDA-VERIFIED+` |`+ungraded+`
 The runtime is a hypothesis in the type, not a postulate. Import cone:
 `+Agda.Builtin.{Equality,Nat}+`, `+SnifVerdict+`; no postulates
 |Agda (theory) |`+proven+` (conditional on `+rt+`, as stated)
-|`+AGDA-VERIFIED+` |`+ungraded+` |`+R/agda.txt+`
+|`+AGDA-VERIFIED+` |`+PWG-3+` |`+R/agda.txt+`
 
 |KANI-1 |`+checked_add_is_exact_or_none+`: for all `+i32+` `+a+`,
 `+b+`, `+checked_add a b+` is `+Some v+` with `+v = a + b+` over
@@ -148,11 +149,26 @@ Correspondence, theory rows only (2): `+AGDA-VERIFIED+` 2. No row is
 `+COQ-CHECKED+`, `+LEAN-CHECKED+` or `+RECONCILED+`, because no Rocq or
 Lean statement of either result exists.
 
-Proof Witness Grade, theory rows only (2): `+ungraded+` 2. No grade is
-assigned. The grade rules (PROOF-POLICY §8) could not be read from the
-session that wrote this ledger, and a grade must be derived from
-receipts, not asserted. The receipts show one kernel (Agda) and no
-cross-prover recheck.
+Proof Witness Grade, theory rows only (2): `+PWG-3+` 2; `+PWG-2i+`,
+`+PWG-2ii+`, `+PWG-1+` 0. Derivation from `+R/agda.txt+`: PWG-3 needs
+the Agda proof `+PROVEN+` or `+PROVEN-WITH-AXIOMS+` under the §2.1
+invocation, with the receipt recording the Agda version, the
+standard-library pin, the flags and the import cone. The receipt records
+Agda 2.6.3; no standard library (`+--no-libraries+`, and the cone is
+`+Agda.Builtin.*+` plus `+SnifVerdict+`); exit 0 under
+`+--safe --without-K --cubical-compatible+`; the cone; and no postulates.
+PWG-2i and PWG-2ii need a `+RECONCILED+` Rocq or Lean leg, which does
+not exist. PWG-1 needs per-commit receipts from a checker in a container
+pinned by digest, which these are not.
+
+*Source of the grade rules.* The §8 rules above are as relayed on
+2026-11-30 by the coordinating session, which read
+`+metadatastician/standards+` `+3-practice/PROOF-POLICY.adoc+`. The
+session that wrote this ledger could not open that file. Two readings
+are the owner's to confirm: that "`no standard library`" satisfies the
+standard-library pin field, and that §2.1 is the
+`+--safe --without-K --cubical-compatible+` invocation. If either is
+wrong, both rows drop to `+ungraded+`.
 
 ==== Negative controls
 
@@ -580,7 +596,7 @@ traps). |Claude Opus 4.8 (1M context)
 |2026-11-30 |*Ledger in PROOF-POLICY form.* Re-ran Idris2, Lean 4, Agda and
 Kani against `+0bc6d60+` with negative controls; receipts in
 `+verification/receipts/2026-11-30/+`. Added status tokens,
-correspondence state, PWG field (theory only, `+ungraded+`) and a
+correspondence state, PWG field (theory only, `+PWG-3+` for both rows) and a
 census over 20 rows. Recorded new open rows RUST-1, RUST-2, ABI-7b,
 MODEL-1r and the unrun checks. Corrected the toolchain pins, the CI
 job name and the TP-2 description (`+beam_always_survives+` proves
