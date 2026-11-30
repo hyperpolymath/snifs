@@ -283,7 +283,7 @@ pub fn bump_next(
 // ── Kani harnesses (RUST-2). Run with `cargo kani -p snif-abi`. ──────────────
 #[cfg(kani)]
 mod proofs {
-    use super::*;
+    use super::{ALIGN, Registry, bump_next};
 
     const MAX_N: usize = 4;
     const MAX_LEN: usize = 16;
@@ -303,8 +303,14 @@ mod proofs {
         let addr: usize = kani::any();
         let n: usize = kani::any();
         kani::assume(n <= MAX_N);
-        kani::cover!(n > 0 && reg.f32_region(addr, n).is_some(), "a non-empty region is granted");
-        kani::cover!(n > 0 && a1 != 0 && addr == a1 + 2, "an unaligned address inside a block is refused");
+        kani::cover!(
+            n > 0 && reg.f32_region(addr, n).is_some(),
+            "a non-empty region is granted"
+        );
+        kani::cover!(
+            n > 0 && a1 != 0 && addr == a1 + 2,
+            "an unaligned address inside a block is refused"
+        );
         if let Some(mut r) = reg.f32_region(addr, n) {
             assert!(r.len() == n);
             if n > 0 {
