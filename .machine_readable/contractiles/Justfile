@@ -239,7 +239,7 @@ init:
 
     # Check for remaining placeholders
     PATTERN="${LB}[A-Z_]*${RB}"
-    REMAINING=$(grep -rl "$PATTERN" . --include='*.md' --include='*.adoc' --include='*.yml' --include='*.yaml' --include='*.a2ml' --include='*.toml' --include='*.scm' --include='*.ncl' --include='*.nix' --include='*.json' --include='*.sh' 2>/dev/null | grep -v '.git/' | grep -v '.machine_readable/ai/PLACEHOLDERS.adoc' || true)
+    REMAINING=$(grep -rl "$PATTERN" . --include='*.md' --include='*.adoc' --include='*.yml' --include='*.yaml' --include='*.a2ml' --include='*.toml' --include='*.scm' --include='*.ncl' --include='*.nix' --include='*.json' --include='*.sh' 2>/dev/null | grep -v '.git/' || true)
     if [ -n "$REMAINING" ]; then
         echo "WARNING: Remaining placeholders in:"
         echo "$REMAINING" | sed 's/^/  /'
@@ -263,10 +263,9 @@ init:
     echo ""
     echo "Done! Next steps:"
     echo "  1. Review changes: git diff"
-    echo "  2. Remove template cruft: rm .machine_readable/ai/PLACEHOLDERS.adoc"
-    echo "  3. Customize README.adoc for your project"
-    echo "  4. Commit: git add -A && git commit -m 'feat: initialize from RSR template'"
-    echo "  5. Push: git remote add origin git@${FORGE}:${OWNER}/${REPO}.git && git push -u origin main"
+    echo "  2. Customize README.adoc for your project"
+    echo "  3. Commit: git add -A && git commit -m 'feat: initialize from RSR template'"
+    echo "  4. Push: git remote add origin git@${FORGE}:${OWNER}/${REPO}.git && git push -u origin main"
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # GROOVE & V-TRIPLE SETUP
@@ -324,7 +323,7 @@ verify-template:
     # Check for double-brace placeholder patterns
     HITS=$(grep -rn '{{'{{'}}[A-Z_]*{{'}}'}}' --include="*.adoc" --include="*.md" --include="*.a2ml" \
            --include="*.scm" --include="*.toml" --include="*.yml" --include="*.yaml" \
-           . 2>/dev/null | grep -v 'node_modules\|\.git/' | grep -v 'PLACEHOLDERS.adoc' || true)
+           . 2>/dev/null | grep -v 'node_modules\|\.git/' || true)
     if [ -n "$HITS" ]; then
         echo ""
         echo "⚠ Unreplaced placeholders found:"
@@ -465,10 +464,6 @@ self-assess:
 
     if ! $HAS_RESCRIPT && [ -d "examples" ] && ls examples/*.res >/dev/null 2>&1; then
         echo "  ○ examples/*.res — Template ReScript examples. Not your code."
-    fi
-
-    if [ -f ".machine_readable/ai/PLACEHOLDERS.adoc" ]; then
-        echo "  ○ .machine_readable/ai/PLACEHOLDERS.adoc — Template doc. Remove after init."
     fi
 
     if [ -f "flake.nix" ] && ! command -v nix >/dev/null 2>&1; then
