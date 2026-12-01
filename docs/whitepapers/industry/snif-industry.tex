@@ -12,7 +12,6 @@
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage{booktabs}
-\usepackage{tabularx}
 \usepackage{hyperref}
 \usepackage[margin=2.5cm]{geometry}
 \usepackage{enumitem}
@@ -20,7 +19,7 @@
 
 \newcommand{\pending}[1]{\textsuperscript{\textbf{[PENDING~\href{https://github.com/hyperpolymath/snifs/pull/#1}{\##1}]}}}
 
-\title{\textbf{Native Speed Without Betting the Node:\\
+\title{\textbf{Native Code Without Betting the Node:\\
        SNIFs for Elixir and Erlang Teams}}
 \author{Jonathan D.A. Jewell\\
         \small The Open University\\
@@ -31,14 +30,14 @@
 \maketitle
 
 \begin{abstract}
-Elixir and Erlang teams reach for native code when they need speed:
-compression, crypto, signal processing, numerical kernels. The usual route, a
+Elixir and Erlang teams reach for native code for work such as
+compression, crypto, signal processing and numerical kernels. The usual route, a
 NIF, runs that code inside the virtual machine, so one bad pointer takes down
 the whole node and every connection on it. SNIFs run the same kind of code in
 a WebAssembly sandbox inside the node. A fault in the native code comes back
 as an ordinary error value, and the node keeps running. This paper is for the
 people deciding whether to use it. It covers what SNIFs replace and what they
-do not, what they cost, what is proven and what is only tested, and how to
+do not, what is proven and what is only tested, and how to
 adopt them safely.
 \end{abstract}
 
@@ -54,8 +53,8 @@ Supervisors never get a chance to act.
 Teams have two common answers, and both have a price. \emph{Dirty NIFs} stop
 long-running native code from starving the schedulers, but a crash still kills
 the node. \emph{Ports} run native code in a separate operating-system process,
-which isolates crashes but adds a process boundary, serialisation and a very
-different cost profile.
+which isolates crashes but adds a process boundary and serialisation, and the
+code is no longer called like a function.
 
 \section{What a SNIF is}
 
@@ -84,30 +83,10 @@ resources or monitors, that send messages, that need zero-copy binaries, or
 that do I/O. The guest has no system interface at all. For those, use a real
 NIF or a Port.
 
-\section{What it costs}
+\section{Performance}
 
-\begin{table}[h]
-\centering
-\begin{tabularx}{\textwidth}{lX}
-\toprule
-\textbf{Cost} & \textbf{What drives it} \\
-\midrule
-Dispatch & A fixed cost per call for crossing into the sandbox. The repository
-  README reports a median of about 29\,\textmu s per pooled call; this paper
-  has not re-measured it. It dominates tiny, frequent calls, so batch them. \\
-Compute & The sandboxed code runs with bounds checks. The README estimates
-  1.1--1.5$\times$ native; this is an estimate, not a measurement of these
-  kernels. \\
-Marshalling & Proportional to the bytes copied into and out of the sandbox.
-  It dominates data-heavy calls. \\
-\bottomrule
-\end{tabularx}
-\caption{Where the time goes. No comparison against a raw NIF has been
-  published yet.}
-\end{table}
-
-A SNIF is therefore a poor fit for a function called millions of times a
-second on a few bytes each, and a good fit for calls that do real work.
+This paper makes no performance claims. Performance characterisation:
+forthcoming separate benchmark report.
 
 \section{What you can rely on}
 

@@ -96,7 +96,7 @@
 
 \begin{abstract}
 Native Implemented Functions (NIFs) in the BEAM virtual machine (Erlang/OTP,
-Elixir) offer near-zero-overhead access to native code, but carry an
+Elixir) give Erlang and Elixir code direct access to native code, but carry an
 inescapable risk: any crash in a NIF kills the entire VM process, defeating
 the BEAM's celebrated fault-isolation guarantees. Dirty NIFs address scheduling
 fairness but provide no crash isolation. Port-based solutions achieve isolation
@@ -154,12 +154,11 @@ Two workarounds exist in the ecosystem:
         streams. True crash isolation is achieved---if the external process
         dies, the BEAM port detects it and the supervisor can restart. However,
         a Port is not a NIF: it requires serialisation, an OS process boundary,
-        and process-spawn overhead. The performance profile is categorically
-        different.
+        and a separate process to spawn and supervise.
 \end{enumerate}
 
 We ask: is there a middle ground that provides genuine crash isolation without
-the full overhead of a process boundary?
+a process boundary?
 
 \subsection{Contribution}
 
@@ -304,12 +303,11 @@ Crash isolation       & None (VM dies)      & WASM sandbox          & OS process
 On guest fault        & VM terminates       & \texttt{\{:error, trap\}} & Port closes \\
 Supervisor recovery   & Impossible          & Automatic             & Via port supervisor \\
 Call syntax           & Normal              & Normal                & Binary protocol \\
-Per-call overhead     & $\sim$0             & WASM bounds + GenServer & OS fork + serialisation \\
 Data marshalling      & C types via erl\_nif & Numeric direct; binary via \texttt{Wasmex.Memory} & Byte stream \\
 Process boundary?     & No                  & No                    & Yes \\
 \bottomrule
 \end{tabular}
-\caption{NIF vs SNIF vs Port: isolation, overhead, and call model.}
+\caption{NIF vs SNIF vs Port: isolation and call model.}
 \label{tab:comparison}
 \end{table}
 
@@ -647,8 +645,8 @@ category: the optimizer removes the offending operation entirely.
 \begin{definition}[The ReleaseSafe invariant]
 A SNIF must be compiled with \texttt{-OReleaseSafe}. Any other optimisation
 level either sacrifices the trap-on-violation guarantee
-(\textit{ReleaseFast}/\textit{ReleaseSmall}) or incurs avoidable overhead
-(\textit{Debug}).
+(\textit{ReleaseFast}/\textit{ReleaseSmall}) or is a debug build not
+intended for deployment (\textit{Debug}).
 \end{definition}
 
 %%% 6. Connection to Typed-WASM %%%
@@ -808,12 +806,10 @@ and writes is open.\pending{134}
 \section{Limitations and Future Work}
 
 \paragraph{Performance.}
-We have not benchmarked SNIF call overhead against raw NIFs. The repository
-README reports a median dispatch cost of about 29\,\textmu s per pooled call,
-from \texttt{demo/bench}. This revision has not re-measured that figure, and
-the multiplier on compute is an estimate. The pool (\S\ref{sec:architecture})
-pays compilation once, but still re-instantiates the guest on every call,
-because that is what resets guest state.
+This paper makes no performance claims. Performance characterisation is
+forthcoming as a separate benchmark report, with its full method: pool sizes,
+both guest languages (Zig and Rust), the pinned host (Wasmtime 51.0.0),
+median-of-at-least-five runs, and a raw-NIF baseline.
 
 \paragraph{Data marshalling.}
 Only numbers and flat f32 arrays cross the boundary. BEAM terms, resources
@@ -847,18 +843,6 @@ require filesystem or network access.
 
 %%% 8. Related Work %%%
 \section{Related Work}
-
-\paragraph{Robustifying NIFs.}
-% CITATION TO VERIFY (owner): the April text attributed a survey of NIF
-% crash patterns in Hex packages to "Aronis et al.", but the bibliography
-% entry is Hebert's Erlang in Anger, with a chapter title that has not been
-% checked. Neither source was available to this revision. The sentence now
-% claims only what is common ground; restore a survey claim only with a
-% checked reference.
-Operational guidance for the BEAM~\cite{nif-safety-2018} treats a crashing
-NIF as fatal to the node and recommends keeping native code small and
-careful. Our work addresses the crash class with a sandboxing primitive
-rather than with coding discipline.
 
 \paragraph{WASM as a sandboxing layer.}
 Lucet (Fastly, now archived) and Wasmtime (Bytecode Alliance) have been used
@@ -920,12 +904,6 @@ the bounds checks for verified code, but not the other runtime checks
 Jonathan D.A. Jewell.
 \newblock Typed-WASM: Progressive Type Safety for WebAssembly Linear Memory.
 \newblock Zenodo, 2026. DOI: \href{https://doi.org/10.5281/zenodo.19329508}{10.5281/zenodo.19329508}
-
-\bibitem{nif-safety-2018}
-Fred Hebert.
-\newblock \textit{Erlang in Anger}.
-\newblock Self-published, 2014. \url{https://www.erlang-in-anger.com/}
-% Chapter and claim to be verified by the owner; see Related Work.
 
 \end{thebibliography}
 
