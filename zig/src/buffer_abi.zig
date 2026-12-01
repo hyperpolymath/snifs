@@ -66,8 +66,10 @@ var arena_buf: [ARENA_BYTES]u8 align(16) = [_]u8{0} ** ARENA_BYTES;
 var arena_off: usize = 0;
 
 /// Last allocation's start offset, so snif_dealloc can pop the most recent block
-/// (a bump arena only supports LIFO free). 0 = no live allocation to pop.
-var arena_last: usize = 0;
+/// (a bump arena only supports LIFO free). NO_LAST = nothing to pop. (0 cannot be
+/// the sentinel: the first block of the arena is at offset 0.)
+const NO_LAST: usize = std.math.maxInt(usize);
+var arena_last: usize = NO_LAST;
 
 // ── Live-block table: the ABI-6 contract ─────────────────────────────────────
 // verification/proofs/idris2/ABI/Region.idr states when a (ptr,len) request may
@@ -113,20 +115,31 @@ export fn snif_dealloc(ptr: usize, len: usize) void {
         if (b.live and !b.lent and b.base == ptr and b.len == len) {
             b.live = false;
             const off = ptr - @intFromPtr(&arena_buf[0]);
-            if (off == arena_last) {
+            // Roll back only for the most recent block, and only if no other live
+            // block lies at or above it: the arena may never hand out bytes a
+            // live block still owns.
+            if (off == arena_last and !liveAtOrAbove(ptr)) {
                 arena_off = arena_last;
-                arena_last = 0;
+                arena_last = NO_LAST;
             }
             return;
         }
     }
 }
 
+/// Some live block starts at or above address `ptr`.
+fn liveAtOrAbove(ptr: usize) bool {
+    for (blocks) |b| {
+        if (b.live and b.base >= ptr) return true;
+    }
+    return false;
+}
+
 /// Reset the arena and the table to empty. Call between SNIF invocations on a
 /// reused instance (pairs with the host pool's per-call lifecycle).
 export fn snif_reset() void {
     arena_off = 0;
-    arena_last = 0;
+    arena_last = NO_LAST;
     blocks = [_]Block{.{}} ** MAX_LIVE;
 }
 

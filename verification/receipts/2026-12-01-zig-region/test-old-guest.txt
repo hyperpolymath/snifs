@@ -1,10 +1,19 @@
 demo/test/snif_buffer_abi_test.exs against the OLD guest (zig/src/buffer_abi.zig from main 5c3c5f7, both modes, Zig 0.15.1),
 OTP 28.3 / Elixir 1.19.4, MIX_ENV=test mix test test/snif_buffer_abi_test.exs
-Running ExUnit with seed: 644411, max_cases: 8
+Running ExUnit with seed: 266729, max_cases: 8
 
 
 
-  1) test ReleaseSafe a range past its block, into the neighbour, traps (SnifBufferAbiTest)
+  1) test ReleaseSafe a later allocation never overlaps a live block (SnifBufferAbiTest)
+     test/snif_buffer_abi_test.exs:137
+     new block 1048928 overlaps live block 1048944
+     code: assert d >= b + 16 or d + 32 <= b, "new block #{d} overlaps live block #{b}"
+     stacktrace:
+       test/snif_buffer_abi_test.exs:147: (test)
+
+
+
+  2) test ReleaseSafe a range past its block, into the neighbour, traps (SnifBufferAbiTest)
      test/snif_buffer_abi_test.exs:76
      Expected truthy, got false
      code: assert traps?(call(g, "sum_f32", [a, n]))
@@ -18,21 +27,18 @@ Running ExUnit with seed: 644411, max_cases: 8
 
 
 
-  2) test ReleaseSafe the guest survives every refused request (SnifBufferAbiTest)
-     test/snif_buffer_abi_test.exs:144
-     Expected truthy, got false
-     code: assert traps?(call(g, "sum_f32", [4, 1]))
-     arguments:
-
-         # 1
-         {:ok, [0.0]}
-
+  3) test ReleaseFast the allocator returns 0 instead of overflowing or overfilling (SnifBufferAbiTest)
+     test/snif_buffer_abi_test.exs:124
+     match (=) failed
+     code:  assert {:ok, [0]} = call(g, "snif_alloc", [0])
+     left:  {:ok, [0]}
+     right: {:ok, [1048592]}
      stacktrace:
-       test/snif_buffer_abi_test.exs:146: (test)
+       test/snif_buffer_abi_test.exs:126: (test)
 
 
 
-  3) test ReleaseFast a freed block traps, even when its bytes are not reclaimed (SnifBufferAbiTest)
+  4) test ReleaseSafe a freed block traps, even when its bytes are not reclaimed (SnifBufferAbiTest)
      test/snif_buffer_abi_test.exs:95
      Expected truthy, got false
      code: assert traps?(call(g, "sum_f32", [a, 2]))
@@ -44,62 +50,32 @@ Running ExUnit with seed: 644411, max_cases: 8
      stacktrace:
        test/snif_buffer_abi_test.exs:103: (test)
 
-.
-
-  4) test ReleaseFast the guest survives every refused request (SnifBufferAbiTest)
-     test/snif_buffer_abi_test.exs:144
-     Expected truthy, got false
-     code: assert traps?(call(g, "sum_f32", [4, 1]))
-     arguments:
-
-         # 1
-         {:ok, [0.0]}
-
-     stacktrace:
-       test/snif_buffer_abi_test.exs:146: (test)
 
 
-
-  5) test ReleaseSafe reset forgets every block (SnifBufferAbiTest)
+  5) test ReleaseFast a later allocation never overlaps a live block (SnifBufferAbiTest)
      test/snif_buffer_abi_test.exs:137
+     new block 1048592 overlaps live block 1048608
+     code: assert d >= b + 16 or d + 32 <= b, "new block #{d} overlaps live block #{b}"
+     stacktrace:
+       test/snif_buffer_abi_test.exs:147: (test)
+
+
+
+  6) test ReleaseFast a freed block traps, even when its bytes are not reclaimed (SnifBufferAbiTest)
+     test/snif_buffer_abi_test.exs:95
      Expected truthy, got false
      code: assert traps?(call(g, "sum_f32", [a, 2]))
      arguments:
 
          # 1
-         {:ok, [0.0]}
+         {:ok, [3.0]}
 
      stacktrace:
-       test/snif_buffer_abi_test.exs:141: (test)
+       test/snif_buffer_abi_test.exs:103: (test)
 
 
 
-  6) test ReleaseSafe a never-allocated address traps (SnifBufferAbiTest)
-     test/snif_buffer_abi_test.exs:108
-     Expected truthy, got false
-     code: assert traps?(call(g, "sum_f32", [4, 1]))
-     arguments:
-
-         # 1
-         {:ok, [0.0]}
-
-     stacktrace:
-       test/snif_buffer_abi_test.exs:111: (test)
-
-.
-
-  7) test ReleaseSafe the allocator returns 0 instead of overflowing or overfilling (SnifBufferAbiTest)
-     test/snif_buffer_abi_test.exs:124
-     match (=) failed
-     code:  assert {:ok, [0]} = call(g, "snif_alloc", [0])
-     left:  {:ok, [0]}
-     right: {:ok, [1048928]}
-     stacktrace:
-       test/snif_buffer_abi_test.exs:126: (test)
-
-
-
-  8) test ReleaseFast a never-allocated address traps (SnifBufferAbiTest)
+  7) test ReleaseFast a never-allocated address traps (SnifBufferAbiTest)
      test/snif_buffer_abi_test.exs:108
      Expected truthy, got false
      code: assert traps?(call(g, "sum_f32", [4, 1]))
@@ -113,7 +89,7 @@ Running ExUnit with seed: 644411, max_cases: 8
 
 
 
-  9) test ReleaseFast an unaligned pointer traps (SnifBufferAbiTest)
+  8) test ReleaseFast an unaligned pointer traps (SnifBufferAbiTest)
      test/snif_buffer_abi_test.exs:89
      Expected truthy, got false
      code: assert traps?(call(g, "sum_f32", [a + 2, 1]))
@@ -127,7 +103,7 @@ Running ExUnit with seed: 644411, max_cases: 8
 
 
 
- 10) test ReleaseFast a range past its block, into the neighbour, traps (SnifBufferAbiTest)
+  9) test ReleaseFast a range past its block, into the neighbour, traps (SnifBufferAbiTest)
      test/snif_buffer_abi_test.exs:76
      Expected truthy, got false
      code: assert traps?(call(g, "sum_f32", [a, n]))
@@ -139,10 +115,24 @@ Running ExUnit with seed: 644411, max_cases: 8
      stacktrace:
        test/snif_buffer_abi_test.exs:83: (test)
 
-..
+...
 
- 11) test ReleaseFast reset forgets every block (SnifBufferAbiTest)
-     test/snif_buffer_abi_test.exs:137
+ 10) test ReleaseFast the guest survives every refused request (SnifBufferAbiTest)
+     test/snif_buffer_abi_test.exs:159
+     Expected truthy, got false
+     code: assert traps?(call(g, "sum_f32", [4, 1]))
+     arguments:
+
+         # 1
+         {:ok, [0.0]}
+
+     stacktrace:
+       test/snif_buffer_abi_test.exs:161: (test)
+
+
+
+ 11) test ReleaseSafe reset forgets every block (SnifBufferAbiTest)
+     test/snif_buffer_abi_test.exs:152
      Expected truthy, got false
      code: assert traps?(call(g, "sum_f32", [a, 2]))
      arguments:
@@ -151,33 +141,61 @@ Running ExUnit with seed: 644411, max_cases: 8
          {:ok, [0.0]}
 
      stacktrace:
-       test/snif_buffer_abi_test.exs:141: (test)
+       test/snif_buffer_abi_test.exs:156: (test)
+
+..
+
+ 12) test ReleaseSafe a never-allocated address traps (SnifBufferAbiTest)
+     test/snif_buffer_abi_test.exs:108
+     Expected truthy, got false
+     code: assert traps?(call(g, "sum_f32", [4, 1]))
+     arguments:
+
+         # 1
+         {:ok, [0.0]}
+
+     stacktrace:
+       test/snif_buffer_abi_test.exs:111: (test)
 
 
 
- 12) test ReleaseSafe a freed block traps, even when its bytes are not reclaimed (SnifBufferAbiTest)
-     test/snif_buffer_abi_test.exs:95
+ 13) test ReleaseSafe the guest survives every refused request (SnifBufferAbiTest)
+     test/snif_buffer_abi_test.exs:159
+     Expected truthy, got false
+     code: assert traps?(call(g, "sum_f32", [4, 1]))
+     arguments:
+
+         # 1
+         {:ok, [0.0]}
+
+     stacktrace:
+       test/snif_buffer_abi_test.exs:161: (test)
+
+
+
+ 14) test ReleaseFast reset forgets every block (SnifBufferAbiTest)
+     test/snif_buffer_abi_test.exs:152
      Expected truthy, got false
      code: assert traps?(call(g, "sum_f32", [a, 2]))
      arguments:
 
          # 1
-         {:ok, [3.0]}
+         {:ok, [0.0]}
 
      stacktrace:
-       test/snif_buffer_abi_test.exs:103: (test)
+       test/snif_buffer_abi_test.exs:156: (test)
 
-..
 
- 13) test ReleaseFast the allocator returns 0 instead of overflowing or overfilling (SnifBufferAbiTest)
+
+ 15) test ReleaseSafe the allocator returns 0 instead of overflowing or overfilling (SnifBufferAbiTest)
      test/snif_buffer_abi_test.exs:124
      match (=) failed
      code:  assert {:ok, [0]} = call(g, "snif_alloc", [0])
      left:  {:ok, [0]}
-     right: {:ok, [1048592]}
+     right: {:ok, [1048928]}
      stacktrace:
        test/snif_buffer_abi_test.exs:126: (test)
 
-.
+..
 Finished in 0.2 seconds (0.2s async, 0.00s sync)
-20 tests, 13 failures
+22 tests, 15 failures

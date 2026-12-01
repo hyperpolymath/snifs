@@ -14,7 +14,11 @@ first), as a second PR after the ABI-6 proof (#134).
   `snif_alloc` records each block, returns 0 for a zero length, a full arena or
   a full table, and can no longer overflow on a huge length.
 * `snif_dealloc(ptr, len)` takes the block out of the table even when the bump
-  arena cannot reclaim its bytes; a mismatched free is ignored.
+  arena cannot reclaim its bytes; a mismatched free is ignored. The arena rolls back
+  only for the most recent block and only if no live block lies at or above it
+  (a review found that a 0 "nothing to pop" sentinel collided with the first
+  block at offset 0, so a later allocation could overlap a live block; fixed,
+  with a regression test).
 * `sum_f32` and `scale_f32` first ask `lend(ptr, n)`: the first live block
   containing the whole range `[ptr, ptr + 4n)`, with `ptr` 4-aligned, not
   already lent. This is the decision of `region` in
@@ -35,8 +39,8 @@ first), as a second PR after the ABI-6 proof (#134).
 past-block, unaligned, after-free, never-allocated and past-memory all trap,
 in both modes
 |`test-old-guest.txt` |`demo/test/snif_buffer_abi_test.exs` against main's
-guest: 20 tests, 13 failures
-|`full-suite.txt` |The demo suite on this branch, with the new test: 56 tests,
+guest: 22 tests, 15 failures
+|`full-suite.txt` |The demo suite on this branch, with the new test: 58 tests,
 0 failures
 |`conformance.txt` |The ABI gate on the fixed guest: 7 specs conform, no other
 exports (the new helper is not exported)

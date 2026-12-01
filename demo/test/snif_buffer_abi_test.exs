@@ -134,6 +134,21 @@ defmodule SnifBufferAbiTest do
         assert alloc(g, 4) != 0
       end
 
+      test "a later allocation never overlaps a live block" do
+        g = start(unquote(mode))
+        a = alloc(g, 16)
+        b = alloc(g, 16)
+        c = alloc(g, 16)
+        write(g, b, [7.0, 8.0])
+        # Free the most recent block, then the first one (at the arena start).
+        {:ok, []} = call(g, "snif_dealloc", [c, 16])
+        {:ok, []} = call(g, "snif_dealloc", [a, 16])
+        d = alloc(g, 32)
+        assert d >= b + 16 or d + 32 <= b, "new block #{d} overlaps live block #{b}"
+        assert {:ok, []} = call(g, "scale_f32", [d, 8, 0.0])
+        assert read(g, b, 2) == [7.0, 8.0]
+      end
+
       test "reset forgets every block" do
         g = start(unquote(mode))
         a = alloc(g, 8)
