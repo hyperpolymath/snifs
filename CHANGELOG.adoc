@@ -65,6 +65,11 @@ should be reflected on the next Zenodo version/deposit.
 
 ==== Added
 
+* *ABI-6: the (ptr,len) buffer contract, proven at byte level.*
+`+verification/proofs/idris2/ABI/Region.idr+`: a region exists only over a
+live, unlocked block containing the whole range, 4-aligned; in-bounds, round
+trip (modulo a named, trusted f32 codec), frame and refusal theorems
+(receipts: `+verification/receipts/2026-12-01-abi-6/+`).
 * `+.github/workflows/proofs.yml+` — real CI proof gate (Idris2 + Lean4
 via Nix).
 * *SNIFs 2 — sharpened verification.* SEC-1 (`+SnifIsolation.agda+`) now
