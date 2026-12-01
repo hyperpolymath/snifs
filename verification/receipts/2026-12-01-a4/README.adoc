@@ -20,6 +20,8 @@ All runs: OTP 28.3, Elixir 1.19.4, base `main` at `ff88954`.
 |`new-code.txt` |The same test against the fix: 4 tests, 0 failures
 |`full-suite.txt` |`just build-wasm` (Zig 0.15.1), `just build-rust-guest`
 (rustc 1.97.0), then `MIX_ENV=test mix test --trace`: 36 tests, 0 failures
+|`on-main-with-126.txt` |The branch merged locally with `main` at `6b2cfc0`
+(#126, the typed-region guest): 36 tests, 0 failures
 |===
 
 == Limits
@@ -27,6 +29,5 @@ All runs: OTP 28.3, Elixir 1.19.4, base `main` at `ff88954`.
 * Allocation failure is triggered by a request larger than the guest's
   1 MiB bump arena, not by fault injection inside the allocator.
 * The negative control (the old code) was run locally, not in CI.
-* This is the guest on `main`, before #126 (the typed region). The test
-  only checks host-visible verdicts, so it should hold for #126, but that
-  has not been run.
+* CI runs on the merge with current `main`; the local run against #126 is
+  `on-main-with-126.txt`.
