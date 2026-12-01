@@ -102,11 +102,11 @@ restricted deniability) *and* `SnifIsolation` / *SEC-1* — the operational cras
 (host survives every outcome; deniability re-derived over the run; a 6-origin trap taxonomy),
 proven-modulo-an-explicit-runtime-TCB. *The ABI/verdict proofs verify a logical model of the
 interface; SEC-1 adds the operational layer modulo that TCB* — see <<honesty>>.
-Two Kani harnesses on the safe Rust logic crate run in CI as well. The
-current ledger, with receipts, status tokens and a census, is the
-"Ledger" section of link:PROOF-STATUS.adoc[PROOF-STATUS]. Creusot and
-Verus specifications for the Rust code, and Kani harnesses for its
-unsafe surface, do not exist yet.
+The Rust logic crate is checked by Creusot and by Verus (run locally, not
+yet in CI), and four Kani harnesses on it run in CI. The current ledger,
+with receipts, status tokens and a census, is the "Ledger" section of
+link:PROOF-STATUS.adoc[PROOF-STATUS]. Kani harnesses for the Rust
+guest's unsafe surface are not on `main` yet.
 
 *In-BEAM tests:* The 32 ExUnit tests cover guest traps, ReleaseSafe and
 ReleaseFast behavior, metamorphic arithmetic relations, pool isolation,

@@ -23,8 +23,9 @@ that read it. Anything below that depends on its exact wording is marked.
 [cols="2,2,3",options="header"]
 |===
 |Obligation |Policy home |In this repo today
-|First-party Rust behaviour |Creusot (Pearlite) and Verus |Neither is
-used. Two Kani harnesses cover safe code in `+snif-logic+` (RUST-1 open)
+|First-party Rust behaviour |Creusot (Pearlite) and Verus |Both check
+`+snif-logic+` (RUST-1a, RUST-1b, #127). Neither gives f32 an IEEE value;
+Kani covers those values for bounded inputs (KANI-3, KANI-4). Not yet in CI
 |Rust unsafe code and FFI |Kani |0 of 14 allowed-unsafe sites have a
 harness (RUST-2 open)
 |APIs, ABIs, engineering invariants |Idris2 |7 Idris2 files. One Lean
@@ -35,7 +36,9 @@ recheck exists (THY-RECHECK open)
 
 ==== Rows
 
-`+R/+` stands for `+verification/receipts/2026-11-30/+`. The statement
+`+R/+` stands for `+verification/receipts/2026-11-30/+` and `+R1/+` for
+`+verification/receipts/2026-11-30-rust-1/+` (RUST-1 rows, made against
+the #127 branch; the shipped source is identical on `+main+`). The statement
 column quotes or paraphrases the proposition, not the theorem's name.
 
 [cols="1,4,2,1,2,2,2",options="header"]
@@ -127,8 +130,31 @@ Zig guests (`+just abi-conformance+`) |signature comparison |`+tested-only+`
 |MODEL-1r |`+snif_alloc+` returning 0 (OOM) as a distinct outcome |Agda
 |`+open+` |n/a |n/a |none
 
-|RUST-1 |Pearlite contracts for `+snif-logic+`, checked by Creusot and
-by Verus |Creusot; Verus |`+open+` |n/a |n/a |none
+|RUST-1a |`+snif-logic+` under Creusot: `+fib(index) -> Option<i64>+` is
+`+Some(0)+` for `+index <= 0+`, else `+Some+` of the `+index+`-th
+Fibonacci number or `+None+` exactly when it exceeds `+i64::MAX+`;
+`+checked_add+` is `+Some(a + b)+` exactly when the sum fits `+i32+`, else
+`+None+`; `+sum_f32+` and `+scale_f32+` cannot panic and `+scale_f32+` keeps
+the length. Pearlite has no f32 operators, so no f32 value is stated
+|Creusot 0.15.0 / Why3 1.8.2 (engineering, safe Rust) |`+proven+` |n/a
+|n/a |`+R1/creusot.txt+`
+
+|RUST-1b |`+snif-logic+` under Verus: the same `+fib+` and `+checked_add+`
+statements; `+sum_f32+` is a left-to-right chain of f32 additions from
+`+0.0+` and each `+scale_f32+` element is one f32 multiplication of its
+input by `+k+`, both stated through vstd's uninterpreted
+`+add_ensures+`/`+mul_ensures+` relations |Verus 0.2026.11.05 / Z3 4.16.0
+(engineering, safe Rust) |`+proven+` |n/a |n/a |`+R1/verus.txt+`
+
+|KANI-3 |`+sum_is_the_ieee_left_fold+`: `+sum_f32+` is bit-equal to the
+IEEE left fold from `+0.0+`, for every slice of length 0 to 3 of finite
+f32 values |Kani 0.68.0 / CBMC 6.11.0 (engineering) |`+proven+` (bounded)
+|n/a |n/a |`+R1/kani.txt+`
+
+|KANI-4 |`+scale_is_the_ieee_product+`: each `+scale_f32+` element is
+bit-equal to the IEEE product of its input and `+k+`, other elements
+unchanged, for slices of length 0 to 3 with finite inputs and finite
+`+k+` |Kani (as KANI-3) |`+proven+` (bounded) |n/a |n/a |`+R1/kani.txt+`
 
 |RUST-2 |Kani harnesses for the 14 allowed-unsafe sites in `+snif-abi+`
 and `+demo-guest+` |Kani |`+open+` |n/a |n/a |none
@@ -136,17 +162,17 @@ and `+demo-guest+` |Kani |`+open+` |n/a |n/a |none
 
 ==== Census
 
-Denominator: the 20 rows above.
+Denominator: the 23 rows above.
 
 [cols="3,1",options="header"]
 |===
 |Status token |Rows
-|`+proven+` |12 (12 with a receipt from this run)
+|`+proven+` |16 (12 with a receipt in `+R/+`, 4 in `+R1/+`)
 |`+proven-with-postulates+` |0
 |`+tested-only+` |2 (0 re-run in this session)
 |`+argued+` |0
-|`+open+` |6
-|*Total* |*20*
+|`+open+` |5
+|*Total* |*23*
 |===
 
 Correspondence, theory rows only (2): `+AGDA-VERIFIED+` 2. No row is
@@ -194,7 +220,8 @@ postulate under `+--safe+`; the F5 mutation at `+SnifIsolation.agda:221+`
 Open PR #114 ports it to Julia
 |GAP-1b and the 32 ExUnit tests |Need Elixir, the source-built Wasmex
 host and both Zig guests. Tests, not proofs
-|Creusot, Verus (RUST-1) |No specifications exist to check
+|Creusot, Verus in CI (RUST-1a, RUST-1b) |Both ran locally (`+R1/+`). CI has
+no pinned toolchain image yet; both were built from source here
 |Rocq and Lean rechecks (THY-RECHECK) |No statements exist to check.
 `+coq/TypeSafety.v+` is template scaffold
 |Agda version |Receipts used Agda 2.6.3 (Ubuntu 24.04). CI uses the Ubuntu
@@ -607,4 +634,11 @@ census over 20 rows. Recorded new open rows RUST-1, RUST-2, ABI-7b,
 MODEL-1r and the unrun checks. Corrected the toolchain pins, the CI
 job name and the TP-2 description (`+beam_always_survives+` proves
 only the ok-or-trap split) |Claude Code
+
+|2026-12-01 |*RUST-1 from #127 receipts.* Replaced the open RUST-1 row with
+RUST-1a (Creusot) and RUST-1b (Verus), both `+proven+` for the stated
+statements, and added KANI-3 and KANI-4 (bounded IEEE values for the f32
+kernels). Census now over 23 rows: 16 `+proven+`, 2 `+tested-only+`, 5
+`+open+`. Receipts in `+verification/receipts/2026-11-30-rust-1/+`
+|Claude Code
 |===
