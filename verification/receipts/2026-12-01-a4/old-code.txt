@@ -1,0 +1,39 @@
+# demo/test/snif_rust_guest_test.exs against main's rust_guest.ex (strict test), 2026-12-01T02:02:41Z
+Running ExUnit with seed: 466868, max_cases: 8
+
+
+
+  1) test the pool survives an allocation failure (SnifRustGuestTest)
+     test/snif_rust_guest_test.exs:56
+     match (=) failed
+     code:  assert {:error, {:alloc_failed, _}} = RustGuest.sum_f32(List.duplicate(1.0, n))
+     left:  {:error, {:alloc_failed, _}}
+     right: {:ok, [0]}
+     stacktrace:
+       test/snif_rust_guest_test.exs:58: (test)
+
+
+
+  2) test allocation failure is an error verdict, not a sum of zero (SnifRustGuestTest)
+     test/snif_rust_guest_test.exs:49
+     Assertion with == failed
+     code:  assert RustGuest.sum_f32(floats) == {:error, {:alloc_failed, n * 4}}
+     left:  {:ok, [0]}
+     right: {:error, {:alloc_failed, 1048580}}
+     stacktrace:
+       test/snif_rust_guest_test.exs:53: (test)
+
+
+
+  3) test an empty buffer sums to zero without allocating (SnifRustGuestTest)
+     test/snif_rust_guest_test.exs:43
+     Assertion with === failed
+     code:  assert sum === 0.0
+     left:  0
+     right: 0.0
+     stacktrace:
+       test/snif_rust_guest_test.exs:46: (test)
+
+.
+Finished in 0.1 seconds (0.00s async, 0.1s sync)
+4 tests, 3 failures
