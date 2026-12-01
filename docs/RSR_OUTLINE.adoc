@@ -136,7 +136,7 @@ project/
 * TypeScript/JavaScript (use AffineScript)
 * CUE (use Guile/Nickel)
 * `Dockerfile` (use `Containerfile`)
-* Node.js, yarn (use Bun first; Deno, pnpm, npm as fallbacks)
+* Node.js, yarn (use Bun first; Deno and pnpm as fallbacks)
 * Go (use Rust)
 
 == STATE.a2ml
