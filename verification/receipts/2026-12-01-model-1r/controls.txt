@@ -1,0 +1,28 @@
+Negative controls for MODEL-1r. Each is the shipped SnifIsolation.agda with one planted change,
+checked with: agda --safe --without-K --cubical-compatible --no-libraries SnifIsolation.agda
+Every one must be refused (non-zero exit).
+
+N1 (the A4 bug: the allocator value is returned as ok): exit=42
+    <mutant>/SnifIsolation.agda:383,53-114
+    hostAfter (dispatch rt bh n h' (BufferHost.classify bh a)) != h' of
+    type H
+N2 (the sentinel is reported as a preExec trap): exit=1
+    <mutant>/SnifIsolation.agda:401,43-72
+    preExec (BufferHost.allocReason bh) !=
+    allocFailed (BufferHost.allocReason bh) of type TrapOrigin
+N3 (the free's verdict is returned instead of the kernel's): exit=1
+    <mutant>/SnifIsolation.agda:424,67-96
+    f != k of type G
+    when checking that the inferred type of an application
+N4 (the witness claims an OOM call is ok): exit=1
+    <mutant>/SnifIsolation.agda:746,15-94
+    trap (allocFailed (BufferHost.allocReason bump-host)) != ok zero of
+    type Verdict Nat TrapOrigin
+N5 (the main theorem is postulated, postulate declared before it): exit=1
+    <mutant>/SnifIsolation.agda:395,13-34
+    Cannot postulate cheat with safe flag
+    when scope checking the declaration
+N6 (on the sentinel the host moves on, as if the kernel ran): exit=42
+    <mutant>/SnifIsolation.agda:375,52-57
+    h' != FaithfulRuntime.onReturn rt h' of type H
+    when checking that the expression alive has type

@@ -35,7 +35,8 @@ recheck exists (THY-RECHECK open)
 
 ==== Rows
 
-`+R/+` stands for `+verification/receipts/2026-11-30/+`. The statement
+`+R/+` stands for `+verification/receipts/2026-11-30/+`, and `+M/+` for
+`+verification/receipts/2026-12-01-model-1r/+` (the MODEL-1r row). The statement
 column quotes or paraphrases the proposition, not the theorem's name.
 
 [cols="1,4,2,1,2,2,2",options="header"]
@@ -124,8 +125,14 @@ Zig guests (`+just abi-conformance+`) |signature comparison |`+tested-only+`
 |ABI-7b |Model `+burble_fft+` (5 exports) and both Rust guests |Idris2
 |`+open+` |n/a |n/a |none
 
-|MODEL-1r |`+snif_alloc+` returning 0 (OOM) as a distinct outcome |Agda
-|`+open+` |n/a |n/a |none
+|MODEL-1r |`+SnifIsolation.agda+`, `+Model.alloc-failure-traps+`: in a
+`+bufferCall+` (allocator, then kernel, then free), an allocator value the
+host reads as the sentinel gives exactly `+trap (allocFailed r)+` with the
+host as the allocator left it; `+alloc-failure-not-ok+`: such a call is never
+`+ok+`; `+buffer-isolation+`: buffer calls are ok-or-trap and the host
+survives. `+FaithfulRuntime+` unchanged; no postulates |Agda (theory)
+|`+proven+` (conditional on `+rt+`, as SEC-1) |`+AGDA-VERIFIED+` |`+PWG-3+`
+|`+M/agda.txt+`
 
 |RUST-1 |Pearlite contracts for `+snif-logic+`, checked by Creusot and
 by Verus |Creusot; Verus |`+open+` |n/a |n/a |none
@@ -141,20 +148,21 @@ Denominator: the 20 rows above.
 [cols="3,1",options="header"]
 |===
 |Status token |Rows
-|`+proven+` |12 (12 with a receipt from this run)
+|`+proven+` |13 (12 with a receipt in `+R/+`, 1 in `+M/+`)
 |`+proven-with-postulates+` |0
 |`+tested-only+` |2 (0 re-run in this session)
 |`+argued+` |0
-|`+open+` |6
+|`+open+` |5
 |*Total* |*20*
 |===
 
-Correspondence, theory rows only (2): `+AGDA-VERIFIED+` 2. No row is
+Correspondence, theory rows only (3): `+AGDA-VERIFIED+` 3. No row is
 `+COQ-CHECKED+`, `+LEAN-CHECKED+` or `+RECONCILED+`, because no Rocq or
 Lean statement of either result exists.
 
-Proof Witness Grade, theory rows only (2): `+PWG-3+` 2; `+PWG-2i+`,
-`+PWG-2ii+`, `+PWG-1+` 0. Derivation from `+R/agda.txt+`: PWG-3 needs
+Proof Witness Grade, theory rows only (3): `+PWG-3+` 3; `+PWG-2i+`,
+`+PWG-2ii+`, `+PWG-1+` 0. Derivation from `+R/agda.txt+` (and `+M/agda.txt+` for
+MODEL-1r, the same invocation and cone): PWG-3 needs
 the Agda proof `+PROVEN+` or `+PROVEN-WITH-AXIOMS+` under the §2.1
 invocation, with the receipt recording the Agda version, the
 standard-library pin, the flags and the import cone. The receipt records
@@ -607,4 +615,11 @@ census over 20 rows. Recorded new open rows RUST-1, RUST-2, ABI-7b,
 MODEL-1r and the unrun checks. Corrected the toolchain pins, the CI
 job name and the TP-2 description (`+beam_always_survives+` proves
 only the ok-or-trap split) |Claude Code
+
+|2026-12-01 |*MODEL-1r proven.* `+SnifIsolation.agda+` gains an
+`+allocFailed+` origin and a `+bufferCall+` front-end; the allocation-failure
+theorems and witnesses check under the §2.1 flags, and six planted mutations
+(including the A4 bug itself) are refused (`+M/+`). Census now 20 rows: 13
+`+proven+`, 2 `+tested-only+`, 5 `+open+`; theory rows 3, all `+AGDA-VERIFIED+`
+and `+PWG-3+` |Claude Code
 |===
