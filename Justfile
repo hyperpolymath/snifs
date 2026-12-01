@@ -1625,9 +1625,14 @@ build-wasm:
         --name safe_nif_ReleaseFast \
         -femit-bin=priv/safe_nif_ReleaseFast.wasm
 
+# Build the canonical Rust guest (rust/crates/demo-guest) that SnifDemo.RustGuest
+# loads. demo/test/snif_rust_guest_test.exs needs it.
+build-rust-guest:
+    cd rust && cargo build --release --target wasm32-unknown-unknown
+
 # Run Elixir demo tests (depends on fresh wasm artifacts so a stale priv/*.wasm
 # can't silently pass the build-mode invariant test against old codegen)
-test-demo: build-wasm
+test-demo: build-wasm build-rust-guest
     cd demo && mix deps.get && mix test
 
 # ── SNIF EVALUATION (substantiate "Safer" + the overhead story) ───────────────

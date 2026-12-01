@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
+// Copyright (c) Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>
+= A4 receipts — Rust guest allocation failure is an error verdict (2026-12-01)
+
+`SnifDemo.RustGuest.sum_f32/2` used `with {:ok, [ptr]} when ptr != 0 <- ...`.
+When `snif_alloc` returned 0, the guard failed and `with` returned the
+unmatched `{:ok, [0]}`, which reads as "the sum is 0". It now returns
+`{:error, {:alloc_failed, bytes}}`. An empty list skips the allocator and
+calls `sum_f32(0, 0)`. `{:alloc_failed, non_neg_integer()}` is added to
+`Snif.error_reason`.
+
+All runs: OTP 28.3, Elixir 1.19.4, base `main` at `ff88954`.
+
+[cols="1,3",options="header"]
+|===
+|File |Content
+|`old-code.txt` |`demo/test/snif_rust_guest_test.exs` against `main`'s
+`rust_guest.ex`: 4 tests, 3 failures. The two allocation-failure tests got
+`{:ok, [0]}`, and the empty-list test got the integer `0`
+|`new-code.txt` |The same test against the fix: 4 tests, 0 failures
+|`full-suite.txt` |`just build-wasm` (Zig 0.15.1), `just build-rust-guest`
+(rustc 1.97.0), then `MIX_ENV=test mix test --trace`: 36 tests, 0 failures
+|`on-main-with-126.txt` |The branch merged locally with `main` at `6b2cfc0`
+(#126, the typed-region guest): 36 tests, 0 failures
+|===
+
+== Limits
+
+* Allocation failure is triggered by a request larger than the guest's
+  1 MiB bump arena, not by fault injection inside the allocator.
+* The negative control (the old code) was run locally, not in CI.
+* CI runs on the merge with current `main`; the local run against #126 is
+  `on-main-with-126.txt`.
