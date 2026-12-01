@@ -5,11 +5,13 @@
 This ledger is the current record. Each row carries three separate
 fields: a status token, a correspondence state (theory rows only) and a
 Proof Witness Grade (theory rows only). A row says a check passed only
-where a file in `+verification/receipts/2026-11-30/+` shows it. All
-receipts were made against commit `+0bc6d60+` (main after #124), except
+where a receipt file shows it. Each receipt directory has its own
+provenance. The receipts in `+verification/receipts/2026-11-30/+` (`+R/+`)
+were made against commit `+0bc6d60+` (main after #124), except
 `+idris2.txt+`, which was made at `+53471fb+` (the first docs-only commit
-of this branch). Between the two, `+verification/proofs/idris2/+` is
-identical; `+idris2.txt+` records the check.
+of that branch); between the two, `+verification/proofs/idris2/+` is
+identical. `+R1/+` was made on the #127 branch, `+R2/+` on the #126 branch,
+`+G/+` on the #132 branch and `+B/+` on the #134 branch; the Rows section gives the details.
 
 *Policy source.* The verifier split below follows PROOF-POLICY §1 as
 stated in the 2026-11-30 work brief and in the estate proof-craft
@@ -23,10 +25,13 @@ that read it. Anything below that depends on its exact wording is marked.
 [cols="2,2,3",options="header"]
 |===
 |Obligation |Policy home |In this repo today
-|First-party Rust behaviour |Creusot (Pearlite) and Verus |Neither is
-used. Two Kani harnesses cover safe code in `+snif-logic+` (RUST-1 open)
-|Rust unsafe code and FFI |Kani |0 of 14 allowed-unsafe sites have a
-harness (RUST-2 open)
+|First-party Rust behaviour |Creusot (Pearlite) and Verus |Both check
+`+snif-logic+` (RUST-1a, RUST-1b, #127). Neither gives f32 an IEEE value;
+Kani covers those values for bounded inputs (KANI-3, KANI-4). Not yet in CI
+|Rust unsafe code and FFI |Kani |Of 13 allowed-unsafe items, 3 are covered
+by Kani harnesses and 1 by a harness on its arithmetic only; the other 9 are
+`+#[unsafe(no_mangle)]+` attributes with no unsafe operation (RUST-2,
+RUST-2r, #126)
 |APIs, ABIs, engineering invariants |Idris2 |7 Idris2 files. One Lean
 file (`+ApiTypes.lean+`) also states engineering facts (TP-2-HOME open)
 |Theory |Agda, rechecked in Rocq and Lean |2 Agda files. No Rocq or Lean
@@ -35,9 +40,13 @@ recheck exists (THY-RECHECK open)
 
 ==== Rows
 
-`+R/+` stands for `+verification/receipts/2026-11-30/+`, `+G/+` for
-`+verification/receipts/2026-12-01-gates/+` (the gate crate rows), and `+B/+` for
-`+verification/receipts/2026-12-01-abi-6/+` (the ABI-6 rows). The statement
+`+R/+` stands for `+verification/receipts/2026-11-30/+`, `+R1/+` for
+`+verification/receipts/2026-11-30-rust-1/+` (RUST-1 rows, made against
+the #127 branch; the shipped source is identical on `+main+`), `+R2/+`
+for `+verification/receipts/2026-11-30-rust-2/+` (RUST-2 rows, made against
+the #126 branch), `+G/+` for `+verification/receipts/2026-12-01-gates/+`
+(the gate crate rows), and `+B/+` for `+verification/receipts/2026-12-01-abi-6/+`
+(the ABI-6 rows). The statement
 column quotes or paraphrases the proposition, not the theorem's name.
 
 [cols="1,4,2,1,2,2,2",options="header"]
@@ -129,8 +138,11 @@ Z3 4.16.0 (engineering, safe Rust) |`+proven+` |n/a |n/a
 |GAP-1b |Metamorphic behaviour tests of the scalar kernels |ExUnit
 |`+tested-only+` |n/a |n/a |*Not run* in this session
 
-|SEC-1-TCB |`+wasmtime ⊨ FaithfulRuntime+` |Rocq (WasmCert-Coq)
-|`+open+` |n/a |n/a |none
+|SEC-1-TCB |`+wasmtime ⊨ FaithfulRuntime+`. *Not critical for v1* (owner
+ruling, 2026-12-01): v1 states the trust boundary in the theorem's type
+(`+(rt : FaithfulRuntime)+`); the Rocq/WasmCert discharge is v2. Even
+after v2, the gap between the WasmCert specification and wasmtime's
+compiled code remains |Rocq (WasmCert-Coq) |`+open+` |n/a |n/a |none
 
 |ABI-6 |`+ABI/Region.idr+`, at byte level (owner ruling, option C): a
 `+Region+` exists only over a live, unlocked block of the guest's table that
@@ -179,26 +191,61 @@ proved, `+B/idris2.txt+`) |n/a |n/a |`+B/idris2.txt+`
 |MODEL-1r |`+snif_alloc+` returning 0 (OOM) as a distinct outcome |Agda
 |`+open+` |n/a |n/a |none
 
-|RUST-1 |Pearlite contracts for `+snif-logic+`, checked by Creusot and
-by Verus |Creusot; Verus |`+open+` |n/a |n/a |none
+|RUST-1a |`+snif-logic+` under Creusot: `+fib(index) -> Option<i64>+` is
+`+Some(0)+` for `+index <= 0+`, else `+Some+` of the `+index+`-th
+Fibonacci number or `+None+` exactly when it exceeds `+i64::MAX+`;
+`+checked_add+` is `+Some(a + b)+` exactly when the sum fits `+i32+`, else
+`+None+`; `+sum_f32+` and `+scale_f32+` cannot panic and `+scale_f32+` keeps
+the length. Pearlite has no f32 operators, so no f32 value is stated
+|Creusot 0.15.0 / Why3 1.8.2 (engineering, safe Rust) |`+proven+` |n/a
+|n/a |`+R1/creusot.txt+`
 
-|RUST-2 |Kani harnesses for the 14 allowed-unsafe sites in `+snif-abi+`
-and `+demo-guest+` |Kani |`+open+` |n/a |n/a |none
+|RUST-1b |`+snif-logic+` under Verus: the same `+fib+` and `+checked_add+`
+statements; `+sum_f32+` is a left-to-right chain of f32 additions from
+`+0.0+` and each `+scale_f32+` element is one f32 multiplication of its
+input by `+k+`, both stated through vstd's uninterpreted
+`+add_ensures+`/`+mul_ensures+` relations |Verus 0.2026.11.05 / Z3 4.16.0
+(engineering, safe Rust) |`+proven+` |n/a |n/a |`+R1/verus.txt+`
+
+|KANI-3 |`+sum_is_the_ieee_left_fold+`: `+sum_f32+` is bit-equal to the
+IEEE left fold from `+0.0+`, for every slice of length 0 to 3 of finite
+f32 values |Kani 0.68.0 / CBMC 6.11.0 (engineering) |`+proven+` (bounded)
+|n/a |n/a |`+R1/kani.txt+`
+
+|KANI-4 |`+scale_is_the_ieee_product+`: each `+scale_f32+` element is
+bit-equal to the IEEE product of its input and `+k+`, other elements
+unchanged, for slices of length 0 to 3 with finite inputs and finite
+`+k+` |Kani (as KANI-3) |`+proven+` (bounded) |n/a |n/a |`+R1/kani.txt+`
+
+|RUST-2 |`+snif-abi+` typed region, five harnesses: every region access
+stays inside one live block (`+region_accesses_stay_inside_a_live_block+`);
+a region is exclusive and pins its block (`+region_is_exclusive_and_pins_the_block+`);
+no region over a freed block and a mismatched free is ignored
+(`+freed_or_mismatched_blocks+`); blocks are 8-aligned and disjoint and a
+full table refuses another (`+alloc_alignment_and_capacity+`); bump steps are aligned, bounded and
+disjoint (`+bump_steps_are_aligned_bounded_and_disjoint+`). Bounds:
+`+Registry<2>+` (production 64), blocks ≤ 16 bytes, regions ≤ 4 values,
+64-bit host build |Kani 0.68.0 / CBMC 6.11.0 (engineering, unsafe Rust)
+|`+proven+` (bounded) |n/a |n/a |`+R2/kani.txt+`
+
+|RUST-2r |The `+unsafe impl GlobalAlloc+` bump allocator itself (only its
+arithmetic is in RUST-2), and any model check of the wasm32 build |Kani
+|`+open+` |n/a |n/a |none
 |===
 
 ==== Census
 
-Denominator: the 23 rows above.
+Denominator: the 27 rows above.
 
 [cols="3,1",options="header"]
 |===
 |Status token |Rows
-|`+proven+` |15 (12 with a receipt in `+R/+`, 2 in `+G/+`, 1 in `+B/+`)
+|`+proven+` |20 (12 with a receipt in `+R/+`, 4 in `+R1/+`, 1 in `+R2/+`, 2 in `+G/+`, 1 in `+B/+`)
 |`+proven-with-postulates+` |0
 |`+tested-only+` |2 (ABI-C re-run, `+G/gate-real.txt+`)
 |`+argued+` |0
-|`+open+` |6
-|*Total* |*23*
+|`+open+` |5
+|*Total* |*27*
 |===
 
 Correspondence, theory rows only (2): `+AGDA-VERIFIED+` 2. No row is
@@ -246,7 +293,8 @@ RUST-1, CI has no pinned Creusot or Verus toolchain yet. CI runs the gate
 itself and its tests (`+cargo test -p snif-gates+`)
 |GAP-1b and the 32 ExUnit tests |Need Elixir, the source-built Wasmex
 host and both Zig guests. Tests, not proofs
-|Creusot, Verus (RUST-1) |No specifications exist to check
+|Creusot, Verus in CI (RUST-1a, RUST-1b) |Both ran locally (`+R1/+`). CI has
+no pinned toolchain image yet; both were built from source here
 |Rocq and Lean rechecks (THY-RECHECK) |No statements exist to check.
 `+coq/TypeSafety.v+` is template scaffold
 |Agda version |Receipts used Agda 2.6.3 (Ubuntu 24.04). CI uses the Ubuntu
@@ -682,4 +730,21 @@ and cargo-mutants in `+G/+`. Census now over 22 rows: 14 `+proven+`, 2
 `+tested-only+`, 6 `+open+` |Claude Code
 
 |2026-12-01 |*Merged with main after #134.* Rows from both lines kept; census over 23 rows: 15 `+proven+`, 2 `+tested-only+`, 6 `+open+` |Claude Code
+
+|2026-12-01 |*RUST-1 from #127 receipts.* Replaced the open RUST-1 row with
+RUST-1a (Creusot) and RUST-1b (Verus), both `+proven+` for the stated
+statements, and added KANI-3 and KANI-4 (bounded IEEE values for the f32
+kernels). Census now over 23 rows: 16 `+proven+`, 2 `+tested-only+`, 5
+`+open+`. Receipts in `+verification/receipts/2026-11-30-rust-1/+`
+|Claude Code
+
+|2026-12-01 |*RUST-2 from #126; SEC-1-TCB not critical for v1.* RUST-2 is
+`+proven+` (bounded) for the five `+snif-abi+` harnesses; the bump
+allocator itself and the wasm32 build are a new open row, RUST-2r. Marked
+SEC-1-TCB not critical for v1 (owner ruling 2026-12-01) and named the
+WasmCert-to-wasmtime gap that remains after v2. Census now over 24 rows:
+17 `+proven+`, 2 `+tested-only+`, 5 `+open+`. Receipts in
+`+verification/receipts/2026-11-30-rust-2/+` |Claude Code
+
+|2026-12-01 |*Merged with main after #132.* Rows from both lines kept; census over 27 rows: 20 `+proven+`, 2 `+tested-only+`, 5 `+open+` |Claude Code
 |===
