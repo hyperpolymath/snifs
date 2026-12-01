@@ -11,7 +11,7 @@ were made against commit `+0bc6d60+` (main after #124), except
 `+idris2.txt+`, which was made at `+53471fb+` (the first docs-only commit
 of that branch); between the two, `+verification/proofs/idris2/+` is
 identical. `+M/agda.txt+` was made at `+5c3c5f7+` plus the #133 branch,
-and `+B/+` on the #134 branch; the Rows section gives the details.
+`+G/+` on the #132 branch and `+B/+` on the #134 branch; the Rows section gives the details.
 
 *Policy source.* The verifier split below follows PROOF-POLICY §1 as
 stated in the 2026-11-30 work brief and in the estate proof-craft
@@ -38,7 +38,8 @@ recheck exists (THY-RECHECK open)
 ==== Rows
 
 `+R/+` stands for `+verification/receipts/2026-11-30/+`, `+M/+` for
-`+verification/receipts/2026-12-01-model-1r/+` (the MODEL-1r row), and `+B/+` for
+`+verification/receipts/2026-12-01-model-1r/+` (the MODEL-1r row), `+G/+` for
+`+verification/receipts/2026-12-01-gates/+` (the gate crate rows), and `+B/+` for
 `+verification/receipts/2026-12-01-abi-6/+` (the ABI-6 rows). The statement
 column quotes or paraphrases the proposition, not the theorem's name.
 
@@ -113,8 +114,20 @@ Verus) |`+proven+` |n/a |n/a |`+R/kani.txt+`
 |n/a |n/a |`+R/kani.txt+`
 
 |ABI-C |The Idris2 spec records agree with the exports of the compiled
-Zig guests (`+just abi-conformance+`) |signature comparison |`+tested-only+`
-|n/a |n/a |*Not run* — the gate on main is Python (see below)
+Zig guests (`+just abi-conformance+`): every spec has a decoded export with
+the same name and types, every export is specified, no name repeats |gate
+run (`+rust/crates/snif-gates+`) |`+tested-only+` |n/a |n/a
+|`+G/gate-real.txt+` (15 specs pass; a planted drift fails)
+
+|GATE-1a |`+conforms(m, x)+` in `+snif-gates/src/compare.rs+` returns true
+exactly when model and export names are each unique, every spec is matched
+by a decoded export with equal name, parameter types and result types, and
+every export name is in the model |Creusot 0.15.0 / Why3 1.8.2
+(engineering, safe Rust) |`+proven+` |n/a |n/a |`+G/creusot.txt+`
+
+|GATE-1b |The same statement for the same function |Verus 0.2026.11.05 /
+Z3 4.16.0 (engineering, safe Rust) |`+proven+` |n/a |n/a
+|`+G/verus.txt+`
 
 |GAP-1b |Metamorphic behaviour tests of the scalar kernels |ExUnit
 |`+tested-only+` |n/a |n/a |*Not run* in this session
@@ -184,17 +197,17 @@ and `+demo-guest+` |Kani |`+open+` |n/a |n/a |none
 
 ==== Census
 
-Denominator: the 21 rows above.
+Denominator: the 23 rows above.
 
 [cols="3,1",options="header"]
 |===
 |Status token |Rows
-|`+proven+` |14 (12 with a receipt in `+R/+`, 1 in `+M/+`, 1 in `+B/+`)
+|`+proven+` |16 (12 with a receipt in `+R/+`, 1 in `+M/+`, 2 in `+G/+`, 1 in `+B/+`)
 |`+proven-with-postulates+` |0
-|`+tested-only+` |2 (0 re-run in this session)
+|`+tested-only+` |2 (ABI-C re-run, `+G/gate-real.txt+`)
 |`+argued+` |0
 |`+open+` |5
-|*Total* |*21*
+|*Total* |*23*
 |===
 
 Correspondence, theory rows only (3): `+AGDA-VERIFIED+` 3. No row is
@@ -238,9 +251,9 @@ postulate under `+--safe+`; the F5 mutation at `+SnifIsolation.agda:221+`
 [cols="2,3",options="header"]
 |===
 |Check |Reason
-|`+just abi-conformance+` (ABI-C) |The gate on main is
-`+verification/tools/abi_conformance.py+`, and this work runs no Python.
-Open PR #114 ports it to Julia
+|Creusot, Verus in CI (GATE-1a, GATE-1b) |Both ran locally (`+G/+`). As for
+RUST-1, CI has no pinned Creusot or Verus toolchain yet. CI runs the gate
+itself and its tests (`+cargo test -p snif-gates+`)
 |GAP-1b and the 32 ExUnit tests |Need Elixir, the source-built Wasmex
 host and both Zig guests. Tests, not proofs
 |Creusot, Verus (RUST-1) |No specifications exist to check
@@ -671,6 +684,14 @@ gets its soundness half, `+regionRefinesValid+`, against a transcription of the
 abstract `+valid+`; heap agreement stays open, so the row stays `+open+`. Three
 more planted mutations refused (D1, D2, F1). Census unchanged |Claude Code
 
+|2026-12-01 |*Gate crate replaces the Python gates.* ABI-C re-run with
+`+rust/crates/snif-gates+` (`+G/gate-real.txt+`); its comparison is
+proven in Creusot and Verus (GATE-1a, GATE-1b), with planted-bug controls
+and cargo-mutants in `+G/+`. Census now over 22 rows: 14 `+proven+`, 2
+`+tested-only+`, 6 `+open+` |Claude Code
+
+|2026-12-01 |*Merged with main after #134.* Rows from both lines kept; census over 23 rows: 15 `+proven+`, 2 `+tested-only+`, 6 `+open+` |Claude Code
+
 |2026-12-01 |*MODEL-1r proven.* `+SnifIsolation.agda+` gains an
 `+allocFailed+` origin and a `+bufferCall+` front-end; the allocation-failure
 theorems and witnesses check under the §2.1 flags, and six planted mutations
@@ -678,5 +699,5 @@ theorems and witnesses check under the §2.1 flags, and six planted mutations
 `+proven+`, 2 `+tested-only+`, 5 `+open+`; theory rows 3, all `+AGDA-VERIFIED+`
 and `+PWG-3+` |Claude Code
 
-|2026-12-01 |*Merged with main after #134.* Rows from both lines kept; census over 21 rows: 14 `+proven+`, 2 `+tested-only+`, 5 `+open+` |Claude Code
+|2026-12-01 |*Merged with main after #132.* Rows from both lines kept; census over 23 rows: 16 `+proven+`, 2 `+tested-only+`, 5 `+open+` |Claude Code
 |===

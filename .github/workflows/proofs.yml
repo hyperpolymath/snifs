@@ -66,16 +66,16 @@ jobs:
         with:
           version: 0.15.1
 
-      - name: Install ABI inspection tools
-        working-directory: ${{ runner.temp }}
+      - name: Install just and the pinned Rust toolchain
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends just
-          archive=wasm-tools-1.249.0-x86_64-linux
-          curl --proto '=https' --proto-redir '=https' -fsSLo wasm-tools.tgz "https://github.com/bytecodealliance/wasm-tools/releases/download/v1.249.0/$archive.tar.gz"
-          echo 'd9b2ef3031b009cf2bfa0b0e7a8a159843d4a7d483b65f998d0c52253de2fb23  wasm-tools.tgz' | sha256sum -c -
-          tar -xzf wasm-tools.tgz
-          echo "$RUNNER_TEMP/$archive" >> "$GITHUB_PATH"
+          rustup toolchain install 1.95.0 --profile minimal
+          rustup default 1.95.0
+
+      - name: Test the gate crate (parity cases and planted-violation controls)
+        working-directory: rust
+        run: cargo test --locked -p snif-gates
 
       - name: Build both guests and compare exported signatures to the Idris2 model
         run: just abi-conformance

@@ -1,0 +1,14 @@
+{
+  "profile": [],
+  "proofs": {
+    "Coma": {
+      "vc_conforms": { "prover": "alt-ergo", "time": 0.044 },
+      "vc_exports_unique": { "prover": "alt-ergo", "time": 0.011 },
+      "vc_has_match": { "prover": "alt-ergo", "time": 0.011 },
+      "vc_len_Export": { "prover": "alt-ergo", "time": 0.008 },
+      "vc_len_Spec": { "prover": "alt-ergo", "time": 0.015 },
+      "vc_named": { "prover": "alt-ergo", "time": 0.011 },
+      "vc_specs_unique": { "prover": "alt-ergo", "time": 0.008 }
+    }
+  }
+}
