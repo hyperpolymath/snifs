@@ -1,0 +1,9 @@
+base commit: 0bc6d6095a5f6d3f497f340322606fe5eb42f9af plus this branch's changes; rustc 1.95.0 (59807616e 2026-04-14); clippy 0.1.95 (59807616e1 2026-04-14)
+invocation 1: cargo build --release --target wasm32-unknown-unknown
+exit=0
+invocation 2: cargo clippy -p snif-logic -p snif-abi --all-targets -- -D warnings -W clippy::pedantic
+exit=0
+invocation 3: cargo clippy --workspace --lib --release --target wasm32-unknown-unknown -- -D warnings -W clippy::pedantic
+exit=0
+guest workspace lockfile (rust/Cargo.lock) changed by this branch: no
+packages in rust/Cargo.lock: demo-guest snif-abi snif-logic 

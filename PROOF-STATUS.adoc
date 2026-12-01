@@ -1,6 +1,207 @@
 == Proof Status — SNIF
 
-=== Summary
+=== Ledger (PROOF-POLICY form, receipts of 2026-11-30)
+
+This ledger is the current record. Each row carries three separate
+fields: a status token, a correspondence state (theory rows only) and a
+Proof Witness Grade (theory rows only). A row says a check passed only
+where a file in `+verification/receipts/2026-11-30/+` shows it. All
+receipts were made against commit `+0bc6d60+` (main after #124), except
+`+idris2.txt+`, which was made at `+53471fb+` (the first docs-only commit
+of this branch). Between the two, `+verification/proofs/idris2/+` is
+identical; `+idris2.txt+` records the check.
+
+*Policy source.* The verifier split below follows PROOF-POLICY §1 as
+stated in the 2026-11-30 work brief and in the estate proof-craft
+summary of `+standards/3-practice/PROOF-POLICY.adoc+` at `+75d38f8+`.
+The policy text itself could not be opened from the session that wrote
+this ledger. The PWG rules (§8) were relayed by the coordinating session
+that read it. Anything below that depends on its exact wording is marked.
+
+==== Verifier homes (PROOF-POLICY §1)
+
+[cols="2,2,3",options="header"]
+|===
+|Obligation |Policy home |In this repo today
+|First-party Rust behaviour |Creusot (Pearlite) and Verus |Neither is
+used. Two Kani harnesses cover safe code in `+snif-logic+` (RUST-1 open)
+|Rust unsafe code and FFI |Kani |0 of 14 allowed-unsafe sites have a
+harness (RUST-2 open)
+|APIs, ABIs, engineering invariants |Idris2 |7 Idris2 files. One Lean
+file (`+ApiTypes.lean+`) also states engineering facts (TP-2-HOME open)
+|Theory |Agda, rechecked in Rocq and Lean |2 Agda files. No Rocq or Lean
+recheck exists (THY-RECHECK open)
+|===
+
+==== Rows
+
+`+R/+` stands for `+verification/receipts/2026-11-30/+`. The statement
+column quotes or paraphrases the proposition, not the theorem's name.
+
+[cols="1,4,2,1,2,2,2",options="header"]
+|===
+|ID |What the checked statement says |Checker (domain) |Status
+|Correspondence |PWG |Receipt
+
+|ABI-1 |`+Pointers.idr+`: address/pointer facts, e.g.
+`+checkAddrOutOfBounds : checkAddr n n = Nothing+`,
+`+safePtrNeverNull : So (sp.ptr /= 0)+`,
+`+regionLengthBounded : LTE r.length memSize+` |Idris2 (engineering)
+|`+proven+` |n/a |n/a |`+R/idris2.txt+`
+
+|ABI-2 |`+Layout.idr+`: every `+WasmValType+` has size 4 or 8, is
+naturally aligned, size ≥ 4; padding and field-alignment facts
+|Idris2 (engineering) |`+proven+` |n/a |n/a |`+R/idris2.txt+`
+
+|ABI-3 |`+Platform.idr+`: pointer and Zig integer sizes per platform
+(`+zigUsizeIs4OnWasm+`, `+sizeTEqPtrSize+`), WASM page size and
+`+WasmMaxPages * WasmPageSize = 4294967296+` |Idris2 (engineering)
+|`+proven+` |n/a |n/a |`+R/idris2.txt+`
+
+|ABI-4 |`+Foreign.idr+`: the 8 hand-written `+safe_nif+` spec records
+have the stated return types and arities, and there are 8 of them. These
+are facts about the spec records. Agreement with the compiled guest is
+ABI-C |Idris2 (engineering) |`+proven+` |n/a |n/a |`+R/idris2.txt+`
+
+|ABI-5 |`+Compliance.idr+`: each of the 8 spec records is
+`+ScalarABICompliant+`; the empty struct and empty array are valid
+|Idris2 (engineering) |`+proven+` |n/a |n/a |`+R/idris2.txt+`
+
+|ABI-7a |`+BufferAbi.idr+`: the 7 `+buffer_abi+` spec records have the
+stated returns (3 void) and arities, and there are 7 |Idris2
+(engineering) |`+proven+` |n/a |n/a |`+R/idris2.txt+`
+
+|TP-1 |`+Types.idr+`: well-formedness of `+WasmTrapKind+`,
+`+SNIFCallResult+`, `+CompilationMode+` |Idris2 (engineering)
+|`+proven+` |n/a |n/a |`+R/idris2.txt+`
+
+|TP-2 |`+ApiTypes.lean+`, 17 theorems: functor and monad laws for
+`+SNIFResult+`; `+ReleaseSafe+`/`+Debug+` safe and
+`+ReleaseFast+`/`+ReleaseSmall+` not; value sizes; 8 exports.
+*`+beam_always_survives+` states only
+`+r.isOk = true ∨ r.isTrap = true+`* for a two-constructor type. It says
+nothing about the BEAM. Axioms: `+propext+` (14 theorems), none (3)
+|Lean 4 (engineering; policy home Idris2) |`+proven+` |n/a |n/a
+|`+R/lean.txt+`
+
+|DOM-1 |`+SnifVerdict.agda+`: `+dichotomy+`, `+no-reflect+`
+(`+(∀ {A R : Set} → Verdict A R → A) → ⊥+`: no extractor uniform in
+`+A+`; for a fixed inhabited `+A+` a constant function exists), `+deniable-upto-redaction+`,
+`+perfect-deniable+`. Import cone: `+Agda.Builtin.Equality+` only; no
+postulates |Agda (theory) |`+proven+` |`+AGDA-VERIFIED+` |`+PWG-3+`
+|`+R/agda.txt+`
+
+|SEC-1 |`+SnifIsolation.agda+`:
+`+Model.isolation : (rt : FaithfulRuntime) (n : Nat) (g : G) (h : H) → Alive h → Isolated rt n g h+`.
+The runtime is a hypothesis in the type, not a postulate. Import cone:
+`+Agda.Builtin.{Equality,Nat}+`, `+SnifVerdict+`; no postulates
+|Agda (theory) |`+proven+` (conditional on `+rt+`, as stated)
+|`+AGDA-VERIFIED+` |`+PWG-3+` |`+R/agda.txt+`
+
+|KANI-1 |`+checked_add_is_exact_or_none+`: for all `+i32+` `+a+`,
+`+b+`, `+checked_add a b+` is `+Some v+` with `+v = a + b+` over
+`+i64+`, or `+None+` exactly when the sum leaves the `+i32+` range |Kani
+0.68.0 / CBMC 6.11.0 (engineering, safe Rust; policy home Creusot +
+Verus) |`+proven+` |n/a |n/a |`+R/kani.txt+`
+
+|KANI-2 |`+sum_empty_is_zero+`: `+sum_f32+` of the length-0 slice is
+`+0.0+`. Only the empty slice is covered |Kani (as KANI-1) |`+proven+`
+|n/a |n/a |`+R/kani.txt+`
+
+|ABI-C |The Idris2 spec records agree with the exports of the compiled
+Zig guests (`+just abi-conformance+`) |signature comparison |`+tested-only+`
+|n/a |n/a |*Not run* — the gate on main is Python (see below)
+
+|GAP-1b |Metamorphic behaviour tests of the scalar kernels |ExUnit
+|`+tested-only+` |n/a |n/a |*Not run* in this session
+
+|SEC-1-TCB |`+wasmtime ⊨ FaithfulRuntime+` |Rocq (WasmCert-Coq)
+|`+open+` |n/a |n/a |none
+
+|ABI-6 |Buffer marshalling round-trip and in-bounds |Idris2 |`+open+`
+|n/a |n/a |none
+
+|ABI-7b |Model `+burble_fft+` (5 exports) and both Rust guests |Idris2
+|`+open+` |n/a |n/a |none
+
+|MODEL-1r |`+snif_alloc+` returning 0 (OOM) as a distinct outcome |Agda
+|`+open+` |n/a |n/a |none
+
+|RUST-1 |Pearlite contracts for `+snif-logic+`, checked by Creusot and
+by Verus |Creusot; Verus |`+open+` |n/a |n/a |none
+
+|RUST-2 |Kani harnesses for the 14 allowed-unsafe sites in `+snif-abi+`
+and `+demo-guest+` |Kani |`+open+` |n/a |n/a |none
+|===
+
+==== Census
+
+Denominator: the 20 rows above.
+
+[cols="3,1",options="header"]
+|===
+|Status token |Rows
+|`+proven+` |12 (12 with a receipt from this run)
+|`+proven-with-postulates+` |0
+|`+tested-only+` |2 (0 re-run in this session)
+|`+argued+` |0
+|`+open+` |6
+|*Total* |*20*
+|===
+
+Correspondence, theory rows only (2): `+AGDA-VERIFIED+` 2. No row is
+`+COQ-CHECKED+`, `+LEAN-CHECKED+` or `+RECONCILED+`, because no Rocq or
+Lean statement of either result exists.
+
+Proof Witness Grade, theory rows only (2): `+PWG-3+` 2; `+PWG-2i+`,
+`+PWG-2ii+`, `+PWG-1+` 0. Derivation from `+R/agda.txt+`: PWG-3 needs
+the Agda proof `+PROVEN+` or `+PROVEN-WITH-AXIOMS+` under the §2.1
+invocation, with the receipt recording the Agda version, the
+standard-library pin, the flags and the import cone. The receipt records
+Agda 2.6.3; no standard library (`+--no-libraries+`, and the cone is
+`+Agda.Builtin.*+` plus `+SnifVerdict+`); exit 0 under
+`+--safe --without-K --cubical-compatible+`; the cone; and no postulates.
+PWG-2i and PWG-2ii need a `+RECONCILED+` Rocq or Lean leg, which does
+not exist. PWG-1 needs per-commit receipts from a checker in a container
+pinned by digest, which these are not.
+
+*Source of the grade rules.* The §8 rules above are as relayed on
+2026-11-30 by the coordinating session, which read
+`+metadatastician/standards+` `+3-practice/PROOF-POLICY.adoc+`. The
+session that wrote this ledger could not open that file. Both readings
+the grades depend on are settled. §2.1 is
+`+agda --safe --without-K --cubical-compatible <module.agda>+`, read
+verbatim from PROOF-POLICY by the coordinating session. A Builtin-only
+import cone with "`standard-library: none`" recorded on the receipt is a
+valid standard-library pin: owner ruling, given through the hub,
+2026-11-30.
+
+==== Negative controls
+
+Each checker was shown to reject a bad input (receipts as above): a
+postulate under `+--safe+`; the F5 mutation at `+SnifIsolation.agda:221+`
+(`+h != FaithfulRuntime.recover rt h+`); `+(1 : Nat) = 2+` in Lean;
+`+wrapping_add+` in place of `+checked_add+` under Kani; and
+`+the Nat 1 = 2+` by `+Refl+` in Idris2 (`+R/idris2.txt+`).
+
+==== Not run, or not supported
+
+[cols="2,3",options="header"]
+|===
+|Check |Reason
+|`+just abi-conformance+` (ABI-C) |The gate on main is
+`+verification/tools/abi_conformance.py+`, and this work runs no Python.
+Open PR #114 ports it to Julia
+|GAP-1b and the 32 ExUnit tests |Need Elixir, the source-built Wasmex
+host and both Zig guests. Tests, not proofs
+|Creusot, Verus (RUST-1) |No specifications exist to check
+|Rocq and Lean rechecks (THY-RECHECK) |No statements exist to check.
+`+coq/TypeSafety.v+` is template scaffold
+|Agda version |Receipts used Agda 2.6.3 (Ubuntu 24.04). CI uses the Ubuntu
+26.04 package, whose version was not checked here
+|===
+
+=== Summary as of 2026-06-16 (superseded by the Ledger above)
 
 [cols=",,,,,",options="header",]
 |===
@@ -46,19 +247,26 @@ here. A SNIF _realizes one residue-clean cleave instance_ at the
 BEAM↔native boundary; it is *not* the cleave.
 ____
 
-=== Verification (ground-truthed 2026-06-16)
+=== Verification (ground-truthed 2026-06-16; toolchain updated 2026-11-30)
 
-All seven typecheck from a clean build cache under the pinned toolchain
-(`+idris2 0.8.0+`, `+lean 4.13.0+`). Run the gate with:
+On 2026-06-16 the Idris2 and Lean files typechecked from a clean build
+cache under `+idris2 0.8.0+` and `+lean 4.13.0+`. Since #121 the CI
+toolchain is different: Idris2 built from commit
+`+15a3e4e70843f7a34100f6470c04b791330788df+`, Lean `+v4.24.0+` via
+elan, and Agda from the Ubuntu 26.04 `+agda-bin+` package. The
+2026-11-30 receipts (see the Ledger) were made with the same Idris2
+commit and Lean version, and with Agda 2.6.3 from Ubuntu 24.04. Run the
+gate with:
 
 [source,bash]
 ----
-just proof-check-all      # idris2 (--source-dir) + lean4 + dangerous-pattern scan; fails-on-skip
+just proof-check-all      # idris2 (--source-dir) + lean4 + SNIF Agda + dangerous-pattern scan; fails-on-skip
 ----
 
-CI enforces this via `+.github/workflows/proofs.yml+` (Idris2 + Lean4
-via Nix). To make it *blocking*, add the check "`Formal proofs — Idris2
-+ Lean4`" to branch-protection required status checks (owner-only).
+CI runs this in `+.github/workflows/proofs.yml+` (job "`Formal proofs —
+Idris2, Lean 4 and Agda`"; no Nix). The Kani harnesses run in
+`+.github/workflows/rust-guest-verify.yml+`. Making either check
+required is an owner-only branch-protection step.
 
 ____
 *History correction.* Entries dated 2026-04-16 below claimed "`100%
@@ -99,8 +307,8 @@ ____
 CompilationMode) |Idris2 |`+verification/proofs/idris2/Types.idr+`
 |2026-06-16 |`+idris2 --check+`
 
-|TP-2 |Public API type safety (SNIFResult functor/monad laws, BEAM
-survival model) |Lean4 |`+verification/proofs/lean4/ApiTypes.lean+`
+|TP-2 |Public API type safety (SNIFResult functor/monad laws, and the
+ok-or-trap split of `+SNIFResult+`; see Ledger TP-2 — it does not model the BEAM) |Lean4 |`+verification/proofs/lean4/ApiTypes.lean+`
 |2026-06-16 |`+lean+`
 |===
 
@@ -390,4 +598,13 @@ witness (`+PartialAlive+`) — all mutation-confirmed load-bearing by a
 CI-1 conformance job added; GAP-1b scalar metamorphic gate (found the
 `+checked_add+` misnomer, then made it genuinely checked — overflow
 traps). |Claude Opus 4.8 (1M context)
+
+|2026-11-30 |*Ledger in PROOF-POLICY form.* Re-ran Idris2, Lean 4, Agda and
+Kani against `+0bc6d60+` with negative controls; receipts in
+`+verification/receipts/2026-11-30/+`. Added status tokens,
+correspondence state, PWG field (theory only, `+PWG-3+` for both rows) and a
+census over 20 rows. Recorded new open rows RUST-1, RUST-2, ABI-7b,
+MODEL-1r and the unrun checks. Corrected the toolchain pins, the CI
+job name and the TP-2 description (`+beam_always_survives+` proves
+only the ok-or-trap split) |Claude Code
 |===

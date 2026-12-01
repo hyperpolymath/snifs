@@ -1,0 +1,44 @@
+commit: 53471fbd7eb86ad27ca93f936de4c9b1045dd09c
+note: HEAD is the docs-only commit on docs/proof-status-receipts; `git diff 0bc6d60 HEAD -- verification/proofs rust zig Justfile` changes only verification/proofs/README.adoc (two link fixes), so the checked .idr files are identical to 0bc6d60.
+note: the Types.idr:221 warning is Idris2 auto-binding `max` in `boundedLeMax : (b : Bounded max) -> ...`. That binding is intended (the lemma is for every max); it is not the spec-shadowing bug fixed on 2026-06-16.
+tool: Idris 2, version 0.8.0-15a3e4e70 (built from idris-lang/Idris2 15a3e4e70843f7a34100f6470c04b791330788df, Chez Scheme 9.5.8)
+invocation: idris2 --check --source-dir verification/proofs/idris2 <file>   (as in just proof-check-idris2)
+file: verification/proofs/idris2/ABI/BufferAbi.idr exit=0 seconds=0
+file: verification/proofs/idris2/ABI/Compliance.idr exit=0 seconds=1
+file: verification/proofs/idris2/ABI/Foreign.idr exit=0 seconds=1
+file: verification/proofs/idris2/ABI/Layout.idr exit=0 seconds=0
+file: verification/proofs/idris2/ABI/Platform.idr exit=0 seconds=1
+file: verification/proofs/idris2/ABI/Pointers.idr exit=0 seconds=0
+file: verification/proofs/idris2/Types.idr exit=0 seconds=1
+  | Warning: We are about to implicitly bind the following lowercase names.
+  | You may be unintentionally shadowing the associated global definitions:
+  |   max is shadowing Prelude.EqOrd.max
+  | 
+  | Types:221:1--221:52
+== totality: '%default total' per file
+  verification/proofs/idris2/ABI/BufferAbi.idr: 1
+  verification/proofs/idris2/ABI/Compliance.idr: 1
+  verification/proofs/idris2/ABI/Foreign.idr: 1
+  verification/proofs/idris2/ABI/Layout.idr: 1
+  verification/proofs/idris2/ABI/Platform.idr: 1
+  verification/proofs/idris2/ABI/Pointers.idr: 1
+  verification/proofs/idris2/Types.idr: 1
+== gate recipe: just proof-check-idris2
+  | === Checking Idris2 proofs ===
+  |   Checking verification/proofs/idris2/Types.idr ... OK
+  |   Checking verification/proofs/idris2/ABI/Compliance.idr ... OK
+  |   Checking verification/proofs/idris2/ABI/Platform.idr ... OK
+  |   Checking verification/proofs/idris2/ABI/Pointers.idr ... OK
+  |   Checking verification/proofs/idris2/ABI/Layout.idr ... OK
+  |   Checking verification/proofs/idris2/ABI/Foreign.idr ... OK
+  |   Checking verification/proofs/idris2/ABI/BufferAbi.idr ... OK
+  | PASS: All Idris2 proofs verified
+exit=0
+== negative control: append 'negControl : the Nat 1 = 2; negControl = Refl' to a copy of ABI/Layout.idr; must be refused
+exit=1 (expected non-zero)
+  | Error: While processing right hand side of negControl. When unifying:
+  |     2 = 2
+  | and:
+  |     the Nat 1 = 2
+  | Mismatch between: S (assert_total (integerToNat 0)) and 0.
+  | 

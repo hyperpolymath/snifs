@@ -98,7 +98,7 @@ Commits must be *signed*. See `CONTRIBUTING.md` for the contribution flow.
 
 == LLM / AI Agent Development
 
-Read `0-AI-MANIFEST.a2ml` first, then `PROOF-STATUS.md`
+Read `0-AI-MANIFEST.a2ml` first, then `PROOF-STATUS.adoc`
 before making any claim about what is proven.
 
 == Get Help
