@@ -77,11 +77,14 @@ jobs:
           tar -xzf wasm-tools.tgz
           echo "$RUNNER_TEMP/$archive" >> "$GITHUB_PATH"
 
-      - name: Build wasm guests + check ABI signatures vs the verified Idris2 model
+      - name: Install Julia
+        working-directory: ${{ runner.temp }}
         run: |
-          . /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
-          # Zig 0.15+ is required (matches the repo toolchain + the safe_nif/buffer_abi build
-          # flags). The recipe builds both guests, then the multi-guest conformance tool fails
-          # on any export-signature drift from Foreign.idr / BufferAbi.idr.
-          nix shell nixpkgs#zig nixpkgs#wasm-tools nixpkgs#julia-bin nixpkgs#just \
-            --command bash -c 'just abi-conformance'
+          curl --proto '=https' --proto-redir '=https' -fsSLo julia.tar.gz https://julialang-s3.julialang.org/bin/linux/x64/1.11/julia-1.11.9-linux-x86_64.tar.gz
+          echo 'b36363356d7a05eaf8b7b9e7a91c710f6bd3d2940be4d4e6d14b9a9f2927de35  julia.tar.gz' | sha256sum -c -
+          tar -xzf julia.tar.gz
+          echo "$RUNNER_TEMP/julia-1.11.9/bin" >> "$GITHUB_PATH"
+
+      # The recipe builds both guests and checks them against Foreign.idr / BufferAbi.idr.
+      - name: Build wasm guests + check ABI signatures vs the verified Idris2 model
+        run: just abi-conformance

@@ -36,9 +36,15 @@
 const REPO = normpath(joinpath(@__DIR__, "..", ".."))
 const IDRIS = joinpath(REPO, "verification", "proofs", "idris2", "ABI")
 
+struct DecodeError <: Exception
+    message::String
+end
+Base.showerror(io::IO, e::DecodeError) = print(io, e.message)
+decode_error(message) = throw(DecodeError(message))
+
 # Model value type -> WASM value type.
 const TYMAP = Dict("I32" => "i32", "I64" => "i64", "F32" => "f32", "F64" => "f64")
-ty(t) = haskey(TYMAP, t) ? TYMAP[t] : error("unknown model value type: $t")
+ty(t) = haskey(TYMAP, t) ? TYMAP[t] : decode_error("unknown model value type: $t")
 words(s) = String.(split(s))
 csv(s) = filter(!isempty, strip.(split(s, ",")))
 # Python list repr, e.g. ['i32', 'i32'], used in drift messages.
@@ -64,16 +70,33 @@ err(s) = println(stderr, s)
 # `single`: `<ctor> "name" [T,..] Ret`        -> results = [Ret]
 # `multi` : `<ctor> "name" [T,..] [R,..]`      -> results = [R,..]   ([] = void)
 #
-# The whole file is matched (not line by line), so a binding wrapped across lines
-# still parses. Every `<ctor> "` use is counted and compared with what was recovered:
-# a declared spec that cannot be parsed is an error, never silently dropped (a dropped
-# spec would let the gate pass without checking that export).
+# Keep quoted strings intact and replace comments with whitespace, including
+# nested Idris block comments. The final alternative detects an unclosed block.
+function strip_idris_comments(text)
+    tokens = r"""
+        (?(DEFINE)
+            (?<quoted> "(?:\\[\s\S]|[^"\\])*" | '(?:\\[^\r\n]|[^'\\\r\n])' )
+            (?<line> --(?!-*\})[^\r\n]* )
+            (?<block> \{-(?:(?&quoted)|(?&line)|(?&block)|[^{}"'-]++|
+                       (?!\{-|-\})[{}"'-])*+-\} )
+        )
+        (?&quoted) | (?&line) | \|\|\|[^\r\n]* | (?&block) | \{-
+        """x
+    return replace(text, tokens => token -> begin
+        token == "{-" && decode_error("unclosed Idris block comment")
+        first(token) in ('"', '\'') ? token : " "
+    end)
+end
+
+# Match across lines and allow a parenthesized string argument. Count an
+# opening parenthesis even if the closing syntax is invalid, so a spec
+# that cannot be decoded cannot silently disappear from the model.
 function parse_model(file, ctor, fmt)
-    spec = fmt == "single" ?
-        Regex("$ctor\\s+\"([^\"]+)\"\\s+\\[([^\\]]*)\\]\\s+(\\w+)") :
-        Regex("$ctor\\s+\"([^\"]+)\"\\s+\\[([^\\]]*)\\]\\s+\\[([^\\]]*)\\]")
-    text = read(file, String)
-    declared = length(collect(eachmatch(Regex("$ctor\\s+\""), text)))
+    name = raw"(?|\(\s*\"([^\"]+)\"\s*\)|\"([^\"]+)\")"
+    prefix = "$ctor\\s+$name\\s+\\[([^\\]]*)\\]\\s+"
+    spec = Regex(prefix * (fmt == "single" ? raw"(\w+)" : raw"\[([^\]]*)\]"))
+    text = strip_idris_comments(read(file, String))
+    declared = count(Regex("$ctor\\s+(?:\\(\\s*)?\""), text)
     model = Dict{String,Tuple{Vector{String},Vector{String}}}()
     for m in eachmatch(spec, text)
         params = ty.(csv(m.captures[2]))
@@ -81,7 +104,7 @@ function parse_model(file, ctor, fmt)
         model[m.captures[1]] = (params, results)
     end
     if length(model) != declared
-        error("$(basename(file)): $declared `$ctor` spec(s) declared but only " *
+        decode_error("$(basename(file)): $declared `$ctor` spec(s) declared but only " *
               "$(length(model)) parsed (continuation or format not understood)")
     end
     return model
@@ -101,7 +124,7 @@ function paren_group(text, i)
         end
         j = nextind(text, j)
     end
-    error("unbalanced parentheses in wasm-tools output")
+    decode_error("unbalanced parentheses in wasm-tools output")
 end
 
 # Value types of one "(param ...)" / "(result ...)" group body; `$name` tokens dropped.
@@ -150,7 +173,8 @@ function parse_wasm(file)
     wat = try
         read(`wasm-tools print $file`, String)
     catch e
-        error("wasm-tools print failed: $(sprint(showerror, e))")
+        e isa Union{ProcessFailedException,Base.IOError} || rethrow()
+        decode_error("wasm-tools print failed: $(sprint(showerror, e))")
     end
 
     # Type section: key by index and by $name.
@@ -172,7 +196,7 @@ function parse_wasm(file)
         tref, params, results = parse_sig_groups(wat, m.offset + length(m.match))
         if tref !== nothing
             haskey(types, tref) ||
-                error("function $idx references unknown type $tref; cannot decode signature")
+                decode_error("function $idx references unknown type $tref; cannot decode signature")
             funcsig[idx] = types[tref]
         else
             funcsig[idx] = (params, results)
@@ -183,7 +207,7 @@ function parse_wasm(file)
     for m in eachmatch(r"\(export \"([^\"]+)\" \(func (\$[^)\s]+|\d+)\)\)", wat)
         ref = m.captures[2]
         key = startswith(ref, "\$") ? get(byname, ref, nothing) : ref
-        key === nothing && error("export $(m.captures[1]) -> $ref has no matching function definition")
+        key === nothing && decode_error("export $(m.captures[1]) -> $ref has no matching function definition")
         exports[m.captures[1]] = key
     end
     return exports, funcsig
@@ -200,12 +224,16 @@ function check_guest(name, wasm, model_path, ctor, fmt)
         err("FATAL [$name]: model not found: $model_path")
         return false, 0
     end
-    model = parse_model(model_path, ctor, fmt)
-    if isempty(model)
-        err("FATAL [$name]: no specs parsed from $(relpath(model_path, REPO))")
+    local model, exports, funcsig
+    try
+        model = parse_model(model_path, ctor, fmt)
+        isempty(model) && decode_error("no specs parsed from $(relpath(model_path, REPO))")
+        exports, funcsig = parse_wasm(wasm)
+    catch e
+        e isa DecodeError || rethrow()
+        err("FATAL [$name]: $(sprint(showerror, e))")
         return false, 0
     end
-    exports, funcsig = parse_wasm(wasm)
 
     out("== ABI conformance [$name]: $(relpath(wasm, REPO)) vs " *
         "$(basename(model_path)) ($(length(model)) specs) ==")

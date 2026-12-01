@@ -47,11 +47,13 @@ cd demo && mix deps.get && mix test    # demo, metamorphic, host and pool suites
 
 == Check the Proofs
 
+Install Julia 1.11+ before running `just abi-conformance` or `just eval`.
+If you use `nix shell nixpkgs#julia-bin`, run those recipes inside that shell.
+
 [source,bash]
 ----
 just proof-check-all      # Idris2 ABI + Lean4 API + Agda SEC-1 + dangerous-pattern scan
 just abi-conformance      # model ↔ shipped-binary ABI drift gate (required check)
-# (the gate and `just eval` run Julia scripts: install Julia 1.11+ first, e.g. `nix shell nixpkgs#julia-bin`)
 just proof-status         # summary of proven / tested / trusted
 ----
 
