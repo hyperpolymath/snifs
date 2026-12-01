@@ -85,7 +85,12 @@ This is why the Zig guest is recorded as not meeting the contract
   rest is from reading the code.
 * ABI-6-REF is only half done. `regionRefinesValid` is proved against a
   transcription of `inside`/`valid` relayed from standards#1733
-  (`GuestRegion.agda`); this session could not read that repository, so the
-  transcription is unchecked against the source. Agreement of read/write with
+  (`GuestRegion.agda`). This session could not read that repository; the hub
+  checked the transcription by inspection against `GuestRegion.agda` at
+  `d9716281` (lines 74–80, with its `_∧_` and `_≤ᵇ_`), clause for clause, on
+  2026-12-01. Not mechanised: the correspondence is BRIDGE-PENDING, and it must
+  be re-checked if #1733 changes those lines. `Disjoint`/`crossBlockFrame`
+  match #1733's `WellFormed`/`frame-blocks` (GRC-ALLOC) in intent, also by
+  inspection only. Agreement of read/write with
   the abstract `Heap.write` and `_↦_∈_` (modulo `F32Codec`) is not proved.
 * `F32Codec` is trusted.

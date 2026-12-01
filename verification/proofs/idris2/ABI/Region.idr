@@ -462,7 +462,9 @@ probeDisjoint = disjointPair (Left (lteReflectsLTE 24 32 Refl))
 --   inside r b = ptr b <= ptr r && ptr r + len r <= ptr b + len b
 --   valid tbl r = r lies inside one live block of tbl
 -- The two functions below transcribe those definitions as relayed on 2026-12-01; the Agda source
--- itself was not read from this repository. If the abstract rule changes, this must be redone.
+-- was not read from this repository. The hub checked this transcription by inspection against
+-- GuestRegion.agda at standards@d9716281 (2026-12-01); not mechanised (BRIDGE-PENDING).
+-- If the abstract rule changes, this must be redone.
 
 ||| Transcribed abstract `inside` for the region <ptr, bytes>.
 public export

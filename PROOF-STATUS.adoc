@@ -146,8 +146,12 @@ buffer guest does not yet (it reads past blocks, `+B/zig-probe.txt+`)
 (standards#1733, draft: `+docs/proposals/guest-region/GuestRegion.agda+`).
 *Done:* `+regionRefinesValid+`, every `+Region+` satisfies the abstract
 `+valid tbl <addr, 4n>+`, proved against a transcribed copy of
-`+inside+`/`+valid+` (relayed by the hub; the Agda source was not read here, so
-the transcription is unchecked). *Open:* read/write agree with `+Heap.write+`
+`+inside+`/`+valid+` (relayed by the hub). Transcription checked by *inspection* against
+standards `+GuestRegion.agda+` at `+d9716281+` (hub, 2026-12-01), not
+mechanised; correspondence BRIDGE-PENDING, as standards has it; re-check if
+#1733 changes those lines. `+Disjoint+`/`+crossBlockFrame+` match #1733's
+`+WellFormed+`/`+frame-blocks+` (GRC-ALLOC) in intent, also by inspection
+only. *Open:* read/write agree with `+Heap.write+`
 and `+_↦_∈_+` modulo `+F32Codec+` |Idris2 / Agda |`+open+` (soundness half
 proved, `+B/idris2.txt+`) |n/a |n/a |`+B/idris2.txt+`
 
