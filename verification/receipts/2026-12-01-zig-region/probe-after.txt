@@ -1,0 +1,20 @@
+Node v22.23.5 driver (verification/receipts/2026-12-01-abi-6/zig-probe.txt) on the FIXED guest,
+built from this branch with Zig 0.15.1 (bash zig/buffer_abi_build.sh). ReleaseSafe sha256 89a1681cc9f1ff926e05b3ab6ae82d9b72fa613ba2061d868f753f5b37aaed32
+Before the fix (same driver, main 5c3c5f7): see ../2026-12-01-abi-6/zig-probe.txt
+
+== ReleaseSafe
+memory bytes 2162688 a 1049696 b 1049712
+sum_f32(a, 2)  in-bounds -> 3
+sum_f32(a, (b-a)/4+2) past the allocation, over b -> TRAP unreachable
+sum_f32(a+2, 1) unaligned -> TRAP unreachable
+sum_f32(b, 2)  after free -> TRAP unreachable
+sum_f32(4, 1)  never allocated (low memory) -> TRAP unreachable
+sum_f32(a, 1e8) past linear memory -> TRAP unreachable
+== ReleaseFast
+memory bytes 2162688 a 1049360 b 1049376
+sum_f32(a, 2)  in-bounds -> 3
+sum_f32(a, (b-a)/4+2) past the allocation, over b -> TRAP unreachable
+sum_f32(a+2, 1) unaligned -> TRAP unreachable
+sum_f32(b, 2)  after free -> TRAP unreachable
+sum_f32(4, 1)  never allocated (low memory) -> TRAP unreachable
+sum_f32(a, 1e8) past linear memory -> TRAP unreachable
