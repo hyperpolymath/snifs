@@ -68,16 +68,34 @@ defmodule SnifDemo.RustGuest do
   Marshalling: snif_alloc(n*4) -> write f32s into linear memory at ptr ->
   sum_f32(ptr, n) -> snif_dealloc(ptr, n*4). Returns `{:ok, [sum]}` or an
   isolated `{:error, _}` (e.g. an OOB region traps and is caught).
+
+  An empty list skips allocation (`snif_alloc(0)` returns 0 by contract) and
+  calls `sum_f32(0, 0)`. If `snif_alloc` returns 0 for a non-empty list, the
+  result is `{:error, {:alloc_failed, bytes}}`: no kernel ran, so there is no
+  sum to report.
   """
   @spec sum_f32([float()], keyword()) :: Snif.result()
   def sum_f32(floats, opts \\ []) do
     Snif.Pool.with_instance(__MODULE__, opts, fn instance, store ->
       n = length(floats)
-      with {:ok, [ptr]} when ptr != 0 <- call(instance, store, "snif_alloc", [n * 4]) do
-        :ok = write_f32s(instance, store, ptr, floats)
-        result = call(instance, store, "sum_f32", [ptr, n])
-        _ = call(instance, store, "snif_dealloc", [ptr, n * 4])
-        result
+      bytes = n * 4
+
+      if n == 0 do
+        call(instance, store, "sum_f32", [0, 0])
+      else
+        case call(instance, store, "snif_alloc", [bytes]) do
+          {:ok, [0]} ->
+            {:error, {:alloc_failed, bytes}}
+
+          {:ok, [ptr]} ->
+            :ok = write_f32s(instance, store, ptr, floats)
+            result = call(instance, store, "sum_f32", [ptr, n])
+            _ = call(instance, store, "snif_dealloc", [ptr, bytes])
+            result
+
+          {:error, _} = err ->
+            err
+        end
       end
     end)
   end
