@@ -80,10 +80,11 @@ jobs:
       - name: Install Julia
         working-directory: ${{ runner.temp }}
         run: |
-          curl --proto '=https' --proto-redir '=https' -fsSLo julia.tar.gz https://julialang-s3.julialang.org/bin/linux/x64/1.11/julia-1.11.9-linux-x86_64.tar.gz
-          echo 'b36363356d7a05eaf8b7b9e7a91c710f6bd3d2940be4d4e6d14b9a9f2927de35  julia.tar.gz' | sha256sum -c -
-          tar -xzf julia.tar.gz
-          echo "$RUNNER_TEMP/julia-1.11.9/bin" >> "$GITHUB_PATH"
+          julia=julia-1.12.5-linux-x86_64
+          curl --proto '=https' --proto-redir '=https' -fsSLo julia.tgz "https://julialang-s3.julialang.org/bin/linux/x64/1.12/$julia.tar.gz"
+          echo '41b84d727e4e96fbf3ed9e92fa195d773d247b9097f73fad688f8b699758bae7  julia.tgz' | sha256sum -c -
+          tar -xzf julia.tgz
+          echo "$RUNNER_TEMP/julia-1.12.5/bin" >> "$GITHUB_PATH"
 
       # The recipe builds both guests and checks them against Foreign.idr / BufferAbi.idr.
       - name: Build wasm guests + check ABI signatures vs the verified Idris2 model

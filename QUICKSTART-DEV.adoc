@@ -47,8 +47,8 @@ cd demo && mix deps.get && mix test    # demo, metamorphic, host and pool suites
 
 == Check the Proofs
 
-Install Julia 1.11+ before running `just abi-conformance` or `just eval`.
-If you use `nix shell nixpkgs#julia-bin`, run those recipes inside that shell.
+Prerequisite: `just abi-conformance` and `just eval` run Julia scripts, so install Julia 1.11+
+first. With Nix, enter `nix shell nixpkgs#julia-bin` and run the recipes inside that shell.
 
 [source,bash]
 ----
