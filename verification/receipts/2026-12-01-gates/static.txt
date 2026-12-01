@@ -1,0 +1,48 @@
+Rust 1.95.0 (the CI pin) unless stated. base: 5c3c5f7fae1e92178cf461f9a78d5cc90cc4a243
+
+$ cargo build --release --target wasm32-unknown-unknown
+    Finished `release` profile [optimized] target(s) in 1.05s
+exit=0
+
+$ cargo clippy -p snif-logic -p snif-abi --all-targets -- -D warnings -W clippy::pedantic
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.10s
+exit=0
+
+$ cargo clippy --workspace --lib --release --target wasm32-unknown-unknown -- -D warnings -W clippy::pedantic
+    Finished `release` profile [optimized] target(s) in 0.20s
+exit=0
+
+$ cargo clippy -p snif-gates --all-targets -- -D warnings -W clippy::pedantic
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+exit=0
+
+$ cargo fmt -p snif-gates --check
+exit=0
+
+$ cargo deny check
+   ┌─ <repo>/rust/deny.toml:20:43
+   │
+20 │ allow = ["MPL-2.0", "Apache-2.0", "MIT", "Unicode-3.0"]
+   │                                           ━━━━━━━━━━━ unmatched license allowance
+
+advisories ok, bans ok, licenses ok, sources ok
+exit=0
+
+demo_guest.wasm, release wasm32 with 1.95.0: main 5c3c5f7 and this branch both
+  cd25407741944e614f5cdc0fe2cd3e81c575b8cfd29e7769c03e200720cf1d5b (byte-identical: the new crate does not reach the guest)
+
+$ bash -n benches/snif_eval.sh
+exit=0
+
+$ grep -rn 'python' benches/snif_eval.sh Justfile mise.toml ci-checks.exs .github/workflows/proofs.yml || echo 'no python'
+no python
+exit=0
+
+# actionlint flags the ubuntu-26.04 runner label as unknown on main too; that one message is ignored
+$ <scratch>/gobin/actionlint -ignore 'label "ubuntu-26.04" is unknown' .github/workflows/proofs.yml .github/workflows/e2e.yml
+exit=0
+
+$ PATH=<scratch>/idris-prefix/bin:$PATH idris2 --check --source-dir verification/proofs/idris2 verification/proofs/idris2/ABI/BufferAbi.idr; rm -rf verification/proofs/idris2/build
+2/2: Building ABI.BufferAbi (verification/proofs/idris2/ABI/BufferAbi.idr)
+exit=0
+
