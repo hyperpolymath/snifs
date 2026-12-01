@@ -1,0 +1,14 @@
+# same test, fixed rust_guest.ex
+Compiling 1 file (.ex)
+Generated snif_demo app
+Running ExUnit with seed: 195746, max_cases: 1
+
+
+SnifRustGuestTest [test/snif_rust_guest_test.exs]
+  * test the pool survives an allocation failure [L#56]  * test the pool survives an allocation failure (38.6ms) [L#56]
+  * test an empty buffer sums to zero without allocating [L#43]  * test an empty buffer sums to zero without allocating (0.3ms) [L#43]
+  * test allocation failure is an error verdict, not a sum of zero [L#49]  * test allocation failure is an error verdict, not a sum of zero (24.4ms) [L#49]
+  * test sums a small buffer through snif_alloc and sum_f32 [L#38]  * test sums a small buffer through snif_alloc and sum_f32 (0.3ms) [L#38]
+
+Finished in 0.1 seconds (0.00s async, 0.1s sync)
+4 tests, 0 failures
