@@ -30,6 +30,13 @@ well-formed table, inside memory
 for a range no live block contains (past a block's end, never allocated)
 |`noRegionAfterFree`, `noRegionOverLocked` |No region over a freed block, or
 over a block already lent (no aliasing)
+|`Disjoint tbl` |The allocator obligation: distinct live blocks do not overlap
+(`BlocksDisjoint`: one ends at or before the other starts)
+|`crossBlockFrame` |For a disjoint table, writing a region changes no byte of
+any other live block
+|`regionRefinesValid` |ABI-6-REF, soundness half: every `Region` the decision
+makes satisfies the abstract `valid tbl <addr, 4n>` (first-match `inside` over
+the table), against a transcribed copy of the abstract definitions
 |`probe*` |The cases the Zig guest was probed with, decided by the checker:
 in-block accepted; past-block, unaligned, after-free, never-allocated and
 aliased refused
@@ -47,10 +54,13 @@ proved. `wordCodec` shows the hypothesis is satisfiable.
 |File |Content
 |`idris2.txt` |Idris 2 0.8.0, clean check of `ABI/Region.idr`: exit 0.
 `just proof-check-idris2` (all 8 files) and `just proof-scan-dangerous`: PASS
-|`controls.txt` |Eight planted mutations, all refused: a start-only
+|`controls.txt` |Eleven planted mutations, all refused. R1–R8: a start-only
 containment check, a skipped lock check, a `free` that keeps the block,
 overlapping writes, wrong byte order, 2-byte alignment, a frame that ignores
-the region's end, and `believe_me` (caught by the repository scan)
+the region's end, and `believe_me` (caught by the repository scan). D1–D2: an
+overlapping pair claimed disjoint, and disjointness loosened by one byte. F1:
+the transcribed abstract `inside` made one byte stricter, so the refinement no
+longer holds
 |`zig-probe.txt` |Node driver on the Zig buffer guest (both build modes): reads
 past a block, after free and never allocated return data instead of trapping.
 This is why the Zig guest is recorded as not meeting the contract
@@ -61,6 +71,21 @@ This is why the Zig guest is recorded as not meeting the contract
 * The theorems are about the contract, not about a particular guest. The Rust
   guest's `F32Region` checks the same three conditions (RUST-2, Kani, bounded);
   the Zig buffer guest does not yet (`zig-probe.txt`). Its fix is a separate PR.
-* The table is any list of blocks; that the guest's allocator keeps blocks
-  disjoint is not assumed or proved here. The frame theorem is stated per block.
+* Disjointness is an obligation on the allocator, not something this file
+  proves about a guest. The Zig allocator meets it by test (#135 at `b3cc1ba`:
+  "a later allocation never overlaps a live block"); the Rust guest's bump
+  allocator by RUST-2 (Kani, bounded).
+* Refusal modes. A region refusal is `refusal: trap`: the guest traps and the
+  host sees `{:error, {:trap, _}}`. The allocator's refusal is `refusal: value`:
+  `snif_alloc` returns 0 and the host reports `{:error, {:alloc_failed, bytes}}`
+  (A4). Each is total: the Zig guest decides `lend` before its loop, so a refused
+  call writes nothing, and #135's test "a range past its block, into the
+  neighbour, traps" checks the neighbour is unchanged after a refused
+  `scale_f32`. That test checks the neighbour, not the refused block itself; the
+  rest is from reading the code.
+* ABI-6-REF is only half done. `regionRefinesValid` is proved against a
+  transcription of `inside`/`valid` relayed from standards#1733
+  (`GuestRegion.agda`); this session could not read that repository, so the
+  transcription is unchecked against the source. Agreement of read/write with
+  the abstract `Heap.write` and `_↦_∈_` (modulo `F32Codec`) is not proved.
 * `F32Codec` is trusted.

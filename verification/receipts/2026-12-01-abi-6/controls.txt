@@ -29,3 +29,13 @@ R8 (believe_me in a proof is caught by the repository scan, just proof-scan-dang
     FAIL: 1 file(s) contain dangerous patterns
     error: Recipe `proof-scan-dangerous` failed with exit code 1
         exit=1
+
+== Added with the disjointness obligation and the ABI-6-REF soundness proof
+D1 (an overlapping table is claimed disjoint): exit=1
+    Error: While processing right hand side of probeDisjoint. When unifying:
+    Mismatch between: 12 and 0.
+D2 (disjointness weakened by one byte (adjacent bytes may overlap)): exit=1
+    Error: While processing right hand side of crossBlockFrame. Can't solve constraint between: b .base and S (b .base).
+    Error: While processing right hand side of probeDisjoint. When unifying:
+F1 (the transcribed abstract inside is one byte stricter at the end): exit=1
+    Error: While processing right hand side of validOfElem. Rewriting by lte (ptr + bytes) (base b + len b) = True did not change type (True && Delay (lte (S (plus ptr bytes)) (plus (b .base) (b .len)))) || Delay (absValid bs ptr bytes) = True.

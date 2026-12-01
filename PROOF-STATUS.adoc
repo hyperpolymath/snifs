@@ -127,6 +127,14 @@ inside memory; `+regionRoundTrip+`: read after write gives the values back;
 `+regionFrame+`: a write changes no byte outside its block; `+refuseUnaligned+`,
 `+refuseOutside+`, `+noRegionAfterFree+`, `+noRegionOverLocked+`: no region
 for an unaligned or uncontained range, a freed block or a lent block.
+*Allocator obligation:* `+Disjoint tbl+` (distinct live blocks do not
+overlap); `+crossBlockFrame+`: under it, a write changes no byte of any other
+live block. Zig meets the obligation by test (#135 at `+b3cc1ba+`), Rust by
+RUST-2. *Refusal modes:* a region refusal is `+refusal: trap+` (host sees
+`+{:error, {:trap, _}}+`); the allocator is `+refusal: value+` (`+snif_alloc+`
+returns 0, host sees `+{:error, {:alloc_failed, bytes}}+`). Both are total: a
+refused call writes nothing (Zig: decided before the loop; #135 test "a range
+past its block, into the neighbour, traps").
 *Trusted:* `+F32Codec+`, the 4-byte little-endian f32 codec
 (`+decode (encode x) = x+`), a record hypothesis, not proved. *Code:* the
 Rust guest's `+F32Region+` checks this contract (RUST-2, bounded); the Zig
@@ -135,10 +143,13 @@ buffer guest does not yet (it reads past blocks, `+B/zig-probe.txt+`)
 |`+B/idris2.txt+`
 
 |ABI-6-REF |`+ABI/Region.idr+` refines the estate's abstract guest-region rule
-(standards#1733, draft: `+docs/proposals/guest-region/GuestRegion.agda+`):
-every `+Region+` the decision makes satisfies the abstract borrow, read/write
-and frame statements, with the SNIFs refusal mode declared as an error value
-(owner ruling 2026-12-01) |Idris2 / Agda |`+open+` |n/a |n/a |none
+(standards#1733, draft: `+docs/proposals/guest-region/GuestRegion.agda+`).
+*Done:* `+regionRefinesValid+`, every `+Region+` satisfies the abstract
+`+valid tbl <addr, 4n>+`, proved against a transcribed copy of
+`+inside+`/`+valid+` (relayed by the hub; the Agda source was not read here, so
+the transcription is unchecked). *Open:* read/write agree with `+Heap.write+`
+and `+_↦_∈_+` modulo `+F32Codec+` |Idris2 / Agda |`+open+` (soundness half
+proved, `+B/idris2.txt+`) |n/a |n/a |`+B/idris2.txt+`
 
 |ABI-7b |Model `+burble_fft+` (5 exports) and both Rust guests |Idris2
 |`+open+` |n/a |n/a |none
@@ -634,4 +645,11 @@ theorems; the Zig probe cases are decided by the checker; eight planted
 mutations are refused (`+B/+`). The Zig buffer guest is recorded as not yet
 meeting the contract. Census now 21 rows: 13 `+proven+`, 2 `+tested-only+`, 6
 `+open+`, with the open refinement row ABI-6-REF (owner ruling) |Claude Code
+
+|2026-12-01 |*ABI-6: disjointness and refinement soundness.* `+Disjoint tbl+` is
+now an allocator obligation, with `+crossBlockFrame+` proved under it, and
+refusal modes are declared (region `+trap+`, allocator `+value+`). ABI-6-REF
+gets its soundness half, `+regionRefinesValid+`, against a transcription of the
+abstract `+valid+`; heap agreement stays open, so the row stays `+open+`. Three
+more planted mutations refused (D1, D2, F1). Census unchanged |Claude Code
 |===

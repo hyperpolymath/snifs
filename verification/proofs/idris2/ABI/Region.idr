@@ -407,3 +407,94 @@ probeAliased = Refl
 export
 wordCodec : F32Codec (Vect 4 Bits8)
 wordCodec = MkF32Codec id id (\_ => Refl)
+
+--------------------------------------------------------------------------------
+-- Disjointness: an ALLOCATOR obligation (owner ruling 2026-12-01)
+--------------------------------------------------------------------------------
+
+||| Two blocks share no byte.
+public export
+BlocksDisjoint : Block -> Block -> Type
+BlocksDisjoint b c = Either (LTE (base b + len b) (base c)) (LTE (base c + len c) (base b))
+
+||| ALLOCATOR OBLIGATION: distinct live blocks are pairwise disjoint. The theorems above do not
+||| need it; the cross-block frame below does. Each guest's allocator must meet it: the Zig guest
+||| is tested for it (#135, "a later allocation never overlaps a live block"), the Rust guest's
+||| registry is Kani-checked for it (RUST-2, alloc_alignment_and_capacity).
+public export
+Disjoint : List Block -> Type
+Disjoint tbl = (b, c : Block) -> Elem b tbl -> Elem c tbl -> Not (b = c) -> BlocksDisjoint b c
+
+||| CROSS-BLOCK FRAME: when live blocks are disjoint, writing a region changes no byte of any
+||| other live block.
+export
+crossBlockFrame : (c : F32Codec f) -> {tbl, locks : List Block} -> Disjoint tbl ->
+                  (r : Region tbl locks) -> (xs : Vect (count r) f) -> (m : Mem) ->
+                  (b : Block) -> Elem b tbl -> Not (blk r = b) ->
+                  (i : Nat) -> LTE (base b) i -> LT i (base b + len b) ->
+                  writeRegion c r xs m i = m i
+crossBlockFrame c dj r xs m b el ne i lo hi =
+  regionFrame c r xs m i $ case dj (blk r) b (live r) el ne of
+    Left before => Right (transitive before lo)
+    Right after => Left (transitive hi after)
+
+||| A two-block table whose blocks are disjoint meets the obligation.
+export
+disjointPair : {0 b0, b1 : Block} -> BlocksDisjoint b0 b1 -> Disjoint [b0, b1]
+disjointPair d _ _ Here Here ne = absurd (ne Refl)
+disjointPair d _ _ Here (There Here) ne = d
+disjointPair d _ _ (There Here) Here ne = either Right Left d
+disjointPair d _ _ (There Here) (There Here) ne = absurd (ne Refl)
+disjointPair d _ _ (There (There e)) _ ne = absurd e
+disjointPair d _ _ Here (There (There e)) ne = absurd e
+disjointPair d _ _ (There Here) (There (There e)) ne = absurd e
+
+||| The probe table's blocks are disjoint.
+export
+probeDisjoint : Disjoint Region.probeTable
+probeDisjoint = disjointPair (Left (lteReflectsLTE 24 32 Refl))
+
+--------------------------------------------------------------------------------
+-- ABI-6-REF, soundness direction, against a TRANSCRIBED copy of the abstract rule
+--------------------------------------------------------------------------------
+-- The estate's abstract guest-region rule (standards#1733, draft,
+-- docs/proposals/guest-region/GuestRegion.agda) defines, over regions <ptr, len> in bytes:
+--   inside r b = ptr b <= ptr r && ptr r + len r <= ptr b + len b
+--   valid tbl r = r lies inside one live block of tbl
+-- The two functions below transcribe those definitions as relayed on 2026-12-01; the Agda source
+-- itself was not read from this repository. If the abstract rule changes, this must be redone.
+
+||| Transcribed abstract `inside` for the region <ptr, bytes>.
+public export
+absInside : (ptr, bytes : Nat) -> Block -> Bool
+absInside ptr bytes b = lte (base b) ptr && lte (ptr + bytes) (base b + len b)
+
+||| Transcribed abstract `valid`: the region is inside some live block.
+public export
+absValid : List Block -> (ptr, bytes : Nat) -> Bool
+absValid []        ptr bytes = False
+absValid (b :: bs) ptr bytes = absInside ptr bytes b || absValid bs ptr bytes
+
+lteTrue : LTE m n -> lte m n = True
+lteTrue LTEZero     = Refl
+lteTrue (LTESucc p) = lteTrue p
+
+orRightTrue : (x, y : Bool) -> y = True -> (x || y) = True
+orRightTrue True  y _ = Refl
+orRightTrue False y p = p
+
+validOfElem : (tbl : List Block) -> Elem b tbl -> (ptr, bytes : Nat) ->
+              LTE (base b) ptr -> LTE (ptr + bytes) (base b + len b) ->
+              absValid tbl ptr bytes = True
+validOfElem (b :: bs) Here ptr bytes lo hi =
+  rewrite lteTrue lo in rewrite lteTrue hi in Refl
+validOfElem (x :: bs) (There el) ptr bytes lo hi =
+  orRightTrue (absInside ptr bytes x) (absValid bs ptr bytes) (validOfElem bs el ptr bytes lo hi)
+
+||| ABI-6-REF, soundness: every region the SNIFs decision makes is `valid` for the abstract rule
+||| (as transcribed), as the byte range <addr, 4 * count>. SNIFs is strictly stronger: it also
+||| requires 4-alignment and an unlocked block, so it accepts a subset of what `valid` accepts.
+export
+regionRefinesValid : {tbl, locks : List Block} -> (r : Region tbl locks) ->
+                     absValid tbl (addr r) (count r * 4) = True
+regionRefinesValid r = validOfElem tbl (live r) (addr r) (count r * 4) (fst (within r)) (snd (within r))
