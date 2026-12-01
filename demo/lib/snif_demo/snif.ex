@@ -53,6 +53,8 @@ defmodule Snif do
     * `{:load, reason}`       module/instance could not be created (no guest ran)
     * `{:no_such_export, n}`  call target not in the whitelist
     * `{:pool, reason}`       pool was unavailable (e.g. checkout timeout)
+    * `{:alloc_failed, bytes}` buffer ABI: the guest's `snif_alloc` returned 0
+      for a non-empty request, so no guest kernel ran
   """
   @type error_reason ::
           {:trap, binary()}
@@ -61,6 +63,7 @@ defmodule Snif do
           | {:load, binary()}
           | {:no_such_export, String.t()}
           | {:pool, term()}
+          | {:alloc_failed, non_neg_integer()}
 
   @doc "Raw bytes of the (ReleaseSafe!) guest `.wasm`. Read once at warm-up."
   @callback wasm_bytes() :: {:ok, binary()} | {:error, term()}

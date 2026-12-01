@@ -10,6 +10,11 @@ https://semver.org/spec/v2.0.0.html[Semantic Versioning].
 
 ==== Fixed
 
+* *Rust guest allocation failure read as a sum of zero.*
+`+SnifDemo.RustGuest.sum_f32/2+` returned `+{:ok, [0]}+` when the guest's
+`+snif_alloc+` returned 0. It now returns `+{:error, {:alloc_failed, bytes}}+`,
+a new `+Snif.error_reason+` variant, and an empty list no longer calls the
+allocator (receipts: `+verification/receipts/2026-12-01-a4/+`).
 * *Formal proofs now actually machine-check.* The 7 Idris2/Lean4 proofs
 were marked "`100% proven`" since 2026-04-16, but
 `+Foreign+`/`+Platform+`/`+Compliance+` never compiled (Idris2
