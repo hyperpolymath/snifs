@@ -72,7 +72,11 @@ function parse_model(file, ctor, fmt)
     spec = fmt == "single" ?
         Regex("$ctor\\s+\"([^\"]+)\"\\s+\\[([^\\]]*)\\]\\s+(\\w+)") :
         Regex("$ctor\\s+\"([^\"]+)\"\\s+\\[([^\\]]*)\\]\\s+\\[([^\\]]*)\\]")
+    # Idris comments are not declarations: drop `{- .. -}` blocks and `-- ..` lines first,
+    # so a commented-out binding changes neither the declared count nor the model.
     text = read(file, String)
+    text = replace(text, r"\{-.*?-\}"s => " ")
+    text = replace(text, r"--[^\n]*" => "")
     declared = length(collect(eachmatch(Regex("$ctor\\s+\""), text)))
     model = Dict{String,Tuple{Vector{String},Vector{String}}}()
     for m in eachmatch(spec, text)
@@ -276,7 +280,13 @@ function main()
     all_ok = true
     total = 0
     for g in GUESTS
-        ok, n = check_guest(g.name, g.wasm, g.model, g.ctor, g.fmt)
+        ok, n = try
+            check_guest(g.name, g.wasm, g.model, g.ctor, g.fmt)
+        catch e
+            e isa ErrorException || rethrow()
+            err("FATAL [$(g.name)]: $(e.msg)")
+            (false, 0)
+        end
         all_ok = all_ok && ok
         total += n
     end

@@ -41,6 +41,8 @@ jobs:
       - name: Install proof checkers
         working-directory: ${{ runner.temp }}
         run: |
+          just abi-conformance
+|
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends agda-bin chezscheme elan just libgmp-dev
           elan toolchain install leanprover/lean4:v4.24.0
@@ -76,12 +78,15 @@ jobs:
           echo 'd9b2ef3031b009cf2bfa0b0e7a8a159843d4a7d483b65f998d0c52253de2fb23  wasm-tools.tgz' | sha256sum -c -
           tar -xzf wasm-tools.tgz
           echo "$RUNNER_TEMP/$archive" >> "$GITHUB_PATH"
+          julia=julia-1.12.5-linux-x86_64
+          curl --proto '=https' --proto-redir '=https' -fsSLo julia.tgz "https://julialang-s3.julialang.org/bin/linux/x64/1.12/$julia.tar.gz"
+          echo '41b84d727e4e96fbf3ed9e92fa195d773d247b9097f73fad688f8b699758bae7  julia.tgz' | sha256sum -c -
+          tar -xzf julia.tgz
+          echo "$RUNNER_TEMP/julia-1.12.5/bin" >> "$GITHUB_PATH"
 
       - name: Build wasm guests + check ABI signatures vs the verified Idris2 model
         run: |
-          . /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
-          # Zig 0.15+ is required (matches the repo toolchain + the safe_nif/buffer_abi build
-          # flags). The recipe builds both guests, then the multi-guest conformance tool fails
-          # on any export-signature drift from Foreign.idr / BufferAbi.idr.
-          nix shell nixpkgs#zig nixpkgs#wasm-tools nixpkgs#julia-bin nixpkgs#just \
-            --command bash -c 'just abi-conformance'
+          # Zig 0.15+ (setup-zig), wasm-tools and Julia are on PATH from the steps above. The
+          # recipe builds both guests, then the multi-guest conformance tool fails on any
+          # export-signature drift from Foreign.idr / BufferAbi.idr.
+          just abi-conformance
