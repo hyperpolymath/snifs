@@ -105,10 +105,12 @@ interface; SEC-1 adds the operational layer modulo that TCB* — see <<honesty>>
 The Rust logic crate is checked by Creusot and by Verus (run locally, not
 yet in CI), and four Kani harnesses on it run in CI. The current ledger,
 with receipts, status tokens and a census, is the "Ledger" section of
-link:PROOF-STATUS.adoc[PROOF-STATUS]. Kani harnesses for the Rust
-guest's unsafe surface are not on `main` yet.
+link:PROOF-STATUS.adoc[PROOF-STATUS]. Five bounded Kani harnesses in
+`snif-abi` cover the region, allocation and bump-step logic, and CI runs
+them. The `GlobalAlloc` implementation itself has no harness, and the wasm32
+model check is still open.
 
-*In-BEAM tests:* The 32 ExUnit tests cover guest traps, ReleaseSafe and
+*In-BEAM tests:* The 58 ExUnit tests cover guest traps, ReleaseSafe and
 ReleaseFast behavior, metamorphic arithmetic relations, pool isolation,
 store recycling and rejection of WASI. Run `just test-demo` to build both
 Zig guests and exercise them through the source-built Wasmex host.

@@ -107,8 +107,11 @@ restricted deniability (echo×epistemic, tropical-free) |DOM |Agda |✅
 Gated |`+verification/proofs/agda/SnifVerdict.agda+`
 
 |ABI-6 |Buffer/array marshalling round-trip + in-bounds (the
-`+(ptr,len)+` _semantics_, unblocks FFT-class guests) |ABI |Idris2 |⏳
-Framework only |`+Compliance.WasmArray*+`
+`+(ptr,len)+` _semantics_, unblocks FFT-class guests) |ABI |Idris2 |✅ Done
+2026-12-01 at byte level, modulo the trusted `+F32Codec+` record (owner
+ruling: option C). The Zig buffer guest meets it by test since #135 (tested,
+not proven)
+|`+verification/proofs/idris2/ABI/Region.idr+`
 
 |ABI-7 |Coverage: model + gate every real guest export |ABI |Idris2 +
 Python |◐ buffer_abi done (15/20 Zig sites); burble_fft + Rust guests

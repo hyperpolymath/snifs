@@ -1,0 +1,12 @@
+Interface unchanged: the abi-conformance gate (rust/crates/snif-gates, PR #132, built locally) on the fixed ReleaseSafe guest
+== ABI conformance [buffer_abi]: zig/buffer_abi_build/buffer_abi_ReleaseSafe.wasm vs verification/proofs/idris2/ABI/BufferAbi.idr (7 specs) ==
+  ok   crash_oob_buffer: (i32 i32) -> (f32)
+  ok   scale_f32: (i32 i32 f32) -> ()
+  ok   snif_alloc: (i32) -> (i32)
+  ok   snif_dealloc: (i32 i32) -> ()
+  ok   snif_reset: () -> ()
+  ok   still_alive: () -> (i32)
+  ok   sum_f32: (i32 i32) -> (f32)
+PASS [buffer_abi]: all 7 verified ABI specs conform, no other exports
+
+exit=0
