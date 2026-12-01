@@ -27,11 +27,16 @@
 //
 // BUILD INVARIANT (mirrors safe_nif.zig / the Justfile build-wasm recipe)
 // ----------------------------------------------------------------------
-// Compile with -OReleaseSafe: OOB on the rebuilt internal slice TRAPS (wasm
-// `unreachable`), which the host surfaces as {:error, _}. -OReleaseFast strips
-// the bounds check and turns OOB into a SILENT wrong answer — the ReleaseFast
-// hazard class. Always ship ReleaseSafe. We build BOTH here only to exhibit the
-// discrimination, exactly as safe_nif.zig does.
+// Compile with -OReleaseSafe and ship ReleaseSafe; both modes are built only to
+// exhibit the discrimination, exactly as safe_nif.zig does.
+//
+// A slice rebuilt from a raw many-pointer has no bounds to check: `data[0..len]`
+// accepts any `len`, in EITHER mode. Only an access past the end of linear memory
+// traps in the engine. So the buffer exports do not rely on slice checks: each one
+// first asks the live-block table for a REGION (below), and traps (`@trap()`, in
+// every build mode) if the request is not one. A Node probe on the previous version
+// read past a block, after free and at never-allocated addresses without trapping
+// (verification/receipts/2026-12-01-abi-6/zig-probe.txt).
 //
 // ABI CONTRACT (language-agnostic; every future guest reimplements this surface)
 // -----------------------------------------------------------------------------
@@ -61,41 +66,99 @@ var arena_buf: [ARENA_BYTES]u8 align(16) = [_]u8{0} ** ARENA_BYTES;
 var arena_off: usize = 0;
 
 /// Last allocation's start offset, so snif_dealloc can pop the most recent block
-/// (a bump arena only supports LIFO free). 0 = no live allocation to pop.
-var arena_last: usize = 0;
+/// (a bump arena only supports LIFO free). NO_LAST = nothing to pop. (0 cannot be
+/// the sentinel: the first block of the arena is at offset 0.)
+const NO_LAST: usize = std.math.maxInt(usize);
+var arena_last: usize = NO_LAST;
 
-/// Reserve `len` bytes, 16-byte aligned (covers f32/i32/i64 alignment at once).
-/// Returns the linear-memory byte offset of the block, or 0 on OOM.
-/// 16-byte alignment is the host-side discharge of WasmArrayValid.baseAligned
-/// (b mod 4 = 0 for F32) noted in the Idris obligations.
+// ── Live-block table: the ABI-6 contract ─────────────────────────────────────
+// verification/proofs/idris2/ABI/Region.idr states when a (ptr,len) request may
+// be honoured: the whole byte range [ptr, ptr + 4*len) lies inside ONE live
+// block, ptr is 4-aligned, and the block is not lent to another region. This
+// table is the guest side of that contract (the Rust guest's snif-abi Registry
+// is the same rule). A freed block leaves the table even when the bump arena
+// cannot reclaim its bytes, so a stale pointer is refused, not read.
+const MAX_LIVE: usize = 64;
+
+const Block = struct {
+    base: usize = 0, // absolute linear-memory address
+    len: usize = 0,
+    live: bool = false,
+    lent: bool = false, // a region over it is in use
+};
+
+var blocks: [MAX_LIVE]Block = [_]Block{.{}} ** MAX_LIVE;
+
+/// Reserve `len` bytes, 16-byte aligned (covers f32/i32/i64 alignment at once),
+/// and record the block as live. Returns its linear-memory address, or 0 when
+/// `len` is 0, the arena is full, or the table is full (the "third outcome").
 export fn snif_alloc(len: usize) usize {
+    if (len == 0) return 0;
+    const slot = for (&blocks) |*b| {
+        if (!b.live) break b;
+    } else return 0;
     const a = std.mem.alignForward(usize, arena_off, 16);
-    if (a + len > arena_buf.len) return 0; // OOM -> 0 (the "third outcome")
+    // a <= arena_buf.len (both multiples of 16), so this cannot overflow.
+    if (len > arena_buf.len - a) return 0;
     arena_last = a;
     arena_off = a + len;
-    return @intFromPtr(&arena_buf[a]);
+    const addr = @intFromPtr(&arena_buf[a]);
+    slot.* = .{ .base = addr, .len = len, .live = true };
+    return addr;
 }
 
-/// LIFO free: if `ptr` is the most recent allocation, roll the bump pointer
-/// back to it; otherwise this is a no-op (bump arenas cannot free in the
-/// middle). `len` is accepted for ABI symmetry / future allocators.
+/// Free the live block (ptr, len): it leaves the table. A pointer or length that
+/// matches no live block, or a block that is lent, is ignored. The arena rolls
+/// back only when the block is the most recent allocation (a bump arena is LIFO).
 export fn snif_dealloc(ptr: usize, len: usize) void {
-    _ = len;
-    if (ptr == 0) return;
-    const base = @intFromPtr(&arena_buf[0]);
-    if (ptr < base) return;
-    const off = ptr - base;
-    if (off == arena_last) {
-        arena_off = arena_last;
-        arena_last = 0;
+    for (&blocks) |*b| {
+        if (b.live and !b.lent and b.base == ptr and b.len == len) {
+            b.live = false;
+            const off = ptr - @intFromPtr(&arena_buf[0]);
+            // Roll back only for the most recent block, and only if no other live
+            // block lies at or above it: the arena may never hand out bytes a
+            // live block still owns.
+            if (off == arena_last and !liveAtOrAbove(ptr)) {
+                arena_off = arena_last;
+                arena_last = NO_LAST;
+            }
+            return;
+        }
     }
 }
 
-/// Reset the arena to empty. Call between SNIF invocations on a reused instance
-/// (pairs with the host pool's per-call lifecycle).
+/// Some live block starts at or above address `ptr`.
+fn liveAtOrAbove(ptr: usize) bool {
+    for (blocks) |b| {
+        if (b.live and b.base >= ptr) return true;
+    }
+    return false;
+}
+
+/// Reset the arena and the table to empty. Call between SNIF invocations on a
+/// reused instance (pairs with the host pool's per-call lifecycle).
 export fn snif_reset() void {
     arena_off = 0;
-    arena_last = 0;
+    arena_last = NO_LAST;
+    blocks = [_]Block{.{}} ** MAX_LIVE;
+}
+
+/// The region decision (Region.idr `region`): the first live block containing
+/// [ptr, ptr + 4*n); refused if ptr is unaligned, the range overflows or no live
+/// block contains it, or that block is already lent. On success the block is lent
+/// until the caller clears `lent`.
+fn lend(ptr: usize, n: usize) ?*Block {
+    if (ptr % 4 != 0) return null;
+    const bytes = std.math.mul(usize, n, 4) catch return null;
+    const end = std.math.add(usize, ptr, bytes) catch return null;
+    for (&blocks) |*b| {
+        if (b.live and b.base <= ptr and end <= b.base + b.len) {
+            if (b.lent) return null;
+            b.lent = true;
+            return b;
+        }
+    }
+    return null;
 }
 
 // ── Buffer operations over (ptr,len) ─────────────────────────────────────────
@@ -104,11 +167,12 @@ export fn snif_reset() void {
 // takes a raw (ptr,len) of i32s and rebuilds the slice itself.
 
 /// Sum `len` consecutive f32 values starting at byte-offset `ptr`.
-/// ptr==0 (the OOM sentinel / null) returns 0 without touching memory.
-/// Under ReleaseSafe an out-of-bounds (ptr,len) traps when the rebuilt slice
-/// is indexed; under ReleaseFast it would silently read adjacent memory.
+/// `len == 0` returns 0 without touching memory. Otherwise (ptr,len) must be a
+/// region of a live block (see `lend`), or the call traps in every build mode.
 export fn sum_f32(ptr: usize, len: usize) f32 {
-    if (ptr == 0) return 0;
+    if (len == 0) return 0;
+    const blk = lend(ptr, len) orelse @trap();
+    defer blk.lent = false;
     const data: [*]f32 = @ptrFromInt(ptr);
     const xs = data[0..len]; // slice rebuilt INSIDE the guest (legal)
     var acc: f32 = 0;
@@ -118,9 +182,12 @@ export fn sum_f32(ptr: usize, len: usize) f32 {
 
 /// In-place: multiply each of `len` f32s at byte-offset `ptr` by `k`.
 /// The "result" is the mutated buffer, read back by the host via the same ptr.
-/// Returns nothing; ptr==0 is a no-op.
+/// Returns nothing; `len == 0` is a no-op. Otherwise (ptr,len) must be a region
+/// of a live block (see `lend`), or the call traps in every build mode.
 export fn scale_f32(ptr: usize, len: usize, k: f32) void {
-    if (ptr == 0) return;
+    if (len == 0) return;
+    const blk = lend(ptr, len) orelse @trap();
+    defer blk.lent = false;
     const data: [*]f32 = @ptrFromInt(ptr);
     const xs = data[0..len];
     for (xs) |*x| x.* *= k;
@@ -137,6 +204,8 @@ export fn still_alive() i32 {
 /// elements but indexes element `len` (one past). ReleaseSafe TRAPS; ReleaseFast
 /// returns a silent wrong value — exhibits the safety discrimination on the
 /// BUFFER path (not just the scalar path), matching the eval's anti-property.
+/// It deliberately does NOT use the region check: it is the witness of what an
+/// unchecked (ptr,len) does, as the crash_* exports of safe_nif.zig are.
 export fn crash_oob_buffer(ptr: usize, len: usize) f32 {
     if (ptr == 0) return 0;
     const data: [*]f32 = @ptrFromInt(ptr);
