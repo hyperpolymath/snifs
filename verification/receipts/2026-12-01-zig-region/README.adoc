@@ -1,0 +1,56 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
+// Copyright (c) Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>
+= Zig buffer guest meets the ABI-6 region contract (2026-12-01)
+
+A Node probe (`../2026-12-01-abi-6/zig-probe.txt`) showed the Zig buffer guest
+reading past a block, after free and at never-allocated addresses without
+trapping, in both build modes: a slice rebuilt from a raw many-pointer has no
+bounds to check. Owner ruling of 2026-12-01: fix it (the soundness hole comes
+first), as a second PR after the ABI-6 proof (#134).
+
+== The fix (`zig/src/buffer_abi.zig`)
+
+* A table of up to 64 live blocks, the same bound as the Rust guest's registry.
+  `snif_alloc` records each block, returns 0 for a zero length, a full arena or
+  a full table, and can no longer overflow on a huge length.
+* `snif_dealloc(ptr, len)` takes the block out of the table even when the bump
+  arena cannot reclaim its bytes; a mismatched free is ignored. The arena rolls back
+  only for the most recent block and only if no live block lies at or above it
+  (a review found that a 0 "nothing to pop" sentinel collided with the first
+  block at offset 0, so a later allocation could overlap a live block; fixed,
+  with a regression test).
+* `sum_f32` and `scale_f32` first ask `lend(ptr, n)`: the first live block
+  containing the whole range `[ptr, ptr + 4n)`, with `ptr` 4-aligned, not
+  already lent. This is the decision of `region` in
+  `verification/proofs/idris2/ABI/Region.idr`. A refused request traps with
+  `@trap()`, in both build modes. An empty request (`n = 0`) touches no memory
+  and is answered without a region.
+* `crash_oob_buffer` keeps its unchecked read on purpose: it is the
+  mode-discrimination witness.
+* The wrong comment ("out-of-bounds (ptr,len) traps under ReleaseSafe") is
+  replaced.
+
+== Files
+
+[cols="1,3",options="header"]
+|===
+|File |Content
+|`probe-after.txt` |The same Node driver on the fixed guest: in-block 3;
+past-block, unaligned, after-free, never-allocated and past-memory all trap,
+in both modes
+|`test-old-guest.txt` |`demo/test/snif_buffer_abi_test.exs` against main's
+guest: 22 tests, 15 failures
+|`full-suite.txt` |The demo suite on this branch, with the new test: 58 tests,
+0 failures
+|`conformance.txt` |The ABI gate on the fixed guest: 7 specs conform, no other
+exports (the new helper is not exported)
+|===
+
+== Limits
+
+* The guest's check is tested (ExUnit on Wasmtime, both modes), not proved
+  against `Region.idr`; the link is that the decision has the same three
+  conditions.
+* A trap inside a kernel would leave its block lent in that instance. The
+  host re-instantiates the guest per call (ADR-004), so this does not carry
+  over.
