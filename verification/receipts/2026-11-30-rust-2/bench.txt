@@ -1,0 +1,49 @@
+Microbenchmark, Node v22.23.5 (V8 Liftoff/TurboFan, not wasmtime/Cranelift), one shared container, 3 alternating runs. Indicative only: results are noisy (see run 3, after, n=1024).
+Reading: small calls cost about 1-4 ns more (the registry lookup); for n >= 1024, sum_f32 is unchanged within noise and scale_f32 is about 20-30% faster (the loop now runs over a checked slice).
+
+run 1
+ before:
+  n=16 iters=250000 sum_f32 27 ns/call  scale_f32 30 ns/call
+  n=1024 iters=3906 sum_f32 789 ns/call  scale_f32 744 ns/call
+  n=16384 iters=244 sum_f32 13200 ns/call  scale_f32 12930 ns/call
+ after:
+  n=16 iters=250000 sum_f32 28 ns/call  scale_f32 27 ns/call
+  n=1024 iters=3906 sum_f32 721 ns/call  scale_f32 560 ns/call
+  n=16384 iters=244 sum_f32 11683 ns/call  scale_f32 8222 ns/call
+run 2
+ before:
+  n=16 iters=250000 sum_f32 26 ns/call  scale_f32 27 ns/call
+  n=1024 iters=3906 sum_f32 768 ns/call  scale_f32 723 ns/call
+  n=16384 iters=244 sum_f32 11687 ns/call  scale_f32 11495 ns/call
+ after:
+  n=16 iters=250000 sum_f32 30 ns/call  scale_f32 28 ns/call
+  n=1024 iters=3906 sum_f32 739 ns/call  scale_f32 581 ns/call
+  n=16384 iters=244 sum_f32 12202 ns/call  scale_f32 9482 ns/call
+run 3
+ before:
+  n=16 iters=250000 sum_f32 27 ns/call  scale_f32 26 ns/call
+  n=1024 iters=3906 sum_f32 755 ns/call  scale_f32 708 ns/call
+  n=16384 iters=244 sum_f32 13239 ns/call  scale_f32 11834 ns/call
+ after:
+  n=16 iters=250000 sum_f32 30 ns/call  scale_f32 29 ns/call
+  n=1024 iters=3906 sum_f32 1416 ns/call  scale_f32 550 ns/call
+  n=16384 iters=244 sum_f32 11837 ns/call  scale_f32 8231 ns/call
+
+== bench source (scratch, not committed as code)
+// Scratch microbenchmark: sum_f32 and scale_f32 over n floats, many iterations, one instance.
+import { readFileSync } from "node:fs";
+const e = (await WebAssembly.instantiate(readFileSync(process.argv[2]), {})).instance.exports;
+for (const n of [16, 1024, 16384]) {
+  const p = e.snif_alloc(n * 4);
+  new Float32Array(e.memory.buffer, p, n).fill(1);
+  const iters = Math.max(200, Math.floor(4_000_000 / n));
+  for (let i = 0; i < 1000; i++) e.sum_f32(p, n);          // warm-up
+  let t = process.hrtime.bigint();
+  for (let i = 0; i < iters; i++) e.sum_f32(p, n);
+  const sum = Number(process.hrtime.bigint() - t) / iters;
+  t = process.hrtime.bigint();
+  for (let i = 0; i < iters; i++) e.scale_f32(p, n, 1);
+  const scale = Number(process.hrtime.bigint() - t) / iters;
+  console.log(`n=${n} iters=${iters} sum_f32 ${sum.toFixed(0)} ns/call  scale_f32 ${scale.toFixed(0)} ns/call`);
+  e.snif_dealloc(p, n * 4);
+}
