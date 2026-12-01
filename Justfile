@@ -1628,9 +1628,14 @@ build-wasm:
 build-rust-guest:
     cd rust && cargo build --release --target wasm32-unknown-unknown
 
+# Build the Zig buffer guest (zig/src/buffer_abi.zig, both modes) into
+# zig/buffer_abi_build/. demo/test/snif_buffer_abi_test.exs needs it.
+build-buffer-abi:
+    bash zig/buffer_abi_build.sh
+
 # Run Elixir demo tests (depends on fresh wasm artifacts so a stale priv/*.wasm
 # can't silently pass the build-mode invariant test against old codegen)
-test-demo: build-wasm build-rust-guest
+test-demo: build-wasm build-rust-guest build-buffer-abi
     cd demo && mix deps.get && mix test
 
 # ── SNIF EVALUATION (substantiate "Safer" + the overhead story) ───────────────

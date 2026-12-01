@@ -6,10 +6,20 @@ The format is based on https://keepachangelog.com/en/1.1.0/[Keep a
 Changelog], and this project adheres to
 https://semver.org/spec/v2.0.0.html[Semantic Versioning].
 
-=== [Unreleased]
+=== [1.1.0] — not yet tagged
+
+The v1 engineering milestone. The owner tags `+v1.1.0+` after the academic
+paper update lands; until then, add entries here. Version 1.0.2 was named in
+`+CITATION.cff+` and `+.zenodo.json+` but never tagged; this release replaces
+it.
 
 ==== Fixed
 
+* *The Zig buffer guest read outside its allocations.* `+sum_f32+` and
+`+scale_f32+` accepted a range past a block, a freed block and never-allocated
+addresses, in both build modes. They now check a live-block table (the ABI-6
+region contract) and trap otherwise; `+snif_alloc+` no longer overflows on a
+huge length (receipts: `+verification/receipts/2026-12-01-zig-region/+`).
 * *Rust guest allocation failure read as a sum of zero.*
 `+SnifDemo.RustGuest.sum_f32/2+` returned `+{:ok, [0]}+` when the guest's
 `+snif_alloc+` returned 0. It now returns `+{:error, {:alloc_failed, bytes}}+`,
@@ -80,3 +90,21 @@ overflow = trap oracle).
 * `+AFFIRMATION.adoc+` — point-in-time, ground-truthed honesty snapshot
 (the README/EXPLAINME/AFFIRMATION trio); SPDX header parked for the
 owner to add + sign.
+
+=== [1.0.1] — 2026-04-21 (tag only, no GitHub release)
+
+==== Changed
+
+* `+.envrc+`: direnv made lightweight and opt-in for Guix and Nix
+(`+f25c305+`). No code or proof change from 1.0.0.
+
+=== [1.0.0] — 2026-04-21
+
+Initial release (tag `+6ae2786+`): the SNIFs paper and its empirical demo,
+WebAssembly crash isolation for BEAM NIFs, the Zig guest, the Elixir demo
+and its integration tests, the first Idris2 and Lean 4 proof files, and the
+Zenodo DOI 10.5281/zenodo.19520245.
+
+The draft release notes for 1.0.0 count "`7/7 proofs`". Three of the
+Idris2 modules did not compile at that tag, and no CI job ran a prover;
+see the first entry under 1.1.0, Fixed.
