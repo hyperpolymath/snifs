@@ -1,0 +1,90 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
+// Copyright (c) Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>
+= RUST-1 receipts — Creusot, Verus and a Kani bridge for snif-logic (2026-11-30)
+:toc: preamble
+
+RUST-1 (PROOF-NEEDS) asks for the first-party Rust behaviour in
+`snif-logic` to be stated as Pearlite contracts checked by Creusot, and
+checked by Verus. These receipts record that work. All runs are against
+`main` at `0bc6d6095a5f6d3f497f340322606fe5eb42f9af` plus this branch's
+changes.
+
+== What was proved
+
+One source file, `rust/crates/snif-logic/src/lib.rs`, carries both sets
+of contracts. Creusot's are gated on `cfg(creusot)` and Verus's on
+`cfg(verus_keep_ghost)`. In a normal or wasm32 build every contract
+attribute is removed, so the guest workspace gains no dependency and its
+lockfile does not change (`rust-static.txt`).
+
+[cols="2,4,1,1,1",options="header"]
+|===
+|Function |Statement |Creusot |Verus |Kani
+
+|`fib(index: i32) -> Option<i64>`
+|`index <= 0` gives `Some(0)`. Otherwise `Some(v)` with `v` the
+`index`-th Fibonacci number, or `None` exactly when that number exceeds
+`i64::MAX`
+|proved |proved |—
+
+|`checked_add(a, b)`
+|`Some(a + b)` exactly when the integer sum fits in `i32`, else `None`
+|proved |proved |proved (existing harness)
+
+|`sum_f32(xs)`
+|Creusot: no panic, terminates. Verus: the result is a left-to-right chain
+of f32 additions from `0.0`, stated with vstd's `add_ensures` relation.
+Kani: bit-equal to the IEEE left fold, for up to 3 finite inputs
+|proved (safety only) |proved (relational) |proved (bounded)
+
+|`scale_f32(xs, k)`
+|Creusot: no panic, length unchanged. Verus: length unchanged and each
+element is one f32 multiplication of its own input by `k`
+(`mul_ensures`). Kani: bit-equal to the IEEE product, for up to 3 finite
+inputs and finite `k`
+|proved (length) |proved (relational) |proved (bounded)
+|===
+
+== Code changes
+
+* `fib` now returns `Option<i64>` and uses `checked_add`. The guest export
+  traps on `None`, so the host sees the same result as before for every
+  input (`behaviour.txt`). It used to trap on the overflowing `+` with
+  `overflow-checks = true`.
+* `sum_f32` and `scale_f32` use index loops instead of `for &x in xs` and
+  `iter_mut`. The value specifications were written for this loop shape.
+  The guest's results are identical (`behaviour.txt`).
+* `rust/verify/creusot` is a separate crate, outside the guest workspace,
+  that includes the shipped `lib.rs` verbatim and depends on
+  `creusot-std =0.15.0`. That crate is LGPL-2.1-or-later, which
+  `rust/deny.toml` does not allow, so it stays out of the guest workspace.
+
+== Files
+
+[cols="1,3",options="header"]
+|===
+|File |Content
+|`verus.txt` |Verus 0.2026.11.05.387adf6 with Z3 4.16.0: 9 verified, 0 errors
+|`creusot.txt` |Creusot 0.15.0, Why3 1.8.2+git, why3find 1.3.0+dev: 7 of 7 proof files proved
+|`kani.txt` |Kani 0.68.0, CBMC 6.11.0: 4 of 4 harnesses, including the two f32 bridge harnesses
+|`controls.txt` |7 mutations run against both verifiers and 2 against the Kani bridge; every one refused
+|`behaviour.txt` |Guest exports before and after: identical
+|`rust-static.txt` |wasm32 build and both Clippy commands: exit 0; guest lockfile unchanged
+|===
+
+== Limits of these results
+
+* f32: neither Verus nor Creusot gives f32 arithmetic an IEEE value in
+  specifications. Pearlite has no f32 operators at all; Verus relates
+  operands and result through uninterpreted relations. The exact values
+  come from Kani, bounded to 3 elements and finite inputs. NaN and
+  infinite inputs are not covered for value; panic-freedom covers them.
+* Solver versions: Z3 4.16.0, Alt-Ergo 2.6.4 and cvc5 1.1.2 were used.
+  Creusot recommends Z3 5.3.2 and cvc5 1.4.1. GitHub release downloads
+  were blocked in this environment, so Z3 was built from source and cvc5
+  came from Ubuntu. Every goal was proved with these versions.
+* CI does not yet run Verus or Creusot. Each toolchain took tens of
+  minutes to build from source here, so CI needs a cached, pinned
+  toolchain image first. Until then these results are local receipts.
+* Not verified: `demo-guest` exports (wasm32-only crate), and the
+  `rust-guest/` experiment.

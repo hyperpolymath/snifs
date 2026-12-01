@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: MPL-2.0
+# Copyright (c) Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>
+#
+# Creusot verification wrapper for snif-logic (RUST-1). It compiles the SAME
+# source file as the shipped crate (see src/lib.rs) with Creusot's contract
+# library, so the guest workspace and its lockfile never depend on creusot-std
+# (LGPL-2.1-or-later, not in rust/deny.toml's allow list). Not part of the
+# guest workspace; run with `cargo creusot` from this directory.
+[package]
+name = "snif-logic-creusot"
+version = "0.0.0"
+edition = "2024"
+license = "MPL-2.0"
+publish = false
+
+[workspace]
+
+[dependencies]
+creusot-std = { version = "=0.15.0", default-features = false }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)', 'cfg(creusot)', 'cfg(verus_keep_ghost)'] }

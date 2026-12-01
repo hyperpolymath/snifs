@@ -23,9 +23,10 @@ version = "0.1.0"
 license = "MPL-2.0"
 publish = false
 
-# `#[cfg(kani)]` is set by the Kani driver, not cargo; tell check-cfg it's known.
+# cfg(kani), cfg(creusot) and cfg(verus_keep_ghost) are set by the Kani, Creusot
+# and Verus drivers, not cargo; tell check-cfg they are known.
 [workspace.lints.rust]
-unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)', 'cfg(creusot)', 'cfg(verus_keep_ghost)'] }
 
 # The SNIF build invariant, in profile form. This is the Rust analogue of Zig
 # -OReleaseSafe. VERIFIED: with overflow-checks=false a runtime i32::MAX+1

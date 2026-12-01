@@ -1,0 +1,44 @@
+Negative controls. Each mutates a scratch copy of snif-logic/src/lib.rs (and, for Creusot, the wrapper crate that includes it); the tracked file is never edited. Every control must be refused.
+C3's first attempt deleted the lemma calls, which left a #[cfg] attribute on 'return None' and did not compile, so it tested nothing. It was rerun with the calls replaced by empty proofs; only the rerun is shown.
+
+== C1 wrong fib postcondition (+1)
+   verus | error: postcondition not satisfied
+   verus | verification results:: 8 verified, 1 errors
+   creusot | File "<scratch>/r1m/rust/verify/creusot/src/../../../crates/snif-logic/src/lib.rs", line 103, characters 1-38: proof failed
+   creusot | Goal Coma.vc_fib: ✘ (12/13)
+== C2 off-by-one fib loop (<=)
+   verus | error: invariant not satisfied at end of loop body
+   verus | error: precondition not satisfied
+   creusot | File "<scratch>/r1m/rust/verify/creusot/src/../../../crates/snif-logic/src/lib.rs", line 103, characters 1-38: proof failed
+   creusot | Goal Coma.vc_fib: ✘ (11/14)
+== C3 None without the monotonicity lemma (lemma calls replaced by empty proofs)
+   verus | error: postcondition not satisfied
+   verus | verification results:: 8 verified, 1 errors
+   creusot | File "<scratch>/r1m/rust/verify/creusot/src/../../../crates/snif-logic/src/lib.rs", line 103, characters 1-38: proof failed
+   creusot | Goal Coma.vc_fib: ✘ (12/13)
+== C4 checked_add wraps
+   verus | error: postcondition not satisfied
+   verus | verification results:: 8 verified, 1 errors
+   creusot | File "<scratch>/r1m/rust/verify/creusot/src/../../../crates/snif-logic/src/lib.rs", line 146, characters 1-50: proof failed
+   creusot | Goal Coma.vc_checked_add: ✘
+== C5 fib uses unchecked +
+   verus | error: possible arithmetic underflow/overflow
+   verus | verification results:: 8 verified, 1 errors
+   creusot | File "<scratch>/r1m/rust/verify/creusot/src/../../../crates/snif-logic/src/lib.rs", line 103, characters 1-38: proof failed
+   creusot | Goal Coma.vc_fib: ✘ (10/11)
+== C6 sum_f32 skips the first element (i starts at 1)
+   verus | error: invariant not satisfied before loop
+   verus | error: invariant not satisfied before loop
+   creusot | File "<scratch>/r1m/rust/verify/creusot/src/../../../crates/snif-logic/src/lib.rs", line 155, characters 1-34: proof failed
+   creusot | Goal Coma.vc_sum_f32: ✘ (5/6)
+== C7 scale_f32 stops one element early
+   verus | error: postcondition not satisfied
+   verus | error: possible arithmetic underflow/overflow
+   creusot | File "<scratch>/r1m/rust/verify/creusot/src/../../../crates/snif-logic/src/lib.rs", line 192, characters 1-41: proof failed
+   creusot | Goal Coma.vc_scale_f32: ✘ (10/11)
+== K1 Kani bridge: sum_f32 starts at 1.0
+   kani | Failed Checks: assertion failed: sum_f32(s).to_bits() == expected.to_bits()
+   kani | VERIFICATION:- FAILED
+== K2 Kani bridge: scale_f32 multiplies by k twice
+   kani | Failed Checks: assertion failed: xs[j].to_bits() == want.to_bits()
+   kani | VERIFICATION:- FAILED
