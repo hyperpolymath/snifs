@@ -8,7 +8,7 @@
 # but builds ONLY zig/src/buffer_abi.zig and writes the .wasm into a temp dir
 # UNDER zig/ (zig/buffer_abi_build/) — NOT priv/, so it touches nothing the
 # Justfile/mix owns. Builds BOTH ReleaseSafe and ReleaseFast, then verifies the
-# exports with wasm-tools (and wasmtime if present).
+# exports with wasm-tools and wasmtime when present.
 #
 # Usage:  bash zig/buffer_abi_build.sh
 set -euo pipefail
@@ -41,17 +41,19 @@ build ReleaseSafe buffer_abi_ReleaseSafe
 build ReleaseFast buffer_abi_ReleaseFast
 
 echo
-echo "=== wasm-tools validate ==="
-for w in "$OUT"/buffer_abi_Release*.wasm; do
-  wasm-tools validate "$w" && echo "  OK  $(basename "$w")"
-done
-
-echo
-echo "=== exports (wasm-tools print, ReleaseSafe) ==="
-# Show the exported funcs + the memory; prove all 7 funcs + memory are present.
-wasm-tools print "$OUT/buffer_abi_ReleaseSafe.wasm" \
-  | grep -oE '\(export "[^"]+"' \
-  | sed 's/(export /  export /'
+echo "=== wasm-tools validate and exports (if available) ==="
+# Informational only. `just abi-conformance` validates the module and checks
+# every export against the Idris2 model without wasm-tools.
+if command -v wasm-tools >/dev/null 2>&1; then
+  for w in "$OUT"/buffer_abi_Release*.wasm; do
+    wasm-tools validate "$w" && echo "  OK  $(basename "$w")"
+  done
+  wasm-tools print "$OUT/buffer_abi_ReleaseSafe.wasm" \
+    | grep -oE '\(export "[^"]+"' \
+    | sed 's/(export /  export /'
+else
+  echo "  (wasm-tools not on PATH — skipped)"
+fi
 
 echo
 echo "=== wasmtime export inspection (if available) ==="
