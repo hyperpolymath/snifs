@@ -8,7 +8,8 @@
 --
 --   * a REGION exists only over a block in the guest's table of live allocations, whose whole
 --     byte range [addr, addr + 4n) lies inside that block, with `addr` 4-aligned, and with the
---     block not already lent to another region (no aliasing);
+--     block not already lent to another region (no aliasing at creation; see the note on
+--     snapshots below);
 --   * reading and writing f32 values through a region is a BYTE-level operation on linear
 --     memory, little-endian, 4 bytes per value.
 --
@@ -292,14 +293,17 @@ freeRemoves b (x :: xs) el with (decEq b x)
                  Here => nbx Refl
                  There el' => freeRemoves b xs el'
 
-||| No region is ever over a freed block (no use after free).
+||| No region over a freed block can be MADE (no use after free, at creation). This is a statement
+||| about the snapshot `free b tbl`: a `Region` made earlier against `tbl` is not invalidated by the
+||| free. Keeping regions current is the caller's job; each guest holds a region for one call only.
 export
 noRegionAfterFree : (b : Block) -> (tbl, locks : List Block) ->
                     (r : Region (free b tbl) locks) -> Not (blk r = b)
 noRegionAfterFree b tbl locks r eq = freeRemoves b tbl (replace {p = \x => Elem x (free b tbl)} eq (live r))
 
-||| No region is ever over a lent block (no aliasing): lending a region's block to it puts the
-||| block in `locks`, and no second region over it can then be made.
+||| No region over a lent block can be MADE (no aliasing, at creation): lending a region's block to
+||| it puts the block in `locks`, and no second region over it can then be made against those
+||| locks. As with free, a region made against an earlier lock list is not invalidated.
 export
 noRegionOverLocked : (tbl, locks : List Block) -> (b : Block) -> Elem b locks ->
                      (r : Region tbl locks) -> Not (blk r = b)

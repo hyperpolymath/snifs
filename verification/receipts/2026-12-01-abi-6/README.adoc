@@ -29,7 +29,7 @@ well-formed table, inside memory
 |`refuseUnaligned`, `refuseOutside` |No region for an unaligned address, or
 for a range no live block contains (past a block's end, never allocated)
 |`noRegionAfterFree`, `noRegionOverLocked` |No region over a freed block, or
-over a block already lent (no aliasing)
+over a block already lent (no aliasing), at creation: see Limits
 |`Disjoint tbl` |The allocator obligation: distinct live blocks do not overlap
 (`BlocksDisjoint`: one ends at or before the other starts)
 |`crossBlockFrame` |For a disjoint table, writing a region changes no byte of
@@ -70,9 +70,10 @@ This is why the Zig guest is recorded as not meeting the contract
 
 * The theorems are about the contract, not about a particular guest. The Rust
   guest's `F32Region` checks the same three conditions (RUST-2, Kani, bounded);
-  the Zig buffer guest does not yet (`zig-probe.txt`). Its fix is a separate PR.
+  the Zig buffer guest did not (`zig-probe.txt`). #135 fixed it; it now meets
+  the contract by test (`../2026-12-01-zig-region/`), not by proof.
 * Disjointness is an obligation on the allocator, not something this file
-  proves about a guest. The Zig allocator meets it by test (#135 at `b3cc1ba`:
+  proves about a guest. The Zig allocator meets it by test (#135, merged as `4e08bec`:
   "a later allocation never overlaps a live block"); the Rust guest's bump
   allocator by RUST-2 (Kani, bounded).
 * Refusal modes. A region refusal is `refusal: trap`: the guest traps and the
@@ -93,4 +94,10 @@ This is why the Zig guest is recorded as not meeting the contract
   match #1733's `WellFormed`/`frame-blocks` (GRC-ALLOC) in intent, also by
   inspection only. Agreement of read/write with
   the abstract `Heap.write` and `_↦_∈_` (modulo `F32Codec`) is not proved.
+* The refusal theorems are about *making* a region against a given table and
+  lock list. A region made earlier is not invalidated by a later free or lock;
+  keeping regions current is the caller's job, and each guest holds a region
+  for one kernel call only.
+* `regionInBounds` puts a region inside memory only for a well-formed table
+  (`WellFormed ms tbl`).
 * `F32Codec` is trusted.
