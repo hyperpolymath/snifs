@@ -134,6 +134,12 @@ buffer guest does not yet (it reads past blocks, `+B/zig-probe.txt+`)
 |Idris2 (engineering) |`+proven+` (conditional on `+F32Codec+`) |n/a |n/a
 |`+B/idris2.txt+`
 
+|ABI-6-REF |`+ABI/Region.idr+` refines the estate's abstract guest-region rule
+(standards#1733, draft: `+docs/proposals/guest-region/GuestRegion.agda+`):
+every `+Region+` the decision makes satisfies the abstract borrow, read/write
+and frame statements, with the SNIFs refusal mode declared as an error value
+(owner ruling 2026-12-01) |Idris2 / Agda |`+open+` |n/a |n/a |none
+
 |ABI-7b |Model `+burble_fft+` (5 exports) and both Rust guests |Idris2
 |`+open+` |n/a |n/a |none
 
@@ -149,7 +155,7 @@ and `+demo-guest+` |Kani |`+open+` |n/a |n/a |none
 
 ==== Census
 
-Denominator: the 20 rows above.
+Denominator: the 21 rows above.
 
 [cols="3,1",options="header"]
 |===
@@ -158,8 +164,8 @@ Denominator: the 20 rows above.
 |`+proven-with-postulates+` |0
 |`+tested-only+` |2 (0 re-run in this session)
 |`+argued+` |0
-|`+open+` |5
-|*Total* |*20*
+|`+open+` |6
+|*Total* |*21*
 |===
 
 Correspondence, theory rows only (2): `+AGDA-VERIFIED+` 2. No row is
@@ -626,6 +632,6 @@ region contract over byte memory, with the f32 codec as a named, trusted record
 hypothesis (owner ruling: option C). In-bounds, round trip, frame and refusal
 theorems; the Zig probe cases are decided by the checker; eight planted
 mutations are refused (`+B/+`). The Zig buffer guest is recorded as not yet
-meeting the contract. Census now 20 rows: 13 `+proven+`, 2 `+tested-only+`, 5
-`+open+` |Claude Code
+meeting the contract. Census now 21 rows: 13 `+proven+`, 2 `+tested-only+`, 6
+`+open+`, with the open refinement row ABI-6-REF (owner ruling) |Claude Code
 |===
