@@ -108,7 +108,7 @@ reason\}} tuples before they reach the BEAM scheduler. We provide an empirical
 evaluation across three Zig optimisation modes and five failure categories,
 show the compiled WASM instructions that explain each result, and demonstrate
 integration tests in which the BEAM process survives every trap class (11 in
-the original evaluation; 36 ExUnit tests on the current main branch). We
+the original evaluation; 58 ExUnit tests on the current main branch). We
 identify a critical mode invariant---\textit{ReleaseSafe} must be used;
 \textit{ReleaseFast} converts undefined behaviour into silent wrong
 answers---and connect the architecture to the typed-wasm level framework,
@@ -117,7 +117,7 @@ where Level-5 bounds proofs remove the out-of-bounds class of runtime checks.
 This revision adds a pooled host that re-instantiates the guest on every call
 with a fuel budget, a Rust guest beside the Zig one, a pinned Wasmtime host
 with no WASI, and a proof ledger. The ledger lists every statement with its
-checker and receipt and counts them against a fixed denominator: on main, 20
+checker and status, with a receipt where the check has been run, and counts them against a fixed denominator: on main, 20
 rows, of which 12 are proven, 2 tested only and 6 open. The isolation theorem
 is proven in Agda \emph{conditional on} a hypothesis that the runtime is
 faithful to the WebAssembly semantics. That Wasmtime satisfies the hypothesis
@@ -194,7 +194,8 @@ fifth (\S\ref{sec:verification}):
   \item A proof ledger (\S\ref{sec:verification}). It states what is checked
         and by which tool, for the isolation model (Agda), the ABI records
         and the buffer contract (Idris2), and the Rust guest (Creusot, Verus,
-        Kani). Each row has a status and a receipt, and the census is counted
+        Kani). Each row has a status, and a receipt where the check has been
+        run; the census is counted
         against a fixed denominator.
 \end{enumerate}
 
@@ -396,7 +397,8 @@ reports a guest that did not meet it.
 The tables in this section are from the original evaluation (April 2026). CI
 now runs the same suite on every change on x86-64 and aarch64, with Zig
 0.15.1, OTP 28.3 and Elixir 1.19.4 against the pinned host described in
-\S\ref{sec:architecture}. On main that suite is 36 ExUnit tests, all passing.
+\S\ref{sec:architecture}. On main that suite is 58 ExUnit tests, all passing
+(receipt \texttt{verification/receipts/2026-12-01-zig-region/full-suite.txt}).
 The original setup was:
 
 \begin{itemize}
@@ -689,9 +691,11 @@ semantics guaranteed at the type level.
 \label{sec:verification}
 
 The repository keeps a proof ledger (\texttt{PROOF-STATUS.adoc}). Each row
-names one checked statement, the checker, a status and a receipt: the
-checker's own output, with the tool version and planted mutations that the
-checker must refuse. Status is one of \emph{proven}, \emph{tested-only},
+names one statement, the checker, a status and, where the check has been
+run, a receipt: the checker's own output, with the tool version and planted
+mutations that the checker must refuse. Rows not re-run in the recorded
+session (ABI-C, GAP-1b) and open rows have no receipt; an open row names work
+still to do. Status is one of \emph{proven}, \emph{tested-only},
 \emph{argued} or \emph{open}. A conditional proof states its hypothesis in
 the row. The ledger counts rows against a fixed denominator rather than
 reporting percentages.
@@ -775,7 +779,7 @@ merged ledger, not this paper, is the authority.
         refused. The 4-byte f32 codec is a trusted hypothesis
         (\texttt{decode (encode x) = x}); Idris2 has no IEEE f32. A refused
         region traps, and the host sees \texttt{\{:error, \{:trap, \_\}\}}.
-  \item \textbf{A guest that did not meet it.}\pending{135} A probe of the
+  \item \textbf{A guest that did not meet it (fix merged).} A probe of the
         Zig buffer guest found that it honoured \texttt{(ptr,len)} pairs
         outside any live block. It read a neighbour's data past the end of a
         block, read stale data after a free, and read zeros at addresses it
@@ -783,8 +787,10 @@ merged ledger, not this paper, is the authority.
         isolation is not affected. It is a soundness hole in the guest's own
         answers, and the type-level isolation result does not see it. The
         fix keeps a block table in the guest and traps on any range outside a
-        live block. It is tested, not proven: 22 tests in both build modes,
-        15 of which fail on the old guest.
+        live block. The fix and its tests are on main (\#135): it is tested, not
+        proven, with 22 tests in both build modes, 15 of which fail on the
+        old guest. The probe record itself is part of the ABI-6
+        receipts.\pending{134}
   \item \textbf{Python gates replaced.}\pending{132} The signature
         comparison behind ABI-C is now a Rust crate. Its comparison function
         is proven by Creusot and by Verus; ABI-C itself remains a test.
@@ -795,8 +801,8 @@ merged ledger, not this paper, is the authority.
 Three things are trusted rather than proven. The first is Wasmtime's
 faithfulness to the WebAssembly semantics (SEC-1-TCB, open; not required for
 release 1.1.0). The second is the f32 codec in ABI-6. The third is that each
-guest meets the buffer contract: the Rust guest by bounded model checking,
-the Zig guest by tests. A relation from ABI-6 to the estate's abstract
+guest meets the buffer contract: the Rust guest by bounded model
+checking,\pending{128} the Zig guest by tests (on main since \#135). A relation from ABI-6 to the estate's abstract
 guest-region rule (standards, \texttt{GuestRegion.agda}) is half done: the
 direction that every SNIFs region is valid there is proven against a copy of
 the abstract definitions, checked by inspection only, and agreement of reads
@@ -819,8 +825,9 @@ into and out of guest memory, and its contract (ABI-6) is in review.\pending{134
 \paragraph{Open proof obligations.}
 Six rows are open on main (Table~\ref{tab:census}). The most consequential
 are SEC-1-TCB, which would discharge the runtime hypothesis, and the
-read/write half of the ABI-6 refinement. The Rust results are bounded model
-checks. No theory row has a second, independent checker yet.
+read/write half of the ABI-6 refinement. The Kani results for the Rust guest (the
+unsafe sites and the f32 fold) are bounded; its Creusot and Verus contract
+proofs are not. No theory row has a second, independent checker yet.
 
 \paragraph{Panic-attacker integration.}
 The panic-attacker static analysis tool is being extended (v2.5.0 roadmap) with
@@ -872,7 +879,7 @@ explicit \texttt{unreachable}, \texttt{@panic}, integer overflow, and
 divide-by-zero---produces a catchable \texttt{\{:error, reason\}} tuple in
 Elixir under \textit{ReleaseSafe} compilation. The BEAM process remains alive
 after every trap. 11 integration tests confirmed this end-to-end on OTP 28 in
-the original evaluation; the suite on main is now 36 tests, run on x86-64 and
+the original evaluation; the suite on main is now 58 tests, run on x86-64 and
 aarch64.
 
 The critical invariant is compilation mode: \textit{ReleaseSafe} converts all
@@ -885,7 +892,7 @@ The isolation claim is now also a mechanised theorem (SEC-1), conditional on
 a stated hypothesis about the runtime; that Wasmtime meets the hypothesis is
 open. The buffer contract that says what a guest may do with a
 \texttt{(ptr,len)} pair is proven in review, and it has already found one
-guest that did not meet it.\pending{134}\pending{135}
+guest that did not meet it.\pending{134}
 
 The SNIF architecture---Idris2 ABI $\rightarrow$ Zig source
 $\rightarrow$ \texttt{wasm32-freestanding} (ReleaseSafe) $\rightarrow$
