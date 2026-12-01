@@ -166,7 +166,7 @@ add_row "{\"kind\":\"liveness\",\"guard\":\"fuel\",\"low_fuel_trap\":\"$low_trap
 # the CLI analogue of wasmex's ADR-003 per-call instantiation and BRACKETS the
 # upper bound of SNIF per-call overhead (real in-VM wasmex omits process spawn).
 # The pooled / raw-NIF / Port rows are [OTP28] and produced by demo/bench.
-if [ "$HAVE_HF" = 1 ] && [ "$HAVE_JQ" = 1 ]; then
+if [[ "$HAVE_HF" = 1 && "$HAVE_JQ" = 1 ]]; then
   hf="$(mktemp)"
   hyperfine --warmup "$WARMUP" --runs "$RUNS" --export-json "$hf" \
     -n "wasmtime_percall_fib20" \
