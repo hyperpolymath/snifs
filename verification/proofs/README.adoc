@@ -53,8 +53,8 @@ CI enforces this via `panic-attack assail --proofs-only`.
 
 == Adding New Proofs
 
-1. Choose the appropriate prover (see PROOF-NEEDS.md)
+1. Choose the appropriate prover (see PROOF-NEEDS.adoc)
 2. Create the `.idr`/`.lean`/`.agda`/`.v`/`.tla` file in the right directory
 3. Ensure `%default total` (Idris2) or equivalent
 4. Run the verification command
-5. Update PROOF-STATUS.md
+5. Update PROOF-STATUS.adoc

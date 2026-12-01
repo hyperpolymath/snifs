@@ -1,0 +1,5 @@
+commit: 0bc6d6095a5f6d3f497f340322606fe5eb42f9af
+invocation: just proof-scan-dangerous
+  | === Scanning for dangerous patterns in proofs ===
+  | PASS: No dangerous patterns found in proofs
+exit=0
