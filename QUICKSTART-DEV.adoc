@@ -6,7 +6,7 @@
 
 == Tech Stack
 
-* **Host**: Elixir / BEAM (OTP 25+), `wasmex` → `wasmtime` sandbox.
+* **Host**: Elixir 1.18+ on the BEAM. CI uses Elixir 1.19.4 and OTP 28.3. Rust 1.97+ and a native linker build the pinned Wasmex NIF from source.
 * **Guests**: Zig and Rust compiled to `wasm32-freestanding` (`-OReleaseSafe`).
 * **Proofs**: Idris2 (ABI + capability), Lean4 (API), Agda (`--safe --without-K`
   crash-isolation + verdict).
@@ -41,8 +41,8 @@ just deps          # install / check toolchain dependencies
 
 [source,bash]
 ----
-just build-wasm           # compile the Zig/Rust guests to priv/*.wasm (ReleaseSafe)
-cd demo && mix deps.get && mix test    # 21/21 ExUnit crash-isolation suite
+just build-wasm           # build the Zig guests in ReleaseSafe and ReleaseFast modes
+cd demo && mix deps.get && mix test    # demo, metamorphic, host and pool suites
 ----
 
 == Check the Proofs
@@ -99,7 +99,7 @@ Commits must be *signed*. See `CONTRIBUTING.md` for the contribution flow.
 
 == LLM / AI Agent Development
 
-Read `0-AI-MANIFEST.a2ml` first, then `PROOF-STATUS.md`
+Read `0-AI-MANIFEST.a2ml` first, then `PROOF-STATUS.adoc`
 before making any claim about what is proven.
 
 == Get Help

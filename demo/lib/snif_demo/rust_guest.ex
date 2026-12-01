@@ -59,7 +59,7 @@ defmodule SnifDemo.RustGuest do
   # These show the (ptr,len) round-trip the host performs. They run on a single
   # pooled instance so the alloc + op + readback share one linear memory.
   # NOTE: needs the wasmex memory read/write API on the live instance; sketched
-  # here against `Wasmex.Memory` (wasmex 0.14). The shape, not the exact call,
+  # here against `Wasmex.Memory`. The shape, not the exact call,
   # is the load-bearing part for this design.
 
   @doc """
@@ -82,7 +82,7 @@ defmodule SnifDemo.RustGuest do
     end)
   end
 
-  # The following two helpers are the wasmex 0.14 memory-marshalling shape.
+  # The following two helpers are the Wasmex memory-marshalling shape.
   # Wasmex.Instance.memory/2 -> %Wasmex.Memory{}; Wasmex.Memory.write_binary/4
   # and read_binary/4 move bytes in/out of linear memory at a byte offset.
   defp write_f32s(instance, store, ptr, floats) do
@@ -92,7 +92,7 @@ defmodule SnifDemo.RustGuest do
   end
 
   # Synchronous call against the LIVE transaction instance. Uses the verified
-  # wasmex 0.14 reply wire-shape: pass `from = {self(), ref}`; the NIF sends
+  # Wasmex reply wire-shape: pass `from = {self(), ref}`; the NIF sends
   # `{ref, {:ok,[..]} | {:error, bin}}` back (native/wasmex/src/instance.rs).
   defp call(instance, store, fun, args, timeout \\ 5_000) do
     ref = make_ref()

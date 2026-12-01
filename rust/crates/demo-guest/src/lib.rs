@@ -103,13 +103,22 @@ pub extern "C" fn scale_f32(ptr: u32, n: u32, k: f32) {
 
 // ── Scalar NIFs mirroring the Zig Snif surface ────────────────────────────
 
+/// Fibonacci. Traps (wasm `unreachable`) when the result does not fit in i64
+/// (n >= 93), as the checked arithmetic did before `fib` returned an Option.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
 pub extern "C" fn fibonacci(n: i32) -> i64 {
-    snif_logic::fib(n)
+    match snif_logic::fib(n) {
+        Some(v) => v,
+        None => core::arch::wasm32::unreachable(),
+    }
 }
 
-/// STRICTER than Zig's wrapping checked_add: overflow => trap.
+/// Add two signed integers.
+///
+/// # Panics
+///
+/// An overflowing sum panics and traps the guest.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
 pub extern "C" fn checked_add(a: i32, b: i32) -> i32 {
@@ -119,6 +128,11 @@ pub extern "C" fn checked_add(a: i32, b: i32) -> i32 {
     }
 }
 
+/// Exercise the guest panic handler.
+///
+/// # Panics
+///
+/// Always panics to test host isolation.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
 pub extern "C" fn crash_panic() -> i32 {

@@ -6,7 +6,15 @@ authors:
     given-names: Jonathan D. A.
     orcid: "https://orcid.org/0000-0002-3078-6652"
     affiliation: The Open University
-doi: 10.5281/zenodo.19520245
-version: v1
-date-released: 2026-04-21
+type: software
+repository-code: "https://github.com/hyperpolymath/snifs"
+version: 1.0.2
+date-released: 2026-11-30
+references:
+  - type: generic
+    title: "SNIFs: Safe Native Implemented Functions for the BEAM via WebAssembly Sandboxing"
+    authors:
+      - family-names: Jewell
+        given-names: Jonathan D. A.
+    doi: 10.5281/zenodo.19680824
 license: MPL-2.0

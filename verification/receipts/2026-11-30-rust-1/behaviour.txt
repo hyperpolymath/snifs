@@ -1,0 +1,33 @@
+Behaviour of demo_guest.wasm, main (0bc6d60) versus this branch, Node v22.23.5 WebAssembly, no imports.
+
+== scalar exports (identical before and after)
+fibonacci(-5) = 0
+fibonacci(0) = 0
+fibonacci(1) = 1
+fibonacci(2) = 1
+fibonacci(10) = 55
+fibonacci(50) = 12586269025
+fibonacci(92) = 7540113804746346429
+fibonacci(93) TRAP unreachable
+fibonacci(94) TRAP unreachable
+fibonacci(2147483647) TRAP unreachable
+checked_add(2,3) = 5
+checked_add(2147483647,0) = 2147483647
+checked_add(2147483647,1) TRAP unreachable
+checked_add(-2147483648,-1) TRAP unreachable
+
+diff before/after scalar: none
+diff before/after buffer driver (the RUST-2 driver, 27 cases): none
+
+== scalar driver source (scratch, not committed as code)
+// Scratch: scalar export boundaries.
+import { readFileSync } from "node:fs";
+const bytes = readFileSync(process.argv[2]);
+for (const n of [-5, 0, 1, 2, 10, 50, 92, 93, 94, 2147483647]) {
+  const e = (await WebAssembly.instantiate(bytes, {})).instance.exports;
+  try { console.log(`fibonacci(${n}) = ${e.fibonacci(n)}`); } catch (x) { console.log(`fibonacci(${n}) TRAP ${x.message}`); }
+}
+for (const [a, b] of [[2, 3], [2147483647, 0], [2147483647, 1], [-2147483648, -1]]) {
+  const e = (await WebAssembly.instantiate(bytes, {})).instance.exports;
+  try { console.log(`checked_add(${a},${b}) = ${e.checked_add(a, b)}`); } catch (x) { console.log(`checked_add(${a},${b}) TRAP ${x.message}`); }
+}

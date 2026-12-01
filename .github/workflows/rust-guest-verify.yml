@@ -19,11 +19,12 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: rust
     steps:
-      - uses: actions/checkout@v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Toolchain + wasm32 target
         run: |
@@ -41,23 +42,26 @@ jobs:
       - name: wasm validate + assert ZERO imports (self-contained sandbox)
         run: |
           W=target/wasm32-unknown-unknown/release/demo_guest.wasm
-          cargo install wasm-tools --locked || true
+          cargo install wasm-tools --locked
           wasm-tools validate "$W"
-          if wasm-tools print "$W" | grep -q '(import'; then
+          wasm-tools print "$W" -o "$RUNNER_TEMP/demo_guest.wat"
+          if grep -q '(import' "$RUNNER_TEMP/demo_guest.wat"; then
             echo "::error::guest has imports — not self-contained"; exit 1
           fi
 
       - name: Clippy (pedantic, warnings = errors)
-        run: cargo clippy --all-targets -- -D warnings -W clippy::pedantic
+        run: |
+          cargo clippy -p snif-logic -p snif-abi --all-targets -- -D warnings -W clippy::pedantic
+          cargo clippy --workspace --lib --release --target wasm32-unknown-unknown -- -D warnings -W clippy::pedantic
 
       - name: Supply-chain (bans rustler stack)
         run: |
-          cargo install cargo-deny --locked || true
+          cargo install cargo-deny --locked
           cargo deny check
 
       # ── The source verifier: verifier-on-by-default ────────────────────
       - name: Kani (proves snif-logic harnesses)
         run: |
-          cargo install --locked kani-verifier || true
-          cargo kani setup || true
+          cargo install --locked kani-verifier
+          cargo kani setup
           cargo kani -p snif-logic
