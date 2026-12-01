@@ -4,7 +4,7 @@ ____
 *Standing requirements catalogue.* This file lists the proof obligations
 this repo _commits to carrying_. For the *live status* of each (proven /
 tested / trusted, with the adversarial-audit caveats), see
-link:PROOF-STATUS.md[`+PROOF-STATUS.md+`] — that is the authoritative
+link:PROOF-STATUS.adoc[`+PROOF-STATUS.adoc+`] — that is the authoritative
 tracker; this file is the more stable "`what must exist and why`".
 ____
 
@@ -120,6 +120,30 @@ _behave_ as modelled, not just match signatures |TP |metamorphic tests
 |CI-1 |`+abi-conformance+` runs in CI (not just local `+just+`) |ABI |CI
 |✅ Done (job added); _required-check_ = owner branch-protection
 |`+.github/workflows/proofs.yml+`
+
+|RUST-1 |First-party Rust behaviour of `+snif-logic+` (`+fib+`,
+`+checked_add+`, `+sum_f32+`, `+scale_f32+`) stated as Pearlite contracts
+and checked by Creusot, and checked by Verus |TP |Creusot + Pearlite;
+Verus |⏳ Open — no specification exists yet
+|`+rust/crates/snif-logic/src/lib.rs+`
+
+|RUST-2 |Kani harnesses for the unsafe and FFI surface: the 4 allowed-unsafe
+functions in `+snif-abi+` and the 10 allowed-unsafe items in `+demo-guest+`
+(bump allocator and 9 exports) |ABI |Kani |⏳ Open — 0 of 14 sites have a
+harness. The 2 existing harnesses target safe code in `+snif-logic+`
+|`+rust/crates/snif-abi/src/lib.rs+`, `+rust/crates/demo-guest/src/lib.rs+`
+
+|TP-2-HOME |`+ApiTypes.lean+` states engineering facts (it names
+`+SNIFResult+`, the 8 `+safe_nif+` exports, Zig build modes). PROOF-POLICY
+puts APIs and ABIs in Idris2. Restate in Idris2, or argue the case to keep
+it in Lean |TP |Idris2 |⏳ Open — the Lean file stays checked meanwhile
+|`+verification/proofs/lean4/ApiTypes.lean+`
+
+|THY-RECHECK |Recheck the theory results (`+SnifVerdict+`,
+`+SnifIsolation+` `+Model.isolation+`) in Rocq and Lean, and record a
+statement comparison for each |DOM/SEC |Rocq; Lean |⏳ Open — no Rocq or
+Lean statement exists. Correspondence stays `+AGDA-VERIFIED+`
+|`+verification/proofs/coq/+` (slot)
 |===
 
 *Ledgered out of current scope (named, not silently dropped):* -
@@ -161,18 +185,25 @@ hypothesis_, NOT a postulate — by design)
 [width="99%",cols="45%,34%,21%",options="header",]
 |===
 |Use Case |Prover |Why
-|ABI/FFI boundaries |*Idris2* |Dependent types model layouts +
-signatures precisely
+|ABI/FFI boundaries, wire formats, public API types |*Idris2*
+|PROOF-POLICY §1: APIs, ABIs and engineering invariants
 
-|Public API type safety |*Lean4* |Algebraic/type metatheory
+|First-party Rust behaviour |*Creusot* (Pearlite contracts) and *Verus*
+|PROOF-POLICY §1. Neither is in use yet (RUST-1)
 
-|Operational isolation, (co)induction, the verdict bridge |*Agda*
-(`+--safe --without-K+`) |Self-contained small-step model; native
-induction
+|Rust unsafe code and FFI exports |*Kani* |Bounded model checking of the
+unsafe surface (RUST-2)
 
-|WASM operational semantics (the TCB discharge) |*Coq* (WasmCert-Coq)
+|Theory: operational isolation, the verdict bridge |*Agda*
+(`+--safe --without-K+`; PROOF-POLICY names `+--cubical-compatible+` too),
+rechecked in *Rocq* and *Lean* |PROOF-POLICY §1. The rechecks are open
+(THY-RECHECK)
+
+|WASM operational semantics (the TCB discharge) |*Rocq* (WasmCert-Coq)
 |Existing mechanised WASM semantics
 |===
+
+The Lean file `+ApiTypes.lean+` predates this split. See TP-2-HOME.
 
 === Proof File Locations
 
@@ -192,7 +223,7 @@ demo/test/snif_metamorphic_test.exs     # GAP-1b behaviour gate
 === References
 
 * Live proof status (authoritative):
-link:PROOF-STATUS.md[`+PROOF-STATUS.md+`]
+link:PROOF-STATUS.adoc[`+PROOF-STATUS.adoc+`]
 * Honesty boundary (what "`Safer`" may claim): `+AUDIT.adoc+`, README
 `+Honesty+` section
 * Proven library (Idris2 verified foundations): `+proven+` repo

@@ -24,4 +24,4 @@ Both are intentional and kept distinct — this is documented, not accidental du
 The decision record for the Rust guest path is `docs/decisions/0005-rust-wasm32-guest-and-verifier.adoc`.
 
 ABI conformance for either Rust guest (signatures vs the verified Idris2 model) is pending the
-buffer-ABI multi-language gate — see `PROOF-NEEDS.md` (ABI-7 ledger).
+buffer-ABI multi-language gate — see `PROOF-NEEDS.adoc` (ABI-7 ledger).

@@ -1,0 +1,9 @@
+commit: 0bc6d6095a5f6d3f497f340322606fe5eb42f9af
+tool: rustc 1.95.0 (59807616e 2026-04-14); clippy 0.1.95 (59807616e1 2026-04-14)
+invocation 1: cargo build --release --target wasm32-unknown-unknown
+exit=0
+invocation 2: cargo clippy -p snif-logic -p snif-abi --all-targets -- -D warnings -W clippy::pedantic
+exit=0
+invocation 3: cargo clippy --workspace --lib --release --target wasm32-unknown-unknown -- -D warnings -W clippy::pedantic
+exit=0
+unsafe posture (source, grep of #[allow(unsafe_code)]): snif-logic #![forbid(unsafe_code)] (lib.rs:14), 0 allows; snif-abi #![deny(unsafe_code)] with 4 per-item allows (lib.rs:26,41,53,61); demo-guest #![deny(unsafe_code)] with 10 per-item allows (lib.rs:43 GlobalAlloc impl; 67,73,80,93,106,117,131,137,146 #[unsafe(no_mangle)] exports). Kani harnesses targeting snif-abi or demo-guest: 0.

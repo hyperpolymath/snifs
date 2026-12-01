@@ -1,0 +1,21 @@
+base commit: 0bc6d6095a5f6d3f497f340322606fe5eb42f9af plus this branch's changes
+tool: cargo-creusot 0.15.0
+tool: Rust toolchain nightly-2026-08-03
+tool: Why3 platform, version 1.8.2+git
+tool: why3find v1.3.0+dev
+tool: alt-ergo 2.6.4-1-g997f541 (recommended 2.6.4)
+tool: z3 4.16.0 (recommended 5.3.2)
+tool: cvc4 1.8
+tool: cvc5 1.1.2 (recommended 1.4.1)
+invocation: (cd rust/verify/creusot && cargo creusot)   [creusot-rs/creusot tag v0.15.0, built from source; creusot-std =0.15.0 from crates.io]
+note: rust/verify/creusot/src/lib.rs includes rust/crates/snif-logic/src/lib.rs verbatim via #[path], so the proved file is the shipped file
+Proved (7 files) ✔
+exit=0
+proof files (rust/verify/creusot/verif/, generated, not committed):
+  snif_logic_creusot_rlib/snif_logic/checked_add.coma
+  snif_logic_creusot_rlib/snif_logic/fib.coma
+  snif_logic_creusot_rlib/snif_logic/lemma_fib_mono.coma
+  snif_logic_creusot_rlib/snif_logic/lemma_fib_nonneg.coma
+  snif_logic_creusot_rlib/snif_logic/scale_f32.coma
+  snif_logic_creusot_rlib/snif_logic/spec_fib.coma
+  snif_logic_creusot_rlib/snif_logic/sum_f32.coma
