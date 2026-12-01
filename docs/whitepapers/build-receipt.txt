@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: CC-BY-SA-4.0
+Build receipt for the 1.1.0 paper drafts (branch docs/papers-1.1, main merged at 4e08bec), 2026-12-01
+tool: pdfTeX 3.141592653-2.6-1.40.25 (TeX Live 2023/Debian); latexmk -pdf -interaction=nonstopmode -halt-on-error
+note: the Justfile 'paper' recipe uses tectonic, which was not run
+test count quoted (58): verification/receipts/2026-12-01-zig-region/full-suite.txt; tree of b3cc1ba == tree of main 4e08bec (git diff empty)
+== docs/whitepapers/academic/snif.tex
+exit=0  pages=14  undefined-refs=0  errors=0
+overfull (also present in the April source): Overfull \hbox (10.36086pt too wide) in paragraph at lines 169--175
+overfull (also present in the April source): Overfull \hbox (85.47255pt too wide) in paragraph at lines 299--311
+pending markers in source:  3 pending{128}; 1 pending{132}; 1 pending{133}; 5 pending{134};
+performance figures in rendered text (µs, ms, ×, 'overhead'): 0
+Aronis / Hebert / Erlang in Anger in rendered text: 0
+== docs/whitepapers/industry/snif-industry.tex
+exit=0  pages=3  undefined-refs=0  errors=0
+pending markers in source:  1 pending{128}; 1 pending{133}; 1 pending{134};
+performance figures in rendered text (µs, ms, ×, 'overhead'): 0
+Aronis / Hebert / Erlang in Anger in rendered text: 0
