@@ -10,6 +10,11 @@ https://semver.org/spec/v2.0.0.html[Semantic Versioning].
 
 ==== Fixed
 
+* *The Zig buffer guest read outside its allocations.* `+sum_f32+` and
+`+scale_f32+` accepted a range past a block, a freed block and never-allocated
+addresses, in both build modes. They now check a live-block table (the ABI-6
+region contract) and trap otherwise; `+snif_alloc+` no longer overflows on a
+huge length (receipts: `+verification/receipts/2026-12-01-zig-region/+`).
 * *Rust guest allocation failure read as a sum of zero.*
 `+SnifDemo.RustGuest.sum_f32/2+` returned `+{:ok, [0]}+` when the guest's
 `+snif_alloc+` returned 0. It now returns `+{:error, {:alloc_failed, bytes}}+`,
