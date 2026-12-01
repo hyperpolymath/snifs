@@ -35,7 +35,8 @@ recheck exists (THY-RECHECK open)
 
 ==== Rows
 
-`+R/+` stands for `+verification/receipts/2026-11-30/+`. The statement
+`+R/+` stands for `+verification/receipts/2026-11-30/+`, and `+B/+` for
+`+verification/receipts/2026-12-01-abi-6/+` (the ABI-6 row). The statement
 column quotes or paraphrases the proposition, not the theorem's name.
 
 [cols="1,4,2,1,2,2,2",options="header"]
@@ -118,8 +119,20 @@ Zig guests (`+just abi-conformance+`) |signature comparison |`+tested-only+`
 |SEC-1-TCB |`+wasmtime ⊨ FaithfulRuntime+` |Rocq (WasmCert-Coq)
 |`+open+` |n/a |n/a |none
 
-|ABI-6 |Buffer marshalling round-trip and in-bounds |Idris2 |`+open+`
-|n/a |n/a |none
+|ABI-6 |`+ABI/Region.idr+`, at byte level (owner ruling, option C): a
+`+Region+` exists only over a live, unlocked block of the guest's table that
+contains the whole range `+[addr, addr + 4n)+`, with `+addr+` 4-aligned.
+`+regionInBounds+`: every byte a region touches is inside its block and
+inside memory; `+regionRoundTrip+`: read after write gives the values back;
+`+regionFrame+`: a write changes no byte outside its block; `+refuseUnaligned+`,
+`+refuseOutside+`, `+noRegionAfterFree+`, `+noRegionOverLocked+`: no region
+for an unaligned or uncontained range, a freed block or a lent block.
+*Trusted:* `+F32Codec+`, the 4-byte little-endian f32 codec
+(`+decode (encode x) = x+`), a record hypothesis, not proved. *Code:* the
+Rust guest's `+F32Region+` checks this contract (RUST-2, bounded); the Zig
+buffer guest does not yet (it reads past blocks, `+B/zig-probe.txt+`)
+|Idris2 (engineering) |`+proven+` (conditional on `+F32Codec+`) |n/a |n/a
+|`+B/idris2.txt+`
 
 |ABI-7b |Model `+burble_fft+` (5 exports) and both Rust guests |Idris2
 |`+open+` |n/a |n/a |none
@@ -141,11 +154,11 @@ Denominator: the 20 rows above.
 [cols="3,1",options="header"]
 |===
 |Status token |Rows
-|`+proven+` |12 (12 with a receipt from this run)
+|`+proven+` |13 (12 with a receipt in `+R/+`, 1 in `+B/+`)
 |`+proven-with-postulates+` |0
 |`+tested-only+` |2 (0 re-run in this session)
 |`+argued+` |0
-|`+open+` |6
+|`+open+` |5
 |*Total* |*20*
 |===
 
@@ -607,4 +620,12 @@ census over 20 rows. Recorded new open rows RUST-1, RUST-2, ABI-7b,
 MODEL-1r and the unrun checks. Corrected the toolchain pins, the CI
 job name and the TP-2 description (`+beam_always_survives+` proves
 only the ok-or-trap split) |Claude Code
+
+|2026-12-01 |*ABI-6 proven at byte level.* New `+ABI/Region.idr+`: the checked
+region contract over byte memory, with the f32 codec as a named, trusted record
+hypothesis (owner ruling: option C). In-bounds, round trip, frame and refusal
+theorems; the Zig probe cases are decided by the checker; eight planted
+mutations are refused (`+B/+`). The Zig buffer guest is recorded as not yet
+meeting the contract. Census now 20 rows: 13 `+proven+`, 2 `+tested-only+`, 5
+`+open+` |Claude Code
 |===

@@ -1,0 +1,48 @@
+base commit: 5c3c5f7fae1e92178cf461f9a78d5cc90cc4a243 (main) plus this branch's ABI/Region.idr
+tool: Idris 2, version 0.8.0-15a3e4e70 (built from idris-lang/Idris2 15a3e4e70843f7a34100f6470c04b791330788df)
+invocation: idris2 --check --source-dir verification/proofs/idris2 verification/proofs/idris2/ABI/Region.idr   (clean: build/ removed first)
+exit=0
+== repo gate: just proof-check-idris2 (every .idr under verification/proofs/idris2)
+=== Checking Idris2 proofs ===
+  Checking verification/proofs/idris2/Types.idr ... OK
+  Checking verification/proofs/idris2/ABI/Compliance.idr ... OK
+  Checking verification/proofs/idris2/ABI/Platform.idr ... OK
+  Checking verification/proofs/idris2/ABI/Pointers.idr ... OK
+  Checking verification/proofs/idris2/ABI/Layout.idr ... OK
+  Checking verification/proofs/idris2/ABI/Region.idr ... OK
+  Checking verification/proofs/idris2/ABI/Foreign.idr ... OK
+  Checking verification/proofs/idris2/ABI/BufferAbi.idr ... OK
+PASS: All Idris2 proofs verified
+== repo scan: just proof-scan-dangerous
+PASS: No dangerous patterns found in proofs
+== imports
+32:import Data.Nat
+33:import Data.Vect
+34:import Data.List.Elem
+35:import Decidable.Equality
+== trusted: the only record hypothesis
+121:record F32Codec (f : Type) where
+122-  constructor MkF32Codec
+123-  encode       : f -> Vect 4 Bits8
+124-  decode       : Vect 4 Bits8 -> f
+125-  decodeEncode : (x : f) -> decode (encode x) = x
+126-
+== exported theorems and witnesses
+107:readWriteBytes : (a : Nat) -> (bs : Vect n Bits8) -> (m : Mem) -> readBytes a n (writeBytes a bs m) = bs
+165:readWriteElems : (c : F32Codec f) -> (a : Nat) -> (xs : Vect n f) -> (m : Mem) ->
+261:refuseUnaligned : (tbl, locks : List Block) -> (addr, count : Nat) ->
+269:refuseOutside : (tbl, locks : List Block) -> (addr, count : Nat) ->
+297:noRegionAfterFree : (b : Block) -> (tbl, locks : List Block) ->
+304:noRegionOverLocked : (tbl, locks : List Block) -> (b : Block) -> Elem b locks ->
+319:regionInBounds : {ms : Nat} -> {tbl, locks : List Block} -> WellFormed ms tbl -> (r : Region tbl locks) -> (i : Nat) ->
+336:regionRoundTrip : (c : F32Codec f) -> (r : Region tbl locks) -> (xs : Vect (count r) f) -> (m : Mem) ->
+342:regionFrame : (c : F32Codec f) -> (r : Region tbl locks) -> (xs : Vect (count r) f) -> (m : Mem) ->
+356:probeTable : List Block
+371:probeWellFormed : WellFormed 64 Region.probeTable
+376:probeInBlock : isJust (region Region.probeTable [] 16 2) = True
+382:probePastBlock : region Region.probeTable [] 16 6 = Nothing
+387:probeUnaligned : region Region.probeTable [] 18 1 = Nothing
+392:probeAfterFree : region (free (MkBlock 32 8) Region.probeTable) [] 32 2 = Nothing
+397:probeNeverAllocated : region Region.probeTable [] 4 1 = Nothing
+402:probeAliased : region Region.probeTable [MkBlock 16 8] 16 2 = Nothing
+408:wordCodec : F32Codec (Vect 4 Bits8)

@@ -1,0 +1,66 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
+// Copyright (c) Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>
+= ABI-6 receipts — the (ptr,len) buffer contract at byte level (2026-12-01)
+
+ABI-6 asks what a buffer NIF's `(ptr, len)` may mean: in bounds, and a value
+written is the value read. Owner ruling of 2026-12-01: state it at byte level
+(option C). The recommendation was a value-level contract plus the Zig fix
+(option A); the owner chose C. All runs are against `main` at `5c3c5f7` plus
+this branch.
+
+== The contract (`verification/proofs/idris2/ABI/Region.idr`)
+
+* Memory is bytes (`Mem = Nat -> Bits8`). An f32 is 4 bytes, little-endian,
+  through `F32Codec`.
+* The guest keeps a table of live blocks. `region tbl locks addr n` makes a
+  `Region` only if the whole range `[addr, addr + 4n)` lies inside one live
+  block, `addr` is 4-aligned, and that block is not lent to another region.
+  A `Region` carries the evidence for all three, so a looser decision does not
+  typecheck (control R1).
+
+[cols="2,4",options="header"]
+|===
+|Theorem |Statement
+|`regionInBounds` |Every byte a region touches is inside its block and, for a
+well-formed table, inside memory
+|`regionRoundTrip` |Reading a region after writing `xs` through it gives `xs`
+(byte-level, modulo the codec)
+|`regionFrame` |Writing a region changes no byte outside its block
+|`refuseUnaligned`, `refuseOutside` |No region for an unaligned address, or
+for a range no live block contains (past a block's end, never allocated)
+|`noRegionAfterFree`, `noRegionOverLocked` |No region over a freed block, or
+over a block already lent (no aliasing)
+|`probe*` |The cases the Zig guest was probed with, decided by the checker:
+in-block accepted; past-block, unaligned, after-free, never-allocated and
+aliased refused
+|===
+
+*Trusted:* `F32Codec`, a record hypothesis: `decode (encode x) = x` for the
+4-byte little-endian f32 encoding used by wasm's `f32.store`/`f32.load` and the
+host's `<<x::float-32-little>>`. Idris2 has no IEEE f32; the codec is not
+proved. `wordCodec` shows the hypothesis is satisfiable.
+
+== Files
+
+[cols="1,3",options="header"]
+|===
+|File |Content
+|`idris2.txt` |Idris 2 0.8.0, clean check of `ABI/Region.idr`: exit 0.
+`just proof-check-idris2` (all 8 files) and `just proof-scan-dangerous`: PASS
+|`controls.txt` |Eight planted mutations, all refused: a start-only
+containment check, a skipped lock check, a `free` that keeps the block,
+overlapping writes, wrong byte order, 2-byte alignment, a frame that ignores
+the region's end, and `believe_me` (caught by the repository scan)
+|`zig-probe.txt` |Node driver on the Zig buffer guest (both build modes): reads
+past a block, after free and never allocated return data instead of trapping.
+This is why the Zig guest is recorded as not meeting the contract
+|===
+
+== Limits
+
+* The theorems are about the contract, not about a particular guest. The Rust
+  guest's `F32Region` checks the same three conditions (RUST-2, Kani, bounded);
+  the Zig buffer guest does not yet (`zig-probe.txt`). Its fix is a separate PR.
+* The table is any list of blocks; that the guest's allocator keeps blocks
+  disjoint is not assumed or proved here. The frame theorem is stated per block.
+* `F32Codec` is trusted.

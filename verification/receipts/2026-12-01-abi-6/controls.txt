@@ -1,0 +1,31 @@
+Negative controls for ABI-6 (verification/proofs/idris2/ABI/Region.idr). Each is the shipped file
+with one planted change, checked with: idris2 --check --source-dir . ABI/Region.idr (Idris 2 0.8.0-15a3e4e70).
+Every one must be refused (non-zero exit).
+
+no match
+R1 (containment checks only the start address, not the whole range): exit=1
+    Error: While processing right hand side of with block in with block in with block in region. Can't solve constraint between: addr and plus addr (count * 4).
+    Error: While processing right hand side of with block in refuseUnaligned. Can't solve constraint between: Nothing and region tbl locks addr count.
+R2 (the lock check is skipped): exit=1
+    Error: While processing right hand side of probeAliased. When unifying:
+    Mismatch between: Nothing and Just (MkRegion 16 2 (MkBlock 16 8) Here (LTESucc (LTESucc (LTESucc (LTESucc (LTESucc (LTESucc (LTESucc (LTESucc (LTESucc (LTESucc (LTESucc (LTESucc (LTESucc (LTESucc (LTESucc (LTESucc LTEZero))))))))))))))), LTESucc (LTESucc (LTESucc (LTESucc (LTESucc (LTESucc (LTESucc (LTESucc (LTESucc (LTESucc (LTESucc (LTESucc (LTESucc (LTESucc (LTESucc (LTESucc (LTESucc (LTESucc (LTESucc (LTESucc (LTESucc (LTESucc (LTESucc (LTESucc LTEZero)))))))))))))))))))))))) Refl (\_ => ?skip)).
+R3 (free keeps the freed block): exit=1
+    Error: While processing right hand side of with block in freeRemoves. Can't solve constraint between: x :: free b xs and free b xs.
+    Error: While processing right hand side of probeAfterFree. When unifying:
+R4 (values are written 3 bytes apart (overlapping)): exit=1
+    Error: While processing right hand side of elemsFrameBelow. Rewriting by writeElems c (S (S (S (S a)))) xs (writeBytes a (encode c x) m) i = writeBytes a (encode c x) m i did not change type writeElems c a (x :: xs) m i = m i.
+    Error: While processing right hand side of elemsFrameAbove. Rewriting by writeElems c (S (S (S (S a)))) xs (writeBytes a (encode c x) m) i = writeBytes a (encode c x) m i did not change type writeElems c a (x :: xs) m i = m i.
+R5 (reads use the wrong byte order): exit=1
+    Error: While processing right hand side of readWriteElems. When unifying:
+    Mismatch between: a and S a.
+R6 (alignment weakened to 2 bytes (the unaligned witness must fail)): exit=1
+    Error: While processing right hand side of with block in with block in with block in region. When unifying:
+    Mismatch between: 2 and 0.
+R7 (a write past the region end is claimed outside the frame): exit=1
+    Error: While processing right hand side of regionFrame. Can't solve constraint between: r .addr and plus (base (blk r)) (len (blk r)).
+
+R8 (believe_me in a proof is caught by the repository scan, just proof-scan-dangerous):
+        338:regionRoundTrip c r xs m = believe_me ()
+    FAIL: 1 file(s) contain dangerous patterns
+    error: Recipe `proof-scan-dangerous` failed with exit code 1
+        exit=1
