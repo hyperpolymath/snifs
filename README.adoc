@@ -133,6 +133,11 @@ The safety story is *layered*, and the name "Safer" (not "Safe") encodes the top
   (that the Agda/Idris model faithfully mirrors the actual code).
 * *Trusted (TCB):* `wasmtime`/`wasmex` correctness, and that a returning NIF does not corrupt the
   BEAM scheduler.
+* *v1 scope of the TCB:* v1 ships with this trust boundary stated in the theorem's type
+  (`(rt : FaithfulRuntime)` is a hypothesis of `Model.isolation`), so a reader sees exactly what is
+  assumed. Discharging it in Rocq against WasmCert (SEC-1-TCB) is planned for v2 and is not
+  critical for v1. Even after v2, one gap remains: that wasmtime's compiled code behaves as the
+  WasmCert specification says.
 
 Per `AUDIT.adoc`, claims here must not outrun the proofs: *"Safer"* means *crash-isolated by a
 sandbox whose isolation is tested and model-verified, trusting a stated runtime TCB* — not

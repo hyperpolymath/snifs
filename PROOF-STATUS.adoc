@@ -26,8 +26,10 @@ that read it. Anything below that depends on its exact wording is marked.
 |First-party Rust behaviour |Creusot (Pearlite) and Verus |Both check
 `+snif-logic+` (RUST-1a, RUST-1b, #127). Neither gives f32 an IEEE value;
 Kani covers those values for bounded inputs (KANI-3, KANI-4). Not yet in CI
-|Rust unsafe code and FFI |Kani |0 of 14 allowed-unsafe sites have a
-harness (RUST-2 open)
+|Rust unsafe code and FFI |Kani |Of 13 allowed-unsafe items, 3 are covered
+by Kani harnesses and 1 by a harness on its arithmetic only; the other 9 are
+`+#[unsafe(no_mangle)]+` attributes with no unsafe operation (RUST-2,
+RUST-2r, #126)
 |APIs, ABIs, engineering invariants |Idris2 |7 Idris2 files. One Lean
 file (`+ApiTypes.lean+`) also states engineering facts (TP-2-HOME open)
 |Theory |Agda, rechecked in Rocq and Lean |2 Agda files. No Rocq or Lean
@@ -38,7 +40,9 @@ recheck exists (THY-RECHECK open)
 
 `+R/+` stands for `+verification/receipts/2026-11-30/+` and `+R1/+` for
 `+verification/receipts/2026-11-30-rust-1/+` (RUST-1 rows, made against
-the #127 branch; the shipped source is identical on `+main+`). The statement
+the #127 branch; the shipped source is identical on `+main+`), and `+R2/+`
+for `+verification/receipts/2026-11-30-rust-2/+` (RUST-2 rows, made against
+the #126 branch). The statement
 column quotes or paraphrases the proposition, not the theorem's name.
 
 [cols="1,4,2,1,2,2,2",options="header"]
@@ -118,8 +122,11 @@ Zig guests (`+just abi-conformance+`) |signature comparison |`+tested-only+`
 |GAP-1b |Metamorphic behaviour tests of the scalar kernels |ExUnit
 |`+tested-only+` |n/a |n/a |*Not run* in this session
 
-|SEC-1-TCB |`+wasmtime ⊨ FaithfulRuntime+` |Rocq (WasmCert-Coq)
-|`+open+` |n/a |n/a |none
+|SEC-1-TCB |`+wasmtime ⊨ FaithfulRuntime+`. *Not critical for v1* (owner
+ruling, 2026-12-01): v1 states the trust boundary in the theorem's type
+(`+(rt : FaithfulRuntime)+`); the Rocq/WasmCert discharge is v2. Even
+after v2, the gap between the WasmCert specification and wasmtime's
+compiled code remains |Rocq (WasmCert-Coq) |`+open+` |n/a |n/a |none
 
 |ABI-6 |Buffer marshalling round-trip and in-bounds |Idris2 |`+open+`
 |n/a |n/a |none
@@ -156,23 +163,35 @@ bit-equal to the IEEE product of its input and `+k+`, other elements
 unchanged, for slices of length 0 to 3 with finite inputs and finite
 `+k+` |Kani (as KANI-3) |`+proven+` (bounded) |n/a |n/a |`+R1/kani.txt+`
 
-|RUST-2 |Kani harnesses for the 14 allowed-unsafe sites in `+snif-abi+`
-and `+demo-guest+` |Kani |`+open+` |n/a |n/a |none
+|RUST-2 |`+snif-abi+` typed region, five harnesses: every region access
+stays inside one live block (`+region_accesses_stay_inside_a_live_block+`);
+a region is exclusive and pins its block (`+region_is_exclusive_and_pins_the_block+`);
+no region over a freed block and a mismatched free is ignored
+(`+freed_or_mismatched_blocks+`); blocks are 8-aligned and disjoint and a
+full table refuses another (`+alloc_alignment_and_capacity+`); bump steps are aligned, bounded and
+disjoint (`+bump_steps_are_aligned_bounded_and_disjoint+`). Bounds:
+`+Registry<2>+` (production 64), blocks ≤ 16 bytes, regions ≤ 4 values,
+64-bit host build |Kani 0.68.0 / CBMC 6.11.0 (engineering, unsafe Rust)
+|`+proven+` (bounded) |n/a |n/a |`+R2/kani.txt+`
+
+|RUST-2r |The `+unsafe impl GlobalAlloc+` bump allocator itself (only its
+arithmetic is in RUST-2), and any model check of the wasm32 build |Kani
+|`+open+` |n/a |n/a |none
 |===
 
 ==== Census
 
-Denominator: the 23 rows above.
+Denominator: the 24 rows above.
 
 [cols="3,1",options="header"]
 |===
 |Status token |Rows
-|`+proven+` |16 (12 with a receipt in `+R/+`, 4 in `+R1/+`)
+|`+proven+` |17 (12 with a receipt in `+R/+`, 4 in `+R1/+`, 1 in `+R2/+`)
 |`+proven-with-postulates+` |0
 |`+tested-only+` |2 (0 re-run in this session)
 |`+argued+` |0
 |`+open+` |5
-|*Total* |*23*
+|*Total* |*24*
 |===
 
 Correspondence, theory rows only (2): `+AGDA-VERIFIED+` 2. No row is
@@ -641,4 +660,12 @@ statements, and added KANI-3 and KANI-4 (bounded IEEE values for the f32
 kernels). Census now over 23 rows: 16 `+proven+`, 2 `+tested-only+`, 5
 `+open+`. Receipts in `+verification/receipts/2026-11-30-rust-1/+`
 |Claude Code
+
+|2026-12-01 |*RUST-2 from #126; SEC-1-TCB not critical for v1.* RUST-2 is
+`+proven+` (bounded) for the five `+snif-abi+` harnesses; the bump
+allocator itself and the wasm32 build are a new open row, RUST-2r. Marked
+SEC-1-TCB not critical for v1 (owner ruling 2026-12-01) and named the
+WasmCert-to-wasmtime gap that remains after v2. Census now over 24 rows:
+17 `+proven+`, 2 `+tested-only+`, 5 `+open+`. Receipts in
+`+verification/receipts/2026-11-30-rust-2/+` |Claude Code
 |===
