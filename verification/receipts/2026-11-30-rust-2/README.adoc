@@ -1,0 +1,92 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
+// Copyright (c) Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>
+= RUST-2 receipts — typed region and Kani harnesses (2026-11-30)
+:toc: preamble
+
+RUST-2 (PROOF-NEEDS) asks for Kani harnesses over the unsafe and FFI
+surface of the Rust guest. These receipts record that work. All runs are
+against `main` at `0bc6d6095a5f6d3f497f340322606fe5eb42f9af` plus this
+branch's changes, with Rust 1.95.0, Kani 0.68.0 and CBMC 6.11.0.
+
+== What changed and why
+
+An experiment on `main` showed two things. Kani rejects `read_f32` at an
+arbitrary address, because the code relied on the wasm engine to trap.
+And `demo-guest` does not compile under Kani. The Node driver in
+`behaviour.txt` then showed that the guest on `main` accepts a range past
+its allocation, an unaligned pointer, a null pointer, a pointer it never
+allocated and a freed block, returning a value for each without trapping.
+
+The guest now reaches host memory only through an `F32Region`:
+
+* `snif-abi::Registry` records every block `host_alloc` returns.
+* `f32_region(addr, n)` returns a region only if the whole range is inside
+  one live block, `addr` is 4-aligned, and no other region over that
+  block is alive. Otherwise the export panics, which traps.
+* The region holds the block until dropped: it cannot be freed and no
+  second region can be made.
+* One `from_raw_parts_mut` in `F32Region::as_mut_slice` is the only place
+  a slice over host memory is created.
+* The buffer exports call the existing `snif-logic` kernels on that slice.
+* The bump allocator's arithmetic is the checked function `bump_next`.
+  A failed request no longer leaves the arena unusable.
+
+The exported names, signatures and results under the host contract are
+unchanged (`behaviour.txt`).
+
+== Files
+
+[cols="1,3",options="header"]
+|===
+|File |Content
+
+|`kani.txt`
+|`cargo kani -p snif-abi`: 5 of 5 harnesses verified, 6 of 6 cover
+properties satisfied. `cargo kani -p snif-logic`: 2 of 2. Seven negative
+controls, each refused by the harness it targets. M1b shows that Kani's
+own pointer checks catch an out-of-block access when the specification
+assertion is removed.
+
+|`rust-static.txt`
+|Release wasm32 build and both Clippy commands from CI: exit 0. No
+imports. Census of `#[allow(unsafe_code)]`.
+
+|`behaviour.txt`
+|Node WebAssembly driver, before and after, with its source.
+
+|`bench.txt`
+|Node microbenchmark, before and after. Indicative only.
+|===
+
+== Unsafe sites: census
+
+Denominator: the 14 `#[allow(unsafe_code)]` items on `main`, which became
+13 on this branch.
+
+[cols="3,1,3",options="header"]
+|===
+|Site |Count |Evidence
+|`snif-abi`: `alloc_zeroed`, `dealloc`, `from_raw_parts_mut` |3 |Kani
+harnesses in `snif-abi/src/lib.rs` (`kani.txt`)
+|`demo-guest`: `unsafe impl GlobalAlloc` (bump allocator) |1 |Arithmetic
+(`bump_next`) checked by Kani. The `GlobalAlloc` impl itself is not
+compiled under Kani (wasm32-only crate)
+|`demo-guest`: `#[unsafe(no_mangle)]` on 9 exports |9 |Attribute only;
+no unsafe operation in their bodies. Nothing for Kani to check
+|===
+
+== Limits of these results
+
+* Bounded: `Registry<2>` (production uses 64), blocks of at most 16
+  bytes, regions of at most 4 values, bump alignments 1 to 32.
+* Kani checks a 64-bit host build. The guest runs on wasm32. The code uses
+  `usize` throughout and converts at the export boundary, so the checked
+  arithmetic is the same, but no wasm32 build was model-checked.
+* In the harnesses, Kani's allocator stands in for the bump allocator.
+* Trusted: the host does not write guest memory during a call. Wasmtime
+  calls are synchronous, so it cannot.
+* Behaviour change: at most 64 blocks can be live at once. The host keeps
+  one block per call.
+* Not run here: `cargo deny check`, because no dependency changed, and
+  `wasm-tools validate`, which is not installed in this container. CI
+  runs both.

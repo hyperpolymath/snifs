@@ -60,8 +60,9 @@ jobs:
           cargo deny check
 
       # ── The source verifier: verifier-on-by-default ────────────────────
-      - name: Kani (proves snif-logic harnesses)
+      - name: Kani (proves snif-logic and snif-abi harnesses)
         run: |
           cargo install --locked kani-verifier
           cargo kani setup
           cargo kani -p snif-logic
+          cargo kani -p snif-abi
