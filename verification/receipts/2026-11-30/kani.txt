@@ -1,0 +1,17 @@
+commit: 0bc6d6095a5f6d3f497f340322606fe5eb42f9af
+tools: rustc 1.95.0 (59807616e 2026-04-14); Kani Rust Verifier 0.68.0 (cargo plugin); CBMC 6.11.0 (cbmc-6.11.0)
+invocation: (cd rust && cargo kani -p snif-logic)
+exit=0 seconds=1
+  | Checking harness proofs::sum_empty_is_zero...
+  | 	 - Description: "unwinding assertion loop 0"
+  | VERIFICATION:- SUCCESSFUL
+  | Verification Time: 0.075199574s
+  | Checking harness proofs::checked_add_is_exact_or_none...
+  | VERIFICATION:- SUCCESSFUL
+  | Verification Time: 0.15348573s
+  | Complete - 2 successfully verified harnesses, 0 failures, 2 total.
+== negative control: in a copy, replace 'a.checked_add(b)' with 'Some(a.wrapping_add(b))'; checked_add_is_exact_or_none must fail
+exit=1 (expected non-zero)
+  | Failed Checks: assertion failed: (a as i64) + (b as i64) == v as i64
+  | VERIFICATION:- FAILED
+  | Complete - 0 successfully verified harnesses, 1 failures, 1 total.

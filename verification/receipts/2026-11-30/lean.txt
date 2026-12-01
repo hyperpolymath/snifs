@@ -1,0 +1,27 @@
+commit: 0bc6d6095a5f6d3f497f340322606fe5eb42f9af
+tool: Lean (version 4.24.0, x86_64-unknown-linux-gnu, commit 797c613eb9b6d4ec95db23e3e00af9ac6657f24b, Release)
+invocation: lean verification/proofs/lean4/ApiTypes.lean
+file: verification/proofs/lean4/ApiTypes.lean exit=0
+== #print axioms for all 17 theorems (copy of the file with #print appended)
+  | 'SNIFResult.map_id' depends on axioms: [propext]
+  | 'SNIFResult.map_comp' depends on axioms: [propext]
+  | 'SNIFResult.bind_left_id' depends on axioms: [propext]
+  | 'SNIFResult.bind_right_id' depends on axioms: [propext]
+  | 'SNIFResult.bind_assoc' depends on axioms: [propext]
+  | 'SNIFResult.trap_ne_ok' does not depend on any axioms
+  | 'SNIFResult.ok_xor_trap' depends on axioms: [propext]
+  | 'releaseSafe_is_safe' depends on axioms: [propext]
+  | 'debug_is_safe' depends on axioms: [propext]
+  | 'releaseFast_not_safe' depends on axioms: [propext]
+  | 'releaseSmall_not_safe' depends on axioms: [propext]
+  | 'wasmValSize_pos' depends on axioms: [propext]
+  | 'wasmValSize_ge_4' depends on axioms: [propext]
+  | 'snifExportCount' depends on axioms: [propext]
+  | 'beam_always_survives' depends on axioms: [propext]
+  | 'sequential_calls_safe' does not depend on any axioms
+  | 'bounded_nat_le' does not depend on any axioms
+== negative control: append 'theorem neg_control : (1 : Nat) = 2 := by decide' to a copy; must be refused
+exit=1 (expected non-zero)
+  | <scratch>/Neg.lean:243:42: error: Tactic `decide` proved that the proposition
+  |   1 = 2
+  | is false
