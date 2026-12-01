@@ -20,7 +20,6 @@
 # grow.
 #
 # Inventory taken 2026-08-06 across all 424 estate repositories.
-# Files covered: 2 python
+# Files covered: none. The two Python gates were ported to Rust
+# (rust/crates/snif-gates) and deleted, so their entries are gone.
 
-cicd_rules/banned_language_file:benches/assert_safer.py
-cicd_rules/banned_language_file:verification/tools/abi_conformance.py

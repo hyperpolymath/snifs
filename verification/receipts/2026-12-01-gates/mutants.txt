@@ -1,0 +1,238 @@
+tool: cargo-mutants 27.1.0
+invocation: (cd rust && SNIF_REPO=<repo> cargo mutants -p snif-gates --no-shuffle -j 4)
+summary: 231 mutants: 201 caught, 11 timeouts (each a += -> *= loop step that never ends; a hang fails the run), 5 unviable, 14 missed
+missed, all accounted for in controls.txt section B:
+  12 in the cfg(creusot) spec functions c_*: not compiled in a normal build; Creusot refuses each (B1)
+   2 loop bounds in specs_unique/exports_unique: no behaviour change; Verus and Creusot refuse both (B2)
+
+== missed.txt ==
+crates/snif-gates/src/compare.rs:52:5: replace c_matches -> bool with true
+crates/snif-gates/src/compare.rs:52:5: replace c_matches -> bool with false
+crates/snif-gates/src/compare.rs:58:5: replace c_specs_unique -> bool with true
+crates/snif-gates/src/compare.rs:58:5: replace c_specs_unique -> bool with false
+crates/snif-gates/src/compare.rs:64:5: replace c_exports_unique -> bool with true
+crates/snif-gates/src/compare.rs:64:5: replace c_exports_unique -> bool with false
+crates/snif-gates/src/compare.rs:70:5: replace c_has_match -> bool with true
+crates/snif-gates/src/compare.rs:70:5: replace c_has_match -> bool with false
+crates/snif-gates/src/compare.rs:76:5: replace c_named -> bool with true
+crates/snif-gates/src/compare.rs:76:5: replace c_named -> bool with false
+crates/snif-gates/src/compare.rs:82:5: replace c_conforms -> bool with true
+crates/snif-gates/src/compare.rs:82:5: replace c_conforms -> bool with false
+crates/snif-gates/src/compare.rs:181:13: replace < with <= in specs_unique
+crates/snif-gates/src/compare.rs:220:13: replace < with <= in exports_unique
+
+== timeout.txt ==
+crates/snif-gates/src/compare.rs:148:11: replace += with *= in bytes_eq
+crates/snif-gates/src/compare.rs:198:15: replace += with *= in specs_unique
+crates/snif-gates/src/compare.rs:200:11: replace += with *= in specs_unique
+crates/snif-gates/src/compare.rs:237:15: replace += with *= in exports_unique
+crates/snif-gates/src/compare.rs:239:11: replace += with *= in exports_unique
+crates/snif-gates/src/compare.rs:263:11: replace += with *= in has_match
+crates/snif-gates/src/compare.rs:287:11: replace += with *= in named
+crates/snif-gates/src/compare.rs:316:11: replace += with *= in conforms
+crates/snif-gates/src/compare.rs:336:11: replace += with *= in conforms
+crates/snif-gates/src/model.rs:34:22: replace + with - in parse
+crates/snif-gates/src/model.rs:71:24: replace += with *= in Parser<'_>::ws
+
+== caught.txt ==
+crates/snif-gates/src/bin/abi-conformance.rs:51:5: replace check -> Result<usize, ()> with Ok(0)
+crates/snif-gates/src/bin/abi-conformance.rs:124:53: replace && with || in main
+crates/snif-gates/src/bin/abi-conformance.rs:124:82: replace == with != in main
+crates/snif-gates/src/bin/abi-conformance.rs:133:8: delete ! in main
+crates/snif-gates/src/bin/abi-conformance.rs:141:28: replace += with -= in main
+crates/snif-gates/src/bin/abi-conformance.rs:141:28: replace += with *= in main
+crates/snif-gates/src/bin/assert-safer.rs:13:5: replace main -> ExitCode with Default::default()
+crates/snif-gates/src/bin/assert-safer.rs:29:24: replace == with != in main
+crates/snif-gates/src/bin/abi-conformance.rs:51:5: replace check -> Result<usize, ()> with Ok(1)
+crates/snif-gates/src/bin/abi-conformance.rs:113:8: delete ! in main
+crates/snif-gates/src/bin/abi-conformance.rs:112:5: replace main -> ExitCode with Default::default()
+crates/snif-gates/src/compare.rs:130:5: replace bytes_eq -> bool with true
+crates/snif-gates/src/compare.rs:130:5: replace bytes_eq -> bool with false
+crates/snif-gates/src/compare.rs:144:13: replace < with == in bytes_eq
+crates/snif-gates/src/compare.rs:130:16: replace != with == in bytes_eq
+crates/snif-gates/src/compare.rs:144:13: replace < with > in bytes_eq
+crates/snif-gates/src/compare.rs:144:13: replace < with <= in bytes_eq
+crates/snif-gates/src/compare.rs:145:17: replace != with == in bytes_eq
+crates/snif-gates/src/compare.rs:148:11: replace += with -= in bytes_eq
+crates/snif-gates/src/compare.rs:160:5: replace matches -> bool with true
+crates/snif-gates/src/compare.rs:160:5: replace matches -> bool with false
+crates/snif-gates/src/compare.rs:163:9: replace && with || in matches
+crates/snif-gates/src/compare.rs:162:9: replace && with || in matches
+crates/snif-gates/src/compare.rs:161:9: replace && with || in matches
+crates/snif-gates/src/compare.rs:171:5: replace specs_unique -> bool with true
+crates/snif-gates/src/compare.rs:171:5: replace specs_unique -> bool with false
+crates/snif-gates/src/compare.rs:181:13: replace < with == in specs_unique
+crates/snif-gates/src/compare.rs:181:13: replace < with > in specs_unique
+crates/snif-gates/src/compare.rs:182:30: replace + with - in specs_unique
+crates/snif-gates/src/compare.rs:182:30: replace + with * in specs_unique
+crates/snif-gates/src/compare.rs:194:17: replace < with == in specs_unique
+crates/snif-gates/src/compare.rs:194:17: replace < with > in specs_unique
+crates/snif-gates/src/compare.rs:194:17: replace < with <= in specs_unique
+crates/snif-gates/src/compare.rs:198:15: replace += with -= in specs_unique
+crates/snif-gates/src/compare.rs:200:11: replace += with -= in specs_unique
+crates/snif-gates/src/compare.rs:210:5: replace exports_unique -> bool with true
+crates/snif-gates/src/compare.rs:210:5: replace exports_unique -> bool with false
+crates/snif-gates/src/compare.rs:220:13: replace < with == in exports_unique
+crates/snif-gates/src/compare.rs:220:13: replace < with > in exports_unique
+crates/snif-gates/src/compare.rs:221:30: replace + with - in exports_unique
+crates/snif-gates/src/compare.rs:221:30: replace + with * in exports_unique
+crates/snif-gates/src/compare.rs:233:17: replace < with == in exports_unique
+crates/snif-gates/src/compare.rs:233:17: replace < with <= in exports_unique
+crates/snif-gates/src/compare.rs:233:17: replace < with > in exports_unique
+crates/snif-gates/src/compare.rs:237:15: replace += with -= in exports_unique
+crates/snif-gates/src/compare.rs:239:11: replace += with -= in exports_unique
+crates/snif-gates/src/compare.rs:249:5: replace has_match -> bool with true
+crates/snif-gates/src/compare.rs:249:5: replace has_match -> bool with false
+crates/snif-gates/src/compare.rs:259:13: replace < with == in has_match
+crates/snif-gates/src/compare.rs:259:13: replace < with > in has_match
+crates/snif-gates/src/compare.rs:259:13: replace < with <= in has_match
+crates/snif-gates/src/compare.rs:263:11: replace += with -= in has_match
+crates/snif-gates/src/compare.rs:273:5: replace named -> bool with true
+crates/snif-gates/src/compare.rs:273:5: replace named -> bool with false
+crates/snif-gates/src/compare.rs:283:13: replace < with == in named
+crates/snif-gates/src/compare.rs:283:13: replace < with > in named
+crates/snif-gates/src/compare.rs:283:13: replace < with <= in named
+crates/snif-gates/src/compare.rs:287:11: replace += with -= in named
+crates/snif-gates/src/compare.rs:297:5: replace conforms -> bool with true
+crates/snif-gates/src/compare.rs:297:5: replace conforms -> bool with false
+crates/snif-gates/src/compare.rs:297:25: replace || with && in conforms
+crates/snif-gates/src/compare.rs:297:8: delete ! in conforms
+crates/snif-gates/src/compare.rs:297:28: delete ! in conforms
+crates/snif-gates/src/compare.rs:312:13: replace < with == in conforms
+crates/snif-gates/src/compare.rs:312:13: replace < with > in conforms
+crates/snif-gates/src/compare.rs:312:13: replace < with <= in conforms
+crates/snif-gates/src/compare.rs:313:12: delete ! in conforms
+crates/snif-gates/src/compare.rs:316:11: replace += with -= in conforms
+crates/snif-gates/src/compare.rs:332:13: replace < with == in conforms
+crates/snif-gates/src/compare.rs:332:13: replace < with > in conforms
+crates/snif-gates/src/compare.rs:332:13: replace < with <= in conforms
+crates/snif-gates/src/compare.rs:333:12: delete ! in conforms
+crates/snif-gates/src/compare.rs:336:11: replace += with -= in conforms
+crates/snif-gates/src/model.rs:30:5: replace parse -> Result<Vec<Spec>, String> with Ok(vec![])
+crates/snif-gates/src/model.rs:33:26: replace + with - in parse
+crates/snif-gates/src/model.rs:33:26: replace + with * in parse
+crates/snif-gates/src/model.rs:34:22: replace + with * in parse
+crates/snif-gates/src/model.rs:39:29: delete ! in parse
+crates/snif-gates/src/model.rs:39:63: replace || with && in parse
+crates/snif-gates/src/model.rs:39:51: replace || with && in parse
+crates/snif-gates/src/model.rs:39:56: replace == with != in parse
+crates/snif-gates/src/model.rs:39:68: replace == with != in parse
+crates/snif-gates/src/model.rs:44:29: delete ! in parse
+crates/snif-gates/src/model.rs:44:63: replace || with && in parse
+crates/snif-gates/src/model.rs:44:56: replace == with != in parse
+crates/snif-gates/src/model.rs:44:51: replace || with && in parse
+crates/snif-gates/src/model.rs:44:68: replace == with != in parse
+crates/snif-gates/src/model.rs:45:23: replace || with && in parse
+crates/snif-gates/src/model.rs:45:12: delete ! in parse
+crates/snif-gates/src/model.rs:45:26: delete ! in parse
+crates/snif-gates/src/model.rs:52:56: replace + with - in parse
+crates/snif-gates/src/model.rs:52:56: replace + with * in parse
+crates/snif-gates/src/model.rs:69:9: replace Parser<'_>::ws with ()
+crates/snif-gates/src/model.rs:71:24: replace += with -= in Parser<'_>::ws
+crates/snif-gates/src/model.rs:79:9: replace Parser<'_>::eat -> Result<(), String> with Ok(())
+crates/snif-gates/src/model.rs:81:20: replace += with -= in Parser<'_>::eat
+crates/snif-gates/src/model.rs:81:20: replace += with *= in Parser<'_>::eat
+crates/snif-gates/src/model.rs:89:9: replace Parser<'_>::string -> Result<String, String> with Ok(String::new())
+crates/snif-gates/src/model.rs:89:9: replace Parser<'_>::string -> Result<String, String> with Ok("xyzzy".into())
+crates/snif-gates/src/model.rs:93:51: replace || with && in Parser<'_>::string
+crates/snif-gates/src/model.rs:93:28: replace || with && in Parser<'_>::string
+crates/snif-gates/src/model.rs:96:16: replace += with *= in Parser<'_>::string
+crates/snif-gates/src/model.rs:96:16: replace += with -= in Parser<'_>::string
+crates/snif-gates/src/model.rs:96:23: replace + with - in Parser<'_>::string
+crates/snif-gates/src/model.rs:96:23: replace + with * in Parser<'_>::string
+crates/snif-gates/src/model.rs:101:9: replace Parser<'_>::ident -> Result<&str, String> with Ok("")
+crates/snif-gates/src/model.rs:101:9: replace Parser<'_>::ident -> Result<&str, String> with Ok("xyzzy")
+crates/snif-gates/src/model.rs:104:29: delete ! in Parser<'_>::ident
+crates/snif-gates/src/model.rs:104:51: replace || with && in Parser<'_>::ident
+crates/snif-gates/src/model.rs:104:56: replace == with != in Parser<'_>::ident
+crates/snif-gates/src/model.rs:106:16: replace == with != in Parser<'_>::ident
+crates/snif-gates/src/model.rs:109:16: replace += with -= in Parser<'_>::ident
+crates/snif-gates/src/model.rs:109:16: replace += with *= in Parser<'_>::ident
+crates/snif-gates/src/model.rs:114:9: replace Parser<'_>::ty -> Result<u8, String> with Ok(0)
+crates/snif-gates/src/model.rs:114:9: replace Parser<'_>::ty -> Result<u8, String> with Ok(1)
+crates/snif-gates/src/model.rs:119:9: replace Parser<'_>::list -> Result<Vec<u8>, String> with Ok(vec![])
+crates/snif-gates/src/model.rs:119:9: replace Parser<'_>::list -> Result<Vec<u8>, String> with Ok(vec![0])
+crates/snif-gates/src/model.rs:119:9: replace Parser<'_>::list -> Result<Vec<u8>, String> with Ok(vec![1])
+crates/snif-gates/src/model.rs:123:20: replace += with -= in Parser<'_>::list
+crates/snif-gates/src/model.rs:123:20: replace += with *= in Parser<'_>::list
+crates/snif-gates/src/model.rs:130:24: replace += with -= in Parser<'_>::list
+crates/snif-gates/src/model.rs:130:24: replace += with *= in Parser<'_>::list
+crates/snif-gates/src/report.rs:21:5: replace text -> String with String::new()
+crates/snif-gates/src/report.rs:21:5: replace text -> String with "xyzzy".into()
+crates/snif-gates/src/report.rs:30:45: replace == with != in check
+crates/snif-gates/src/report.rs:38:47: replace == with != in check
+crates/snif-gates/src/report.rs:51:24: replace match guard !e.decoded with true in check
+crates/snif-gates/src/report.rs:51:24: replace match guard !e.decoded with false in check
+crates/snif-gates/src/report.rs:54:24: replace match guard e.params != s.params with true in check
+crates/snif-gates/src/report.rs:54:24: replace match guard e.params != s.params with false in check
+crates/snif-gates/src/report.rs:59:24: replace match guard e.results != s.results with true in check
+crates/snif-gates/src/report.rs:59:24: replace match guard e.results != s.results with false in check
+crates/snif-gates/src/report.rs:47:46: replace == with != in check
+crates/snif-gates/src/report.rs:51:24: delete ! in check
+crates/snif-gates/src/report.rs:54:33: replace != with == in check
+crates/snif-gates/src/report.rs:59:34: replace != with == in check
+crates/snif-gates/src/report.rs:74:21: delete ! in check
+crates/snif-gates/src/report.rs:74:50: replace == with != in check
+crates/snif-gates/src/report.rs:86:17: replace == with != in check
+crates/snif-gates/src/safer.rs:41:9: replace Report::ok with ()
+crates/snif-gates/src/safer.rs:44:9: replace Report::fail with ()
+crates/snif-gates/src/safer.rs:45:23: replace += with -= in Report::fail
+crates/snif-gates/src/safer.rs:45:23: replace += with *= in Report::fail
+crates/snif-gates/src/safer.rs:51:5: replace truthy -> bool with true
+crates/snif-gates/src/safer.rs:54:46: replace != with == in truthy
+crates/snif-gates/src/safer.rs:51:5: replace truthy -> bool with false
+crates/snif-gates/src/safer.rs:55:35: delete ! in truthy
+crates/snif-gates/src/safer.rs:56:34: delete ! in truthy
+crates/snif-gates/src/safer.rs:57:35: delete ! in truthy
+crates/snif-gates/src/safer.rs:62:5: replace is_str -> bool with false
+crates/snif-gates/src/safer.rs:62:5: replace is_str -> bool with true
+crates/snif-gates/src/safer.rs:62:31: replace == with != in is_str
+crates/snif-gates/src/safer.rs:66:5: replace show -> String with String::new()
+crates/snif-gates/src/safer.rs:66:5: replace show -> String with "xyzzy".into()
+crates/snif-gates/src/safer.rs:102:20: delete ! in crashes
+crates/snif-gates/src/safer.rs:91:5: replace crashes with ()
+crates/snif-gates/src/safer.rs:107:27: delete ! in crashes
+crates/snif-gates/src/safer.rs:112:27: delete ! in crashes
+crates/snif-gates/src/safer.rs:124:38: replace && with || in crashes
+crates/snif-gates/src/safer.rs:140:13: replace && with || in crashes
+crates/snif-gates/src/safer.rs:151:5: replace controls with ()
+crates/snif-gates/src/safer.rs:154:60: replace && with || in controls
+crates/snif-gates/src/safer.rs:162:65: replace && with || in controls
+crates/snif-gates/src/safer.rs:176:5: replace guests with ()
+crates/snif-gates/src/safer.rs:193:17: replace && with || in guests
+crates/snif-gates/src/safer.rs:180:21: replace match guard truthy(rp.get("skipped")) with false in guests
+crates/snif-gates/src/safer.rs:180:21: replace match guard truthy(rp.get("skipped")) with true in guests
+crates/snif-gates/src/safer.rs:213:21: replace match guard truthy(bi.get("skipped")) with true in guests
+crates/snif-gates/src/safer.rs:219:21: replace match guard is_str(bi.get("trap"), "yes") with false in guests
+crates/snif-gates/src/safer.rs:219:21: replace match guard is_str(bi.get("trap"), "yes") with true in guests
+crates/snif-gates/src/safer.rs:213:21: replace match guard truthy(bi.get("skipped")) with false in guests
+crates/snif-gates/src/safer.rs:227:5: replace plain -> String with String::new()
+crates/snif-gates/src/safer.rs:227:5: replace plain -> String with "xyzzy".into()
+crates/snif-gates/src/valtype.rs:15:5: replace from_model -> Option<u8> with None
+crates/snif-gates/src/valtype.rs:15:5: replace from_model -> Option<u8> with Some(0)
+crates/snif-gates/src/valtype.rs:15:5: replace from_model -> Option<u8> with Some(1)
+crates/snif-gates/src/valtype.rs:16:9: delete match arm "I32" in from_model
+crates/snif-gates/src/valtype.rs:17:9: delete match arm "I64" in from_model
+crates/snif-gates/src/valtype.rs:18:9: delete match arm "F32" in from_model
+crates/snif-gates/src/valtype.rs:19:9: delete match arm "F64" in from_model
+crates/snif-gates/src/valtype.rs:27:5: replace name -> &'static str with ""
+crates/snif-gates/src/valtype.rs:27:5: replace name -> &'static str with "xyzzy"
+crates/snif-gates/src/valtype.rs:29:9: delete match arm I64 in name
+crates/snif-gates/src/valtype.rs:28:9: delete match arm I32 in name
+crates/snif-gates/src/valtype.rs:30:9: delete match arm F32 in name
+crates/snif-gates/src/valtype.rs:31:9: delete match arm F64 in name
+crates/snif-gates/src/valtype.rs:39:5: replace render -> String with "xyzzy".into()
+crates/snif-gates/src/valtype.rs:39:5: replace render -> String with String::new()
+crates/snif-gates/src/wasm.rs:17:5: replace code -> Option<u8> with None
+crates/snif-gates/src/wasm.rs:17:5: replace code -> Option<u8> with Some(0)
+crates/snif-gates/src/wasm.rs:17:5: replace code -> Option<u8> with Some(1)
+crates/snif-gates/src/wasm.rs:18:9: delete match arm ValType::I32 in code
+crates/snif-gates/src/wasm.rs:19:9: delete match arm ValType::I64 in code
+crates/snif-gates/src/wasm.rs:20:9: delete match arm ValType::F32 in code
+crates/snif-gates/src/wasm.rs:21:9: delete match arm ValType::F64 in code
+crates/snif-gates/src/wasm.rs:32:5: replace exports -> Result<Vec<Export>, String> with Ok(vec![])
+crates/snif-gates/src/wasm.rs:47:17: delete match arm ExternalKind::Func in exports
+crates/snif-gates/src/wasm.rs:46:41: replace match guard export.name == "memory" with true in exports
+crates/snif-gates/src/wasm.rs:46:41: replace match guard export.name == "memory" with false in exports
+crates/snif-gates/src/wasm.rs:51:25: delete match arm wasmparser::CompositeInnerType::Func(f) in exports
+crates/snif-gates/src/wasm.rs:46:53: replace == with != in exports
