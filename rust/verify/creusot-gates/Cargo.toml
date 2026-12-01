@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: MPL-2.0
+# Copyright (c) Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>
+#
+# Creusot verification wrapper for the ABI gate's comparison
+# (rust/crates/snif-gates/src/compare.rs). It compiles that file verbatim with
+# Creusot's contract library, so the workspace never depends on creusot-std
+# (LGPL-2.1-or-later, not in rust/deny.toml's allow list). Not part of the
+# workspace; run with `cargo creusot` from this directory.
+[package]
+name = "snif-gates-creusot"
+version = "0.0.0"
+edition = "2024"
+license = "MPL-2.0"
+publish = false
+
+[workspace]
+
+[dependencies]
+creusot-std = { version = "=0.15.0" }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)', 'cfg(creusot)', 'cfg(verus_keep_ghost)'] }

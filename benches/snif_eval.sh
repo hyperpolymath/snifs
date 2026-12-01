@@ -166,25 +166,20 @@ add_row "{\"kind\":\"liveness\",\"guard\":\"fuel\",\"low_fuel_trap\":\"$low_trap
 # the CLI analogue of wasmex's ADR-003 per-call instantiation and BRACKETS the
 # upper bound of SNIF per-call overhead (real in-VM wasmex omits process spawn).
 # The pooled / raw-NIF / Port rows are [OTP28] and produced by demo/bench.
-if [ "$HAVE_HF" = 1 ]; then
+if [ "$HAVE_HF" = 1 ] && [ "$HAVE_JQ" = 1 ]; then
   hf="$(mktemp)"
   hyperfine --warmup "$WARMUP" --runs "$RUNS" --export-json "$hf" \
     -n "wasmtime_percall_fib20" \
     "wasmtime run --invoke fibonacci $SAFE 20" >/dev/null 2>&1
-  if [ "$HAVE_JQ" = 1 ]; then
-    mean_ms="$(jq -r '.results[0].mean*1000'   "$hf")"
-    sd_ms="$(jq   -r '.results[0].stddev*1000' "$hf")"
-    min_ms="$(jq  -r '.results[0].min*1000'    "$hf")"
-  else
-    mean_ms="$(python3 -c "import json,sys;print(json.load(open('$hf'))['results'][0]['mean']*1000)")"
-    sd_ms="$(python3  -c "import json,sys;print(json.load(open('$hf'))['results'][0]['stddev']*1000)")"
-    min_ms="$(python3 -c "import json,sys;print(json.load(open('$hf'))['results'][0]['min']*1000)")"
-  fi
+  mean_ms="$(jq -r '.results[0].mean*1000'   "$hf")"
+  sd_ms="$(jq   -r '.results[0].stddev*1000' "$hf")"
+  min_ms="$(jq  -r '.results[0].min*1000'    "$hf")"
   rm -f "$hf"
   add_row "{\"kind\":\"overhead\",\"case\":\"wasmtime_percall_fib20\",\"runs\":$RUNS,\"mean_ms\":$mean_ms,\"stddev_ms\":$sd_ms,\"min_ms\":$min_ms,\"note\":\"UPPER bound (incl. OS process spawn); pooled/raw-NIF/Port rows are [OTP28]\"}"
   OV_MEAN="$mean_ms"; OV_SD="$sd_ms"; OV_MIN="$min_ms"
 else
-  add_row "{\"kind\":\"overhead\",\"case\":\"wasmtime_percall_fib20\",\"error\":\"hyperfine not available\"}"
+  # Both are needed: hyperfine measures, jq reads its JSON.
+  add_row "{\"kind\":\"overhead\",\"case\":\"wasmtime_percall_fib20\",\"error\":\"hyperfine or jq not available\"}"
   OV_MEAN="n/a"; OV_SD=""; OV_MIN=""
 fi
 
@@ -295,7 +290,7 @@ fmt_num() { printf "%.3f" "$1" 2>/dev/null || printf "%s" "$1"; }
     echo "   note: includes OS process-spawn cost ABSENT from in-VM wasmex; this brackets but"
     echo "         does NOT equal the real wasmex per-call cost."
   else
-    echo "   (hyperfine not available — overhead row skipped)"
+    echo "   (hyperfine or jq not available — overhead row skipped)"
   fi
   echo
   echo " [OTP28] — NOT produced here (need OTP 28.3 / Elixir 1.19.4 + wasmex 0.14):"

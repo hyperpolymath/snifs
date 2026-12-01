@@ -1,0 +1,86 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
+// Copyright (c) Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>
+= Gate crate receipts — the Python gates in Rust, with a verified comparison (2026-12-01)
+:toc: preamble
+
+Owner ruling of 2026-12-01: replace both Python gates
+(`verification/tools/abi_conformance.py`, `benches/assert_safer.py`) with one
+Rust crate in the existing `rust/` workspace, instead of #114's Julia port.
+The crate is `rust/crates/snif-gates`. All runs are against `main` at
+`5c3c5f7` plus this branch.
+
+== What the gate decides, and what is proved
+
+`abi-conformance` reads the specs from the Idris2 models and the exports from
+the built `.wasm`, then decides with one function, `compare::conforms`.
+
+[cols="2,5",options="header"]
+|===
+|Part |How it is checked
+|`compare.rs`: `conforms` and its helpers |Creusot and Verus prove that
+`conforms(m, x)` is true exactly when names are unique on both sides, every
+spec has a decoded export with the same name, parameter types and result
+types, and every export is specified (`creusot.txt`, `verus.txt`). One source
+file carries both sets of contracts, removed by `cfg` in a normal build
+|Reading the `.wasm` (`wasm.rs`) |`wasmparser` validates the module, then
+resolves each exported function's type through the validator's own index
+space. Tests, not proofs
+|Reading the Idris2 models (`model.rs`) |Every whole-word use of the
+constructor must parse, or the run fails with its line number. Tests
+|Messages (`report.rs`) |Explain the verified decision. If they ever
+disagree with it, the guest fails
+|`assert-safer` (`safer.rs`) |The Python script's checks and messages,
+including Python truthiness and string-only comparison. Tests
+|===
+
+Fail-closed changes from the Python gate: an export that is not in the model
+now fails (Python warned); so does a duplicate name, a non-function export
+other than the `memory` memory, a non-numeric signature, an invalid module,
+and a spec the parser cannot read.
+
+== Files
+
+[cols="1,3",options="header"]
+|===
+|File |Content
+|`verus.txt` |Verus 0.2026.11.05.387adf6, Z3 4.16.0: 16 verified, 0 errors
+|`creusot.txt` |Creusot 0.15.0, Why3 1.8.2+git, why3find 1.3.0+dev: 7 of 7
+proof files proved, from a clean build
+|`controls.txt` |6 planted bugs refused by both verifiers; the 14 mutants
+cargo-mutants cannot see (12 in Creusot-only spec functions, 2 loop bounds)
+refused by the verifiers
+|`mutants.txt` |cargo-mutants 27.1.0 over the crate: 231 mutants, 201 caught,
+11 timeouts (non-terminating loops), 5 unviable, 14 missed, all 14 in
+`controls.txt` section B
+|`tests.txt` |`cargo test -p snif-gates` on Rust 1.95.0: 27 passed
+|`gate-real.txt` |`just abi-conformance` on freshly built Zig guests, no
+`wasm-tools`: 15 specs pass. A planted drift in `BufferAbi.idr` fails
+|`static.txt` |wasm32 workspace build, the three Clippy commands, `rustfmt`,
+`cargo deny`, `actionlint`, and Idris2 on the edited model file: all exit 0.
+`demo_guest.wasm` is byte-identical to `main`'s
+|===
+
+== Parity with the Python gates
+
+Python is not run in this work, so parity was established by reading the
+Python source, not by running both. The tests port #114's parity cases:
+
+* `assert-safer`: four eval inputs (full pass, skipped rows, vacuous eval,
+  wrong values and missing rows), each with the failure count and messages
+  the Python code gives; plus non-JSON input and exit codes.
+* `abi-conformance`: ok, drift and missing-export cases, and #114's hard
+  cases (wrapped bindings, index-only exports, shared `(type X)` entries,
+  named params). With the binary format, index-only exports and named params
+  are no longer special: exports are read by index, and parameter names are
+  not part of a function type.
+
+== Limits
+
+* The proofs cover `compare.rs` only. Reading the binary and the Idris2 text
+  is tested, not proved; `wasmparser` is trusted.
+* CI runs the gate and its tests, not Creusot or Verus. As for RUST-1, CI has
+  no pinned toolchain for either yet.
+* `benches/snif_eval.sh` and `assert-safer` were not run end to end here:
+  the script needs the `wasmtime` CLI, which is not installed in this
+  container. The tests use eval rows in the script's output format.
+* The Rust guests are still not modelled (ABI-7b).

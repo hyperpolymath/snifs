@@ -35,7 +35,8 @@ recheck exists (THY-RECHECK open)
 
 ==== Rows
 
-`+R/+` stands for `+verification/receipts/2026-11-30/+`. The statement
+`+R/+` stands for `+verification/receipts/2026-11-30/+`, and `+G/+` for
+`+verification/receipts/2026-12-01-gates/+` (the gate crate rows). The statement
 column quotes or paraphrases the proposition, not the theorem's name.
 
 [cols="1,4,2,1,2,2,2",options="header"]
@@ -109,8 +110,20 @@ Verus) |`+proven+` |n/a |n/a |`+R/kani.txt+`
 |n/a |n/a |`+R/kani.txt+`
 
 |ABI-C |The Idris2 spec records agree with the exports of the compiled
-Zig guests (`+just abi-conformance+`) |signature comparison |`+tested-only+`
-|n/a |n/a |*Not run* — the gate on main is Python (see below)
+Zig guests (`+just abi-conformance+`): every spec has a decoded export with
+the same name and types, every export is specified, no name repeats |gate
+run (`+rust/crates/snif-gates+`) |`+tested-only+` |n/a |n/a
+|`+G/gate-real.txt+` (15 specs pass; a planted drift fails)
+
+|GATE-1a |`+conforms(m, x)+` in `+snif-gates/src/compare.rs+` returns true
+exactly when model and export names are each unique, every spec is matched
+by a decoded export with equal name, parameter types and result types, and
+every export name is in the model |Creusot 0.15.0 / Why3 1.8.2
+(engineering, safe Rust) |`+proven+` |n/a |n/a |`+G/creusot.txt+`
+
+|GATE-1b |The same statement for the same function |Verus 0.2026.11.05 /
+Z3 4.16.0 (engineering, safe Rust) |`+proven+` |n/a |n/a
+|`+G/verus.txt+`
 
 |GAP-1b |Metamorphic behaviour tests of the scalar kernels |ExUnit
 |`+tested-only+` |n/a |n/a |*Not run* in this session
@@ -136,17 +149,17 @@ and `+demo-guest+` |Kani |`+open+` |n/a |n/a |none
 
 ==== Census
 
-Denominator: the 20 rows above.
+Denominator: the 22 rows above.
 
 [cols="3,1",options="header"]
 |===
 |Status token |Rows
-|`+proven+` |12 (12 with a receipt from this run)
+|`+proven+` |14 (12 with a receipt in `+R/+`, 2 in `+G/+`)
 |`+proven-with-postulates+` |0
-|`+tested-only+` |2 (0 re-run in this session)
+|`+tested-only+` |2 (ABI-C re-run, `+G/gate-real.txt+`)
 |`+argued+` |0
 |`+open+` |6
-|*Total* |*20*
+|*Total* |*22*
 |===
 
 Correspondence, theory rows only (2): `+AGDA-VERIFIED+` 2. No row is
@@ -189,9 +202,9 @@ postulate under `+--safe+`; the F5 mutation at `+SnifIsolation.agda:221+`
 [cols="2,3",options="header"]
 |===
 |Check |Reason
-|`+just abi-conformance+` (ABI-C) |The gate on main is
-`+verification/tools/abi_conformance.py+`, and this work runs no Python.
-Open PR #114 ports it to Julia
+|Creusot, Verus in CI (GATE-1a, GATE-1b) |Both ran locally (`+G/+`). As for
+RUST-1, CI has no pinned Creusot or Verus toolchain yet. CI runs the gate
+itself and its tests (`+cargo test -p snif-gates+`)
 |GAP-1b and the 32 ExUnit tests |Need Elixir, the source-built Wasmex
 host and both Zig guests. Tests, not proofs
 |Creusot, Verus (RUST-1) |No specifications exist to check
@@ -607,4 +620,10 @@ census over 20 rows. Recorded new open rows RUST-1, RUST-2, ABI-7b,
 MODEL-1r and the unrun checks. Corrected the toolchain pins, the CI
 job name and the TP-2 description (`+beam_always_survives+` proves
 only the ok-or-trap split) |Claude Code
+
+|2026-12-01 |*Gate crate replaces the Python gates.* ABI-C re-run with
+`+rust/crates/snif-gates+` (`+G/gate-real.txt+`); its comparison is
+proven in Creusot and Verus (GATE-1a, GATE-1b), with planted-bug controls
+and cargo-mutants in `+G/+`. Census now over 22 rows: 14 `+proven+`, 2
+`+tested-only+`, 6 `+open+` |Claude Code
 |===

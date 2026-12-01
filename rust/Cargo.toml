@@ -15,7 +15,7 @@
 #                impossible). All business logic delegates to snif-logic.
 [workspace]
 resolver = "2"
-members = ["crates/snif-abi", "crates/snif-logic", "crates/demo-guest"]
+members = ["crates/snif-abi", "crates/snif-logic", "crates/demo-guest", "crates/snif-gates"]
 
 [workspace.package]
 edition = "2024"

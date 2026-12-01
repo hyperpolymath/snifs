@@ -38,6 +38,13 @@ metamorphic oracle now asserts trap-on-overflow.
 
 ==== Changed
 
+* *The CI gates are Rust, not Python.* `+rust/crates/snif-gates+` replaces
+`+verification/tools/abi_conformance.py+` and `+benches/assert_safer.py+`
+(both deleted). The ABI gate reads the `+.wasm+` binary with `+wasmparser+`
+instead of `+wasm-tools print+` text, now fails on an export missing from
+the model (it warned), and decides with a comparison proven in Creusot and
+Verus (receipts: `+verification/receipts/2026-12-01-gates/+`). No Python is
+left in the build, the gates or `+mise.toml+`.
 * Project gloss *"`Safe NIFs`" → "`Safer NIFs`"* (acronym SNIF
 unchanged): WASM sandboxing makes NIFs _safer_, not provably _safe_.
 Living docs + paper/citation titles updated. NOTE: the paper carries
