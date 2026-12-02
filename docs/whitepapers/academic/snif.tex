@@ -4,9 +4,9 @@
 % SNIFs: Safer Native Implemented Functions for the BEAM via WebAssembly Sandboxing
 % Prepared for Zenodo deposit.
 %
-% Revision for 1.1.0 (December 2026), DRAFT. Every claim that rests on an
-% unmerged pull request is marked \pending{N}. Each must be merged or cut
-% before submission; the owner reviews before any submission. The committed
+% Revision for 1.1.0 (December 2026), DRAFT. Every claim rests on merged work
+% (all PENDING markers resolved after #128 and #133 merged); the owner reviews
+% before any submission. The committed
 % snif.pdf is the April deposit and is deliberately not regenerated here.
 
 \documentclass[11pt,a4paper]{article}
@@ -32,9 +32,6 @@
 \newtheorem{observation}{Observation}
 \newtheorem{claim}{Claim}
 
-%%% Draft markers %%%
-% \pending{N}: the sentence rests on pull request N, not yet merged.
-\newcommand{\pending}[1]{\textsuperscript{\textbf{[PENDING~\href{https://github.com/hyperpolymath/snifs/pull/#1}{\##1}]}}}
 
 %%% Listings %%%
 \definecolor{codegreen}{rgb}{0,0.5,0}
@@ -117,8 +114,8 @@ where Level-5 bounds proofs remove the out-of-bounds class of runtime checks.
 This revision adds a pooled host that re-instantiates the guest on every call
 with a fuel budget, a Rust guest beside the Zig one, a pinned Wasmtime host
 with no WASI, and a proof ledger. The ledger lists every statement with its
-checker and status, with a receipt where the check has been run, and counts them against a fixed denominator: on main, 20
-rows, of which 12 are proven, 2 tested only and 6 open. The isolation theorem
+checker and status, with a receipt where the check has been run, and counts them against a fixed denominator: on main, 27
+rows, of which 21 are proven, 2 tested only and 4 open. The isolation theorem
 is proven in Agda \emph{conditional on} a hypothesis that the runtime is
 faithful to the WebAssembly semantics. That Wasmtime satisfies the hypothesis
 is not proven.
@@ -702,9 +699,13 @@ reporting percentages.
 
 \subsection{Census on main}
 
-On the main branch the ledger has 20 rows: 12 proven, 2 tested only, 0
-argued and 6 open (Table~\ref{tab:census}). The two theory rows (DOM-1,
-SEC-1) are checked in Agda; neither has a Rocq or Lean recheck yet.
+On the main branch the ledger has 27 rows: 21 proven, 2 tested only, 0
+argued and 4 open (Table~\ref{tab:census}). The three theory rows (DOM-1,
+SEC-1, MODEL-1r) are checked in Agda; none has a Rocq or Lean recheck yet.
+Three proven rows are bounded model checks that hold up to stated sizes
+(KANI-3, KANI-4, RUST-2). KANI-1 and KANI-2 are Kani checks over every value
+of their input types. The Creusot, Verus, Idris2, Lean and Agda rows are
+deductive proofs.
 
 \begin{table}[h]
 \centering
@@ -714,84 +715,91 @@ SEC-1) are checked in Agda; neither has a Rocq or Lean recheck yet.
 \midrule
 ABI-1--5, ABI-7a & Pointer, layout and platform facts; the 8 scalar and 7 buffer
   export records are well formed & Idris2 & proven \\
+ABI-6 & The \texttt{(ptr,len)} buffer contract at byte level
+  (\S\ref{sec:abi6}) & Idris2 & proven, conditional \\
 TP-1 & Well-formedness of the trap-kind type & Idris2 & proven \\
 TP-2 & Functor and monad laws for the result type (17 theorems) & Lean 4 & proven \\
 DOM-1 & A verdict is a value or a refusal; no uniform extractor of an answer
   from a verdict & Agda & proven \\
 SEC-1 & \texttt{Model.isolation} (\S\ref{sec:mode-invariant}) & Agda &
   proven, conditional \\
+MODEL-1r & Allocation failure is its own trap origin & Agda &
+  proven, conditional \\
 KANI-1, KANI-2 & \texttt{checked\_add} is exact or \texttt{None}; the empty
   sum is 0 & Kani & proven \\
+RUST-1a, RUST-1b & Rust guest contracts for \texttt{snif-logic} & Creusot;
+  Verus & proven \\
+KANI-3, KANI-4 & The f32 kernels are the IEEE left fold and product
+  & Kani & proven, bounded \\
+RUST-2 & Rust guest buffer regions and allocation registry & Kani &
+  proven, bounded \\
+GATE-1a, GATE-1b & The signature comparison behind ABI-C & Creusot; Verus
+  & proven \\
 ABI-C & The Idris2 records agree with the compiled guests' exports &
   signature comparison & tested only \\
 GAP-1b & Metamorphic tests of the scalar kernels & ExUnit & tested only \\
 SEC-1-TCB & Wasmtime satisfies \texttt{FaithfulRuntime} & Rocq & open \\
-ABI-6 & The \texttt{(ptr,len)} buffer contract & Idris2 & open \\
+ABI-6-REF & ABI-6 refines the estate's abstract guest-region rule &
+  Idris2 / Agda & open \\
 ABI-7b & Records for the FFT guest and both Rust guests & Idris2 & open \\
-MODEL-1r & Allocation failure as its own outcome & Agda & open \\
-RUST-1, RUST-2 & Rust guest contracts; unsafe sites & Creusot, Verus; Kani & open \\
+RUST-2r & The bump allocator itself and the wasm32 build & Kani & open \\
 \midrule
-\multicolumn{3}{l}{\textbf{Total}: 20 rows} & 12 / 2 / 6 \\
+\multicolumn{3}{l}{\textbf{Total}: 27 rows} & 21 / 2 / 4 \\
 \bottomrule
 \end{tabularx}
 \caption{The proof ledger on main (proven / tested only / open).}
 \label{tab:census}
 \end{table}
 
-\subsection{Work in review}
-
-The following results are checked and have receipts, but sit in pull requests
-that are not yet merged. Each is marked, and each must be merged or removed
-before this paper is submitted. They will change the census above; the
-merged ledger, not this paper, is the authority.
+\subsection{Results added for release 1.1.0}
 
 \begin{itemize}
-  \item \textbf{Rust guest contracts (RUST-1).}\pending{128} The Creusot and
-        Verus runs are on main (receipts \texttt{2026-11-30-rust-1}); the
-        ledger rows are in review. Creusot~0.15.0 proves that
-        \texttt{fib} returns the Fibonacci number or \texttt{None} exactly on
-        \texttt{i64} overflow, that \texttt{checked\_add} is exact or
-        \texttt{None}, and that the f32 kernels cannot panic. Verus proves the
-        same integer statements, and states the f32 kernels through vstd's
-        uninterpreted IEEE relations. A Kani harness shows the f32 sum is
-        bit-equal to the IEEE left fold, for slices of up to three finite
-        values.
-  \item \textbf{Rust unsafe sites (RUST-2).}\pending{128} The Rust guest's
-        buffer interface is a typed region over an allocation registry. Five
-        Kani harnesses show that every region access stays inside one live
-        block and that a region is exclusive. They also show that freed or
+  \item \textbf{Rust guest contracts (RUST-1a, RUST-1b, KANI-3, KANI-4).}
+        Creusot~0.15.0 proves that \texttt{fib} returns the Fibonacci number
+        or \texttt{None} exactly on \texttt{i64} overflow, that
+        \texttt{checked\_add} is exact or \texttt{None}, and that the f32
+        kernels cannot panic. Verus proves the same integer statements, and
+        states the f32 kernels through vstd's uninterpreted IEEE relations.
+        These are deductive proofs. Two Kani harnesses show the f32 sum is
+        bit-equal to the IEEE left fold and each scaled element to the IEEE
+        product, for slices of up to three finite values; those two are
+        bounded.
+  \item \textbf{Rust unsafe sites (RUST-2).} The Rust guest's buffer
+        interface is a typed region over an allocation registry. Five Kani
+        harnesses show that every region access stays inside one live block
+        and that a region is exclusive. They also show that freed or
         mismatched blocks give no region, and that blocks are aligned and
         disjoint. These results are \emph{bounded}: two registry entries,
-        blocks of at most 16 bytes and regions of at most four values.
-  \item \textbf{Allocation failure (MODEL-1r).}\pending{133} The Agda model
-        gains an allocation step. When \texttt{snif\_alloc} returns 0, the
-        call ends in its own trap origin, no kernel runs, and the host stays
-        alive. The proof has the same \texttt{FaithfulRuntime} condition as
-        SEC-1.
-  \item \textbf{The buffer contract (ABI-6).}\pending{134} In Idris2 at byte
-        level, a region exists only for a 4-aligned range that lies wholly
-        inside one live block of the guest's table, and only when that block
-        is not already lent. The checked theorems say three things. Every
-        byte a region touches is in its block and in memory. Reading after
-        writing returns the values written. A write changes no byte outside
-        its block, and, if the allocator keeps blocks disjoint, no byte of
-        any other block. Unaligned, uncontained, freed and lent ranges are
-        refused. The 4-byte f32 codec is a trusted hypothesis
+        blocks of at most 16 bytes and regions of at most four values. The
+        allocator itself and the wasm32 build are still open (RUST-2r).
+  \item \textbf{Allocation failure (MODEL-1r).} The Agda model gains an
+        allocation step. When \texttt{snif\_alloc} returns 0, the call ends
+        in its own trap origin, no kernel runs, and the host stays alive. The
+        proof has the same \texttt{FaithfulRuntime} condition as SEC-1.
+  \item \textbf{The buffer contract (ABI-6).}\label{sec:abi6} In Idris2 at
+        byte level, a region exists only for a 4-aligned range that lies
+        wholly inside one live block of the guest's table, and only when that
+        block is not already lent. The checked theorems say three things.
+        Every byte a region touches is in its block and, for a well-formed
+        table, in memory. Reading after writing returns the values written. A
+        write changes no byte outside its block, and, if the allocator keeps
+        blocks disjoint, no byte of any other block. Unaligned, uncontained,
+        freed and lent ranges cannot be made into a region; a region made
+        earlier is not invalidated by a later free, so keeping regions current
+        is the caller's job. The 4-byte f32 codec is a trusted hypothesis
         (\texttt{decode (encode x) = x}); Idris2 has no IEEE f32. A refused
         region traps, and the host sees \texttt{\{:error, \{:trap, \_\}\}}.
-  \item \textbf{A guest that did not meet it (fix merged).} A probe of the
-        Zig buffer guest found that it honoured \texttt{(ptr,len)} pairs
-        outside any live block. It read a neighbour's data past the end of a
-        block, read stale data after a free, and read zeros at addresses it
-        had never allocated. None of this escapes WebAssembly memory, so BEAM
-        isolation is not affected. It is a soundness hole in the guest's own
-        answers, and the type-level isolation result does not see it. The
-        fix keeps a block table in the guest and traps on any range outside a
-        live block. The fix and its tests are on main (\#135): it is tested, not
-        proven, with 22 tests in both build modes, 15 of which fail on the
-        old guest. The probe record itself is part of the ABI-6
-        receipts.\pending{134}
-  \item \textbf{Python gates replaced.}\pending{132} The signature
+  \item \textbf{A guest that did not meet it.} A probe of the Zig buffer
+        guest found that it honoured \texttt{(ptr,len)} pairs outside any
+        live block. It read a neighbour's data past the end of a block, read
+        stale data after a free, and read zeros at addresses it had never
+        allocated. None of this escapes WebAssembly memory, so BEAM isolation
+        is not affected. It is a soundness hole in the guest's own answers,
+        and the type-level isolation result does not see it. The fix keeps a
+        block table in the guest and traps on any range outside a live block.
+        It is tested, not proven: 22 tests in both build modes, 15 of which
+        fail on the old guest.
+  \item \textbf{Python gates replaced (GATE-1a, GATE-1b).} The signature
         comparison behind ABI-C is now a Rust crate. Its comparison function
         is proven by Creusot and by Verus; ABI-C itself remains a test.
 \end{itemize}
@@ -802,11 +810,11 @@ Three things are trusted rather than proven. The first is Wasmtime's
 faithfulness to the WebAssembly semantics (SEC-1-TCB, open; not required for
 release 1.1.0). The second is the f32 codec in ABI-6. The third is that each
 guest meets the buffer contract: the Rust guest by bounded model
-checking,\pending{128} the Zig guest by tests (on main since \#135). A relation from ABI-6 to the estate's abstract
+checking, the Zig guest by tests (on main since \#135). A relation from ABI-6 to the estate's abstract
 guest-region rule (standards, \texttt{GuestRegion.agda}) is half done: the
 direction that every SNIFs region is valid there is proven against a copy of
 the abstract definitions, checked by inspection only, and agreement of reads
-and writes is open.\pending{134}
+and writes is open (ABI-6-REF).
 
 %%% 8. Limitations and Future Work %%%
 \section{Limitations and Future Work}
@@ -820,10 +828,11 @@ median-of-at-least-five runs, and a raw-NIF baseline.
 \paragraph{Data marshalling.}
 Only numbers and flat f32 arrays cross the boundary. BEAM terms, resources
 and zero-copy binaries are out of scope by design. The array path copies
-into and out of guest memory, and its contract (ABI-6) is in review.\pending{134}
+into and out of guest memory, and its contract is ABI-6 (\S\ref{sec:abi6}).
 
 \paragraph{Open proof obligations.}
-Six rows are open on main (Table~\ref{tab:census}). The most consequential
+Four rows are open on main (Table~\ref{tab:census}): SEC-1-TCB, ABI-6-REF,
+ABI-7b and RUST-2r. The most consequential
 are SEC-1-TCB, which would discharge the runtime hypothesis, and the
 read/write half of the ABI-6 refinement. The Kani results for the Rust guest (the
 unsafe sites and the f32 fold) are bounded; its Creusot and Verus contract
@@ -891,8 +900,8 @@ both cases.
 The isolation claim is now also a mechanised theorem (SEC-1), conditional on
 a stated hypothesis about the runtime; that Wasmtime meets the hypothesis is
 open. The buffer contract that says what a guest may do with a
-\texttt{(ptr,len)} pair is proven in review, and it has already found one
-guest that did not meet it.\pending{134}
+\texttt{(ptr,len)} pair is proven at byte level, and it has already found one
+guest that did not meet it, since fixed.
 
 The SNIF architecture---Idris2 ABI $\rightarrow$ Zig source
 $\rightarrow$ \texttt{wasm32-freestanding} (ReleaseSafe) $\rightarrow$
