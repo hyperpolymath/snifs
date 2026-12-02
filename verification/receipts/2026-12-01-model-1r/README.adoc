@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
+// Copyright (c) Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>
+= MODEL-1r receipts — allocation failure as a distinct outcome (2026-12-01)
+
+MODEL-1r is the residue of MODEL-1: the guest allocator reports failure in
+band (`snif_alloc` returns 0), and the operational model had no outcome for
+it. A4 (#129) fixed the host, which returned the allocator's `{:ok, [0]}` as
+if it were the sum; this models the fixed host. All runs are against `main`
+at `5c3c5f7` plus this branch.
+
+== What was added to `SnifIsolation.agda`
+
+* `TrapOrigin` gains a fourth class, `allocFailed : R → TrapOrigin`.
+* `bufferCall`: the allocator call, then (on a block) the kernel call and the
+  free call, as `SnifDemo.RustGuest.sum_f32/2` does. The free's verdict is
+  discarded and its host effect kept, as the host does.
+* `BufferHost` is the host's reading of the allocator's value: the sentinel,
+  or the kernel and free calls for a block. It is not a runtime fact and not
+  part of the trusted base; `FaithfulRuntime` is unchanged.
+
+[cols="2,4",options="header"]
+|===
+|Theorem |Statement
+|`alloc-failure-traps` |If the allocator call returns `ok a` with host `h'`
+and the host reads `a` as the sentinel, the buffer call is exactly
+`trap (allocFailed r) , h'`: no kernel ran, and the host is where the
+allocator left it
+|`alloc-failure-not-ok` |Such a buffer call is never `ok` (the A4 bug)
+|`alloc-success-is-kernel` |On a block, the verdict is the kernel call's,
+never the allocator's value
+|`alloc-failure-canonical` |Any two allocation failures give the same
+verdict: the residue carries nothing from the guest
+|`buffer-isolation` |Every buffer call from a live host is ok-or-trap, the
+host survives, and there is no total extractor (SEC-1 for buffer calls)
+|`AllocWitness` |A concrete runtime and host where the allocator fails (0)
+and where it succeeds (5, kernel returns 6): both branches are reachable
+|===
+
+== Files
+
+[cols="1,3",options="header"]
+|===
+|File |Content
+|`agda.txt` |Agda 2.6.3, no standard library, clean runs under
+`--safe --without-K` and the PROOF-POLICY §2.1 flags
+`--safe --without-K --cubical-compatible`: both modules exit 0. Import cone,
+postulate scan (none), hole scan (none), and the repository's
+`just proof-check-agda-snif`
+|`controls.txt` |Six planted mutations, all refused, including the A4 bug
+itself (N1) and a postulated main theorem (N5, refused by `--safe`)
+|===
+
+== Limits
+
+* As for SEC-1, the result is conditional on `rt : FaithfulRuntime`, the
+  explicit trust boundary (SEC-1-TCB, v2).
+* The model's buffer call is the host's sequence of guest calls; that
+  `SnifDemo.RustGuest` performs this sequence is checked by the ExUnit tests
+  of A4 (`verification/receipts/2026-12-01-a4/`), not proved.
+* Rocq and Lean rechecks of these theorems are open (THY-RECHECK).

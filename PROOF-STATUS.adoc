@@ -11,6 +11,7 @@ were made against commit `+0bc6d60+` (main after #124), except
 `+idris2.txt+`, which was made at `+53471fb+` (the first docs-only commit
 of that branch); between the two, `+verification/proofs/idris2/+` is
 identical. `+R1/+` was made on the #127 branch, `+R2/+` on the #126 branch,
+`+M/agda.txt+` at `+5c3c5f7+` plus the #133 branch,
 `+G/+` on the #132 branch and `+B/+` on the #134 branch; the Rows section gives the details.
 
 *Policy source.* The verifier split below follows PROOF-POLICY §1 as
@@ -45,7 +46,8 @@ recheck exists (THY-RECHECK open)
 the #127 branch; the shipped source is identical on `+main+`), `+R2/+`
 for `+verification/receipts/2026-11-30-rust-2/+` (RUST-2 rows, made against
 the #126 branch), `+G/+` for `+verification/receipts/2026-12-01-gates/+`
-(the gate crate rows), and `+B/+` for `+verification/receipts/2026-12-01-abi-6/+`
+(the gate crate rows), `+M/+` for `+verification/receipts/2026-12-01-model-1r/+`
+(the MODEL-1r row), and `+B/+` for `+verification/receipts/2026-12-01-abi-6/+`
 (the ABI-6 rows). The statement
 column quotes or paraphrases the proposition, not the theorem's name.
 
@@ -188,8 +190,14 @@ proved, `+B/idris2.txt+`) |n/a |n/a |`+B/idris2.txt+`
 |ABI-7b |Model `+burble_fft+` (5 exports) and both Rust guests |Idris2
 |`+open+` |n/a |n/a |none
 
-|MODEL-1r |`+snif_alloc+` returning 0 (OOM) as a distinct outcome |Agda
-|`+open+` |n/a |n/a |none
+|MODEL-1r |`+SnifIsolation.agda+`, `+Model.alloc-failure-traps+`: in a
+`+bufferCall+` (allocator, then kernel, then free), an allocator value the
+host reads as the sentinel gives exactly `+trap (allocFailed r)+` with the
+host as the allocator left it; `+alloc-failure-not-ok+`: such a call is never
+`+ok+`; `+buffer-isolation+`: buffer calls are ok-or-trap and the host
+survives. `+FaithfulRuntime+` unchanged; no postulates |Agda (theory)
+|`+proven+` (conditional on `+rt+`, as SEC-1) |`+AGDA-VERIFIED+` |`+PWG-3+`
+|`+M/agda.txt+`
 
 |RUST-1a |`+snif-logic+` under Creusot: `+fib(index) -> Option<i64>+` is
 `+Some(0)+` for `+index <= 0+`, else `+Some+` of the `+index+`-th
@@ -240,20 +248,21 @@ Denominator: the 27 rows above.
 [cols="3,1",options="header"]
 |===
 |Status token |Rows
-|`+proven+` |20 (12 with a receipt in `+R/+`, 4 in `+R1/+`, 1 in `+R2/+`, 2 in `+G/+`, 1 in `+B/+`)
+|`+proven+` |21 (12 with a receipt in `+R/+`, 4 in `+R1/+`, 1 in `+R2/+`, 1 in `+M/+`, 2 in `+G/+`, 1 in `+B/+`)
 |`+proven-with-postulates+` |0
 |`+tested-only+` |2 (ABI-C re-run, `+G/gate-real.txt+`)
 |`+argued+` |0
-|`+open+` |5
+|`+open+` |4
 |*Total* |*27*
 |===
 
-Correspondence, theory rows only (2): `+AGDA-VERIFIED+` 2. No row is
+Correspondence, theory rows only (3): `+AGDA-VERIFIED+` 3. No row is
 `+COQ-CHECKED+`, `+LEAN-CHECKED+` or `+RECONCILED+`, because no Rocq or
 Lean statement of either result exists.
 
-Proof Witness Grade, theory rows only (2): `+PWG-3+` 2; `+PWG-2i+`,
-`+PWG-2ii+`, `+PWG-1+` 0. Derivation from `+R/agda.txt+`: PWG-3 needs
+Proof Witness Grade, theory rows only (3): `+PWG-3+` 3; `+PWG-2i+`,
+`+PWG-2ii+`, `+PWG-1+` 0. Derivation from `+R/agda.txt+` (and `+M/agda.txt+` for
+MODEL-1r, the same invocation and cone): PWG-3 needs
 the Agda proof `+PROVEN+` or `+PROVEN-WITH-AXIOMS+` under the §2.1
 invocation, with the receipt recording the Agda version, the
 standard-library pin, the flags and the import cone. The receipt records
@@ -659,12 +668,11 @@ surfaced that `+checked_add+` was a *misnomer* (wrapping `+a +% b+`);
 drift) |ABI |CI wiring |Making it a _required_ status check is the
 owner-only branch-protection step
 
-|MODEL-1 |◐ *Largely RESOLVED by F2 (SNIFs 2).* The 6 `+error_reason+`
-origins are now modelled via `+TrapOrigin+`
-(guestFault/hostBudget/preExec) + the `+call+` front-end in
-`+SnifIsolation+`. *Residual:* the `+snif_alloc+`-returns-0 OOM "`third
-outcome`" is not yet modelled as a distinct verdict |TP |Agda |Taxonomy
-half done; only the OOM-sentinel nuance remains
+|MODEL-1 |✅ *RESOLVED.* The `+error_reason+` origins are modelled via
+`+TrapOrigin+` (guestFault/hostBudget/preExec) and the `+call+` front-end in
+`+SnifIsolation+` (F2), and the `+snif_alloc+`-returns-0 sentinel is now a
+distinct `+allocFailed+` origin (MODEL-1r, receipts in `+M/+`) |TP |Agda
+|Done; only THY-RECHECK (a Rocq or Lean recheck) remains open
 |===
 
 === Changelog
@@ -747,4 +755,13 @@ WasmCert-to-wasmtime gap that remains after v2. Census now over 24 rows:
 `+verification/receipts/2026-11-30-rust-2/+` |Claude Code
 
 |2026-12-01 |*Merged with main after #132.* Rows from both lines kept; census over 27 rows: 20 `+proven+`, 2 `+tested-only+`, 5 `+open+` |Claude Code
+
+|2026-12-01 |*MODEL-1r proven.* `+SnifIsolation.agda+` gains an
+`+allocFailed+` origin and a `+bufferCall+` front-end; the allocation-failure
+theorems and witnesses check under the §2.1 flags, and six planted mutations
+(including the A4 bug itself) are refused (`+M/+`). Census now 20 rows: 13
+`+proven+`, 2 `+tested-only+`, 5 `+open+`; theory rows 3, all `+AGDA-VERIFIED+`
+and `+PWG-3+` |Claude Code
+
+|2026-12-01 |*Merged with main after #128.* Rows from both lines kept; census over 27 rows: 21 `+proven+`, 2 `+tested-only+`, 4 `+open+` |Claude Code
 |===

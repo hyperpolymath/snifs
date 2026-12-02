@@ -151,7 +151,8 @@ it in Lean |TP |Idris2 |⏳ Open — the Lean file stays checked meanwhile
 |`+verification/proofs/lean4/ApiTypes.lean+`
 
 |THY-RECHECK |Recheck the theory results (`+SnifVerdict+`,
-`+SnifIsolation+` `+Model.isolation+`) in Rocq and Lean, and record a
+`+SnifIsolation+` `+Model.isolation+`, and `+Model.alloc-failure-traps+` /
+`+Model.buffer-isolation+` from MODEL-1r) in Rocq and Lean, and record a
 statement comparison for each |DOM/SEC |Rocq; Lean |⏳ Open — no Rocq or
 Lean statement exists. Correspondence stays `+AGDA-VERIFIED+`
 |`+verification/proofs/coq/+` (slot)

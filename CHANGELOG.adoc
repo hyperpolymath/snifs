@@ -70,6 +70,11 @@ should be reflected on the next Zenodo version/deposit.
 live, unlocked block containing the whole range, 4-aligned; in-bounds, round
 trip (modulo a named, trusted f32 codec), frame and refusal theorems
 (receipts: `+verification/receipts/2026-12-01-abi-6/+`).
+* *MODEL-1r: allocation failure in the operational model.*
+`+SnifIsolation.agda+` gains an `+allocFailed+` outcome and a `+bufferCall+`
+front-end; an allocator sentinel provably gives that trap, never `+ok+`, with
+no kernel run, and buffer calls are isolated (receipts:
+`+verification/receipts/2026-12-01-model-1r/+`).
 * `+.github/workflows/proofs.yml+` — real CI proof gate (Idris2 + Lean4
 via Nix).
 * *SNIFs 2 — sharpened verification.* SEC-1 (`+SnifIsolation.agda+`) now
