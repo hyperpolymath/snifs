@@ -78,6 +78,18 @@ jobs:
           test -f priv/safe_nif_ReleaseFast.wasm
           ls -la priv/*.wasm
 
+      - name: Build the Zig buffer guest (demo/test/snif_buffer_abi_test.exs loads it)
+        run: |
+          just build-buffer-abi
+          test -f zig/buffer_abi_build/buffer_abi_ReleaseSafe.wasm
+          test -f zig/buffer_abi_build/buffer_abi_ReleaseFast.wasm
+
+      - name: Build the Rust guest (demo/test/snif_rust_guest_test.exs loads it)
+        run: |
+          rustup target add wasm32-unknown-unknown
+          just build-rust-guest
+          test -f rust/target/wasm32-unknown-unknown/release/demo_guest.wasm
+
       - name: Install Erlang/Elixir
         uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
         with:

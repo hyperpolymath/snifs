@@ -1,0 +1,10 @@
+{
+  "profile": [],
+  "proofs": {
+    "Coma": {
+      "vc_bytes_eq": { "prover": "alt-ergo", "time": 0.014 },
+      "vc_exports_unique": { "prover": "z3", "time": 0.016 },
+      "vc_len_Export": { "prover": "alt-ergo", "time": 0.015 }
+    }
+  }
+}

@@ -1,0 +1,51 @@
+base commit: 5c3c5f7fae1e92178cf461f9a78d5cc90cc4a243 (main) plus this branch's ABI/Region.idr (disjointness and refinement additions)
+tool: Idris 2, version 0.8.0-15a3e4e70
+invocation: idris2 --check --source-dir verification/proofs/idris2 verification/proofs/idris2/ABI/Region.idr   (clean: build/ removed first)
+exit=0
+== repo gate: just proof-check-idris2 (every .idr under verification/proofs/idris2)
+=== Checking Idris2 proofs ===
+  Checking verification/proofs/idris2/Types.idr ... OK
+  Checking verification/proofs/idris2/ABI/Compliance.idr ... OK
+  Checking verification/proofs/idris2/ABI/Platform.idr ... OK
+  Checking verification/proofs/idris2/ABI/Pointers.idr ... OK
+  Checking verification/proofs/idris2/ABI/Layout.idr ... OK
+  Checking verification/proofs/idris2/ABI/Region.idr ... OK
+  Checking verification/proofs/idris2/ABI/Foreign.idr ... OK
+  Checking verification/proofs/idris2/ABI/BufferAbi.idr ... OK
+PASS: All Idris2 proofs verified
+== repo scan: just proof-scan-dangerous
+PASS: No dangerous patterns found in proofs
+== theorems added in this revision (names present in the checked file)
+417:BlocksDisjoint : Block -> Block -> Type
+418:BlocksDisjoint b c = Either (LTE (base b + len b) (base c)) (LTE (base c + len c) (base b))
+425:Disjoint : List Block -> Type
+426:Disjoint tbl = (b, c : Block) -> Elem b tbl -> Elem c tbl -> Not (b = c) -> BlocksDisjoint b c
+431:crossBlockFrame : (c : F32Codec f) -> {tbl, locks : List Block} -> Disjoint tbl ->
+436:crossBlockFrame c dj r xs m b el ne i lo hi =
+443:disjointPair : {0 b0, b1 : Block} -> BlocksDisjoint b0 b1 -> Disjoint [b0, b1]
+444:disjointPair d _ _ Here Here ne = absurd (ne Refl)
+445:disjointPair d _ _ Here (There Here) ne = d
+446:disjointPair d _ _ (There Here) Here ne = either Right Left d
+447:disjointPair d _ _ (There Here) (There Here) ne = absurd (ne Refl)
+448:disjointPair d _ _ (There (There e)) _ ne = absurd e
+449:disjointPair d _ _ Here (There (There e)) ne = absurd e
+450:disjointPair d _ _ (There Here) (There (There e)) ne = absurd e
+454:probeDisjoint : Disjoint Region.probeTable
+455:probeDisjoint = disjointPair (Left (lteReflectsLTE 24 32 Refl))
+469:absInside : (ptr, bytes : Nat) -> Block -> Bool
+470:absInside ptr bytes b = lte (base b) ptr && lte (ptr + bytes) (base b + len b)
+474:absValid : List Block -> (ptr, bytes : Nat) -> Bool
+475:absValid []        ptr bytes = False
+476:absValid (b :: bs) ptr bytes = absInside ptr bytes b || absValid bs ptr bytes
+486:validOfElem : (tbl : List Block) -> Elem b tbl -> (ptr, bytes : Nat) ->
+489:validOfElem (b :: bs) Here ptr bytes lo hi =
+491:validOfElem (x :: bs) (There el) ptr bytes lo hi =
+498:regionRefinesValid : {tbl, locks : List Block} -> (r : Region tbl locks) ->
+500:regionRefinesValid r = validOfElem tbl (live r) (addr r) (count r * 4) (fst (within r)) (snd (within r))
+== holes / postulates (outside comments)
+0  (the one textual match is the header comment at line 28 stating there are none)
+== imports
+32:import Data.Nat
+33:import Data.Vect
+34:import Data.List.Elem
+35:import Decidable.Equality

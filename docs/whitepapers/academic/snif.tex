@@ -3,6 +3,11 @@
 %
 % SNIFs: Safer Native Implemented Functions for the BEAM via WebAssembly Sandboxing
 % Prepared for Zenodo deposit.
+%
+% Revision for 1.1.0 (December 2026), DRAFT. Every claim rests on merged work
+% (all PENDING markers resolved after #128 and #133 merged); the owner reviews
+% before any submission. The committed
+% snif.pdf is the April deposit and is deliberately not regenerated here.
 
 \documentclass[11pt,a4paper]{article}
 
@@ -25,6 +30,8 @@
 \newtheorem{definition}{Definition}
 \newtheorem{theorem}{Theorem}
 \newtheorem{observation}{Observation}
+\newtheorem{claim}{Claim}
+
 
 %%% Listings %%%
 \definecolor{codegreen}{rgb}{0,0.5,0}
@@ -79,14 +86,14 @@
 \author{Jonathan D.A. Jewell\\
         \small The Open University\\
         \small \texttt{j.d.a.jewell@open.ac.uk}}
-\date{April 2026}
+\date{April 2026; revised December 2026 (draft for release 1.1.0)}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
 Native Implemented Functions (NIFs) in the BEAM virtual machine (Erlang/OTP,
-Elixir) offer near-zero-overhead access to native code, but carry an
+Elixir) give Erlang and Elixir code direct access to native code, but carry an
 inescapable risk: any crash in a NIF kills the entire VM process, defeating
 the BEAM's celebrated fault-isolation guarantees. Dirty NIFs address scheduling
 fairness but provide no crash isolation. Port-based solutions achieve isolation
@@ -97,11 +104,21 @@ code to WebAssembly, loads it through an embedded Wasmtime runtime (via the
 reason\}} tuples before they reach the BEAM scheduler. We provide an empirical
 evaluation across three Zig optimisation modes and five failure categories,
 show the compiled WASM instructions that explain each result, and demonstrate
-11 passing integration tests in which the BEAM process survives every trap
-class. We identify a critical mode invariant---\textit{ReleaseSafe} must be
-used; \textit{ReleaseFast} converts undefined behaviour into silent wrong
-answers---and connect the architecture to the typed-wasm level framework, where
-Level-5 bounds proofs eliminate the need for runtime checks entirely.
+integration tests in which the BEAM process survives every trap class (11 in
+the original evaluation; 58 ExUnit tests on the current main branch). We
+identify a critical mode invariant---\textit{ReleaseSafe} must be used;
+\textit{ReleaseFast} converts undefined behaviour into silent wrong
+answers---and connect the architecture to the typed-wasm level framework,
+where Level-5 bounds proofs remove the out-of-bounds class of runtime checks.
+
+This revision adds a pooled host that re-instantiates the guest on every call
+with a fuel budget, a Rust guest beside the Zig one, a pinned Wasmtime host
+with no WASI, and a proof ledger. The ledger lists every statement with its
+checker and status, with a receipt where the check has been run, and counts them against a fixed denominator: on main, 27
+rows, of which 21 are proven, 2 tested only and 4 open. The isolation theorem
+is proven in Agda \emph{conditional on} a hypothesis that the runtime is
+faithful to the WebAssembly semantics. That Wasmtime satisfies the hypothesis
+is not proven.
 \end{abstract}
 
 \tableofcontents
@@ -134,16 +151,16 @@ Two workarounds exist in the ecosystem:
         streams. True crash isolation is achieved---if the external process
         dies, the BEAM port detects it and the supervisor can restart. However,
         a Port is not a NIF: it requires serialisation, an OS process boundary,
-        and process-spawn overhead. The performance profile is categorically
-        different.
+        and a separate process to spawn and supervise.
 \end{enumerate}
 
 We ask: is there a middle ground that provides genuine crash isolation without
-the full overhead of a process boundary?
+a process boundary?
 
 \subsection{Contribution}
 
-This paper makes four contributions:
+This paper makes four contributions, and the December 2026 revision adds a
+fifth (\S\ref{sec:verification}):
 
 \begin{enumerate}
   \item An architecture (\S\ref{sec:architecture}) in which Zig source is
@@ -167,9 +184,16 @@ This paper makes four contributions:
 
   \item A connection to the typed-wasm progressive level framework
         (\S\ref{sec:typed-wasm}): Level-5 bounds proofs eliminate the
-        entire class of OOB failures at the type level, removing the
-        need for runtime checks and making the ReleaseSafe/ReleaseFast
-        distinction moot for verified code.
+        class of OOB failures at the type level. They do not cover
+        overflow or division, so they do not by themselves make
+        ReleaseFast safe (\S\ref{sec:typed-wasm}).
+
+  \item A proof ledger (\S\ref{sec:verification}). It states what is checked
+        and by which tool, for the isolation model (Agda), the ABI records
+        and the buffer contract (Idris2), and the Rust guest (Creusot, Verus,
+        Kani). Each row has a status, and a receipt where the check has been
+        run; the census is counted
+        against a fixed denominator.
 \end{enumerate}
 
 \subsection{Artefacts}
@@ -177,7 +201,7 @@ This paper makes four contributions:
 All code, WASM binaries, Elixir tests, and the full test output are available
 at:
 \begin{center}
-  \url{https://github.com/hyperpolymath/snif}
+  \url{https://github.com/hyperpolymath/snifs}
 \end{center}
 
 %%% 2. Background %%%
@@ -250,12 +274,12 @@ through \texttt{wasmex}. The full stack is:
 \toprule
 \textbf{Layer} & \textbf{Technology} \\
 \midrule
-Interface contract & Idris2 ABI (dependent type proofs) \\
-Native implementation & Zig source (\texttt{src/*.zig}) \\
-Compilation target & \texttt{wasm32-freestanding} \\
-Optimisation mode & \textbf{ReleaseSafe} (invariant; see \S\ref{sec:mode-invariant}) \\
-WASM runtime & Wasmtime (embedded via Rustler NIF) \\
-Elixir interface & \texttt{wasmex 0.14} GenServer \\
+Interface contract & Idris2 ABI records (\S\ref{sec:verification}) \\
+Native implementation & Zig (\texttt{zig/src/*.zig}) or Rust (\texttt{rust/crates}) \\
+Compilation target & \texttt{wasm32-freestanding} / \texttt{wasm32-unknown-unknown} \\
+Optimisation mode & \textbf{ReleaseSafe} for Zig (invariant; see \S\ref{sec:mode-invariant}) \\
+WASM runtime & Wasmtime 51.0.0, Cranelift only, no WASI (ADR~0006) \\
+Elixir interface & \texttt{Snif.Pool} over a source-built Wasmex fork \\
 BEAM integration & OTP call returning \texttt{\{:ok, v\}} or \texttt{\{:error, trap\}} \\
 \bottomrule
 \end{tabular}
@@ -277,12 +301,11 @@ Crash isolation       & None (VM dies)      & WASM sandbox          & OS process
 On guest fault        & VM terminates       & \texttt{\{:error, trap\}} & Port closes \\
 Supervisor recovery   & Impossible          & Automatic             & Via port supervisor \\
 Call syntax           & Normal              & Normal                & Binary protocol \\
-Per-call overhead     & $\sim$0             & WASM bounds + GenServer & OS fork + serialisation \\
 Data marshalling      & C types via erl\_nif & Numeric direct; binary via \texttt{Wasmex.Memory} & Byte stream \\
 Process boundary?     & No                  & No                    & Yes \\
 \bottomrule
 \end{tabular}
-\caption{NIF vs SNIF vs Port: isolation, overhead, and call model.}
+\caption{NIF vs SNIF vs Port: isolation and call model.}
 \label{tab:comparison}
 \end{table}
 
@@ -335,11 +358,45 @@ end
 Each call receives a fresh WASM instance, providing per-call memory isolation
 in addition to crash isolation.
 
+\paragraph{The pooled host (current).}
+The listing above is the per-call model used in the original evaluation
+(ADR-003). The current host, \texttt{Snif.Pool}, compiles the module once at
+warm-up and keeps long-lived workers. Each call still re-instantiates the
+guest (\texttt{Wasmex.Instance.new}), so the guest's data segments and globals
+are reset before every call, and no guest state carries between calls. Each
+instance gets a fuel budget, so a runaway guest is trapped rather than left
+to hang a worker. A wall-clock timeout on the reply is the backstop. The
+result type separates the outcomes: a guest trap, fuel exhaustion, a timeout,
+a load failure, an export outside the whitelist, an unavailable pool, and,
+for the buffer interface, an allocation the guest refused (A4).
+
+\paragraph{The host runtime.}
+The original evaluation used the precompiled \texttt{wasmex} 0.14.0 NIF. Its
+bundled Wasmtime (39.0.1) lies in the range of two critical aarch64
+sandbox-escape advisories (GHSA-xx5w-cvp6-jv83, GHSA-jhxm-h53p-jm7w). The
+current host is a source-built Wasmex fork pinned to Wasmtime 51.0.0, with
+Cranelift as the only compiler and without the WASI crates (ADR~0006). CI
+checks the resolved dependency tree for both properties on x86-64 and aarch64.
+
+\paragraph{Buffers.}
+Numbers cross the boundary directly. Arrays cross as a \texttt{(ptr,len)}
+pair into guest memory: the host asks the guest's \texttt{snif\_alloc} for a
+block, writes the values, calls the kernel, reads the result and frees the
+block. \S\ref{sec:verification} states what that pair is allowed to mean, and
+reports a guest that did not meet it.
+
 %%% 4. Empirical Evaluation %%%
 \section{Empirical Evaluation}
 \label{sec:evaluation}
 
 \subsection{Experimental setup}
+
+The tables in this section are from the original evaluation (April 2026). CI
+now runs the same suite on every change on x86-64 and aarch64, with Zig
+0.15.1, OTP 28.3 and Elixir 1.19.4 against the pinned host described in
+\S\ref{sec:architecture}. On main that suite is 58 ExUnit tests, all passing
+(receipt \texttt{verification/receipts/2026-12-01-zig-region/full-suite.txt}).
+The original setup was:
 
 \begin{itemize}
   \item \textbf{Platform:} Fedora Linux 43, x86-64
@@ -524,7 +581,7 @@ optimise as if the array access never happened:
 No memory access occurs. No trap fires. The function returns 0. The BEAM
 receives \texttt{\{:ok, [0]\}} and has no indication that anything went wrong.
 
-\begin{theorem}[SNIF Crash Isolation]
+\begin{claim}[SNIF crash isolation; argued, not proved]
 \label{thm:isolation}
 Let $f$ be a Zig function compiled to \texttt{wasm32-freestanding} with
 \texttt{-OReleaseSafe} and loaded via \texttt{wasmex}. For any call to $f$
@@ -535,9 +592,9 @@ native NIF:
   \item the BEAM scheduler continues executing;
   \item all other Elixir/Erlang processes are unaffected.
 \end{enumerate}
-\end{theorem}
+\end{claim}
 
-\begin{proof}[Proof sketch]
+\begin{proof}[Argument]
 Wasmtime registers \texttt{SIGSEGV} and \texttt{SIGILL} signal handlers
 covering the WASM linear memory region \textit{before} executing any guest
 code (confirmed: \texttt{wasmtime::Config} documentation; see also the
@@ -561,6 +618,20 @@ Tables~\ref{tab:cli-results}--\ref{tab:disasm} confirms the mechanism
 end-to-end on Wasmtime 43.0.0 / OTP 28.
 \end{proof}
 
+This is an argument from documentation and observation, not a proof. Its
+mechanised counterpart is the Agda theorem \texttt{Model.isolation} (ledger
+row SEC-1, \S\ref{sec:verification}). It takes the runtime as a hypothesis,
+\texttt{FaithfulRuntime}. Under it, every step of the runtime continues,
+returns or traps (no stuck state), and a step internal to the guest leaves
+the host state unchanged. The host also sees a guest fault only through a
+redaction function. From this the theorem derives three things. Each call's
+verdict is either a value or a trap. The host is still alive after the call.
+And no function uniform in the answer type can extract an answer from a
+verdict. That Wasmtime satisfies
+\texttt{FaithfulRuntime} is ledger row SEC-1-TCB. It is open and is not
+required for release 1.1.0; the trusted base is therefore Wasmtime itself.
+
+
 \begin{observation}
 In \textit{ReleaseFast}, Zig undefined behaviour collapses to silent incorrect
 return values, not crashes. \texttt{unreachable} and \texttt{@panic} still
@@ -573,8 +644,8 @@ category: the optimizer removes the offending operation entirely.
 \begin{definition}[The ReleaseSafe invariant]
 A SNIF must be compiled with \texttt{-OReleaseSafe}. Any other optimisation
 level either sacrifices the trap-on-violation guarantee
-(\textit{ReleaseFast}/\textit{ReleaseSmall}) or incurs avoidable overhead
-(\textit{Debug}).
+(\textit{ReleaseFast}/\textit{ReleaseSmall}) or is a debug build not
+intended for deployment (\textit{Debug}).
 \end{definition}
 
 %%% 6. Connection to Typed-WASM %%%
@@ -589,18 +660,21 @@ module that satisfies Level 5 cannot generate an OOB trap at runtime.
 
 This has a direct consequence for SNIFs: if the Idris2 ABI layer proves that
 all array indices are in-bounds before the Zig implementation is compiled,
-then both the ReleaseSafe runtime check and the ReleaseFast UB risk are
-eliminated at the type level. The mode invariant (\S\ref{sec:mode-invariant})
-becomes vacuously satisfied---there is no UB to exploit.
+then the ReleaseSafe bounds check and the ReleaseFast OOB risk are both
+eliminated at the type level, \emph{for out-of-bounds access only}.
 
-The SNIF architecture therefore admits two operating regimes:
+The original version of this section went further and said a Level-5 SNIF
+could use \textit{ReleaseFast}. That does not follow. Bounds proofs say
+nothing about integer overflow or division by zero, and both become silent
+wrong answers under ReleaseFast (Table~\ref{tab:cli-results}). Removing the
+mode invariant would need proofs that cover every class of undefined
+behaviour the compiler exploits, not only bounds. Until such proofs exist,
+\textit{ReleaseSafe} remains mandatory for every SNIF.
 
-\begin{itemize}
-  \item \textbf{Verified SNIF} (Level 5+): Idris2 ABI proofs eliminate OOB at
-        the type level; \textit{ReleaseFast} is safe.
-  \item \textbf{Runtime-checked SNIF} (Level 1--4): No static bounds proofs;
-        \textit{ReleaseSafe} is mandatory.
-\end{itemize}
+The buffer contract of \S\ref{sec:verification} (ABI-6) is a first,
+concrete instance of a Level-5-style statement for SNIFs. It says which
+\texttt{(ptr,len)} pairs a guest may honour; it is a contract on the guest,
+proven about the contract, and each guest must still be shown to meet it.
 
 Levels 7--10 of the typed-wasm framework (aliasing, effects, lifetime,
 linearity) are also relevant: Level 10 (linearity via Idris2 QTT) provides
@@ -609,20 +683,160 @@ passed across the SNIF boundary---file descriptors, memory allocations, and
 Erlang resources (\texttt{enif\_make\_resource}) benefit from exactly-once
 semantics guaranteed at the type level.
 
-%%% 7. Limitations and Future Work %%%
+%%% 7. Verification status %%%
+\section{Verification Status}
+\label{sec:verification}
+
+The repository keeps a proof ledger (\texttt{PROOF-STATUS.adoc}). Each row
+names one statement, the checker, a status and, where the check has been
+run, a receipt: the checker's own output, with the tool version and planted
+mutations that the checker must refuse. Rows not re-run in the recorded
+session (ABI-C, GAP-1b) and open rows have no receipt; an open row names work
+still to do. Status is one of \emph{proven}, \emph{tested-only},
+\emph{argued} or \emph{open}. A conditional proof states its hypothesis in
+the row. The ledger counts rows against a fixed denominator rather than
+reporting percentages.
+
+\subsection{Census on main}
+
+On the main branch the ledger has 27 rows: 21 proven, 2 tested only, 0
+argued and 4 open (Table~\ref{tab:census}). The three theory rows (DOM-1,
+SEC-1, MODEL-1r) are checked in Agda; none has a Rocq or Lean recheck yet.
+Three proven rows are bounded model checks that hold up to stated sizes
+(KANI-3, KANI-4, RUST-2). KANI-1 and KANI-2 are Kani checks over every value
+of their input types. The Creusot, Verus, Idris2, Lean and Agda rows are
+deductive proofs.
+
+\begin{table}[h]
+\centering
+\begin{tabularx}{\textwidth}{lXll}
+\toprule
+\textbf{Row} & \textbf{Statement (paraphrase)} & \textbf{Checker} & \textbf{Status} \\
+\midrule
+ABI-1--5, ABI-7a & Pointer, layout and platform facts; the 8 scalar and 7 buffer
+  export records are well formed & Idris2 & proven \\
+ABI-6 & The \texttt{(ptr,len)} buffer contract at byte level
+  (\S\ref{sec:abi6}) & Idris2 & proven, conditional \\
+TP-1 & Well-formedness of the trap-kind type & Idris2 & proven \\
+TP-2 & Functor and monad laws for the result type (17 theorems) & Lean 4 & proven \\
+DOM-1 & A verdict is a value or a refusal; no uniform extractor of an answer
+  from a verdict & Agda & proven \\
+SEC-1 & \texttt{Model.isolation} (\S\ref{sec:mode-invariant}) & Agda &
+  proven, conditional \\
+MODEL-1r & Allocation failure is its own trap origin & Agda &
+  proven, conditional \\
+KANI-1, KANI-2 & \texttt{checked\_add} is exact or \texttt{None}; the empty
+  sum is 0 & Kani & proven \\
+RUST-1a, RUST-1b & Rust guest contracts for \texttt{snif-logic} & Creusot;
+  Verus & proven \\
+KANI-3, KANI-4 & The f32 kernels are the IEEE left fold and product
+  & Kani & proven, bounded \\
+RUST-2 & Rust guest buffer regions and allocation registry & Kani &
+  proven, bounded \\
+GATE-1a, GATE-1b & The signature comparison behind ABI-C & Creusot; Verus
+  & proven \\
+ABI-C & The Idris2 records agree with the compiled guests' exports &
+  signature comparison & tested only \\
+GAP-1b & Metamorphic tests of the scalar kernels & ExUnit & tested only \\
+SEC-1-TCB & Wasmtime satisfies \texttt{FaithfulRuntime} & Rocq & open \\
+ABI-6-REF & ABI-6 refines the estate's abstract guest-region rule &
+  Idris2 / Agda & open \\
+ABI-7b & Records for the FFT guest and both Rust guests & Idris2 & open \\
+RUST-2r & The bump allocator itself and the wasm32 build & Kani & open \\
+\midrule
+\multicolumn{3}{l}{\textbf{Total}: 27 rows} & 21 / 2 / 4 \\
+\bottomrule
+\end{tabularx}
+\caption{The proof ledger on main (proven / tested only / open).}
+\label{tab:census}
+\end{table}
+
+\subsection{Results added for release 1.1.0}
+
+\begin{itemize}
+  \item \textbf{Rust guest contracts (RUST-1a, RUST-1b, KANI-3, KANI-4).}
+        Creusot~0.15.0 proves that \texttt{fib} returns the Fibonacci number
+        or \texttt{None} exactly on \texttt{i64} overflow, that
+        \texttt{checked\_add} is exact or \texttt{None}, and that the f32
+        kernels cannot panic. Verus proves the same integer statements, and
+        states the f32 kernels through vstd's uninterpreted IEEE relations.
+        These are deductive proofs. Two Kani harnesses show the f32 sum is
+        bit-equal to the IEEE left fold and each scaled element to the IEEE
+        product, for slices of up to three finite values; those two are
+        bounded.
+  \item \textbf{Rust unsafe sites (RUST-2).} The Rust guest's buffer
+        interface is a typed region over an allocation registry. Five Kani
+        harnesses show that every region access stays inside one live block
+        and that a region is exclusive. They also show that freed or
+        mismatched blocks give no region, and that blocks are aligned and
+        disjoint. These results are \emph{bounded}: two registry entries,
+        blocks of at most 16 bytes and regions of at most four values. The
+        allocator itself and the wasm32 build are still open (RUST-2r).
+  \item \textbf{Allocation failure (MODEL-1r).} The Agda model gains an
+        allocation step. When \texttt{snif\_alloc} returns 0, the call ends
+        in its own trap origin, no kernel runs, and the host stays alive. The
+        proof has the same \texttt{FaithfulRuntime} condition as SEC-1.
+  \item \textbf{The buffer contract (ABI-6).}\label{sec:abi6} In Idris2 at
+        byte level, a region exists only for a 4-aligned range that lies
+        wholly inside one live block of the guest's table, and only when that
+        block is not already lent. The checked theorems say three things.
+        Every byte a region touches is in its block and, for a well-formed
+        table, in memory. Reading after writing returns the values written. A
+        write changes no byte outside its block, and, if the allocator keeps
+        blocks disjoint, no byte of any other block. Unaligned, uncontained,
+        freed and lent ranges cannot be made into a region; a region made
+        earlier is not invalidated by a later free, so keeping regions current
+        is the caller's job. The 4-byte f32 codec is a trusted hypothesis
+        (\texttt{decode (encode x) = x}); Idris2 has no IEEE f32. A refused
+        region traps, and the host sees \texttt{\{:error, \{:trap, \_\}\}}.
+  \item \textbf{A guest that did not meet it.} A probe of the Zig buffer
+        guest found that it honoured \texttt{(ptr,len)} pairs outside any
+        live block. It read a neighbour's data past the end of a block, read
+        stale data after a free, and read zeros at addresses it had never
+        allocated. None of this escapes WebAssembly memory, so BEAM isolation
+        is not affected. It is a soundness hole in the guest's own answers,
+        and the type-level isolation result does not see it. The fix keeps a
+        block table in the guest and traps on any range outside a live block.
+        It is tested, not proven: 22 tests in both build modes, 15 of which
+        fail on the old guest.
+  \item \textbf{Python gates replaced (GATE-1a, GATE-1b).} The signature
+        comparison behind ABI-C is now a Rust crate. Its comparison function
+        is proven by Creusot and by Verus; ABI-C itself remains a test.
+\end{itemize}
+
+\subsection{What the trusted base is}
+
+Three things are trusted rather than proven. The first is Wasmtime's
+faithfulness to the WebAssembly semantics (SEC-1-TCB, open; not required for
+release 1.1.0). The second is the f32 codec in ABI-6. The third is that each
+guest meets the buffer contract: the Rust guest by bounded model
+checking, the Zig guest by tests (on main since \#135). A relation from ABI-6 to the estate's abstract
+guest-region rule (standards, \texttt{GuestRegion.agda}) is half done: the
+direction that every SNIFs region is valid there is proven against a copy of
+the abstract definitions, checked by inspection only, and agreement of reads
+and writes is open (ABI-6-REF).
+
+%%% 8. Limitations and Future Work %%%
 \section{Limitations and Future Work}
 
 \paragraph{Performance.}
-We have not benchmarked SNIF call overhead against raw NIFs. WASM adds
-bounds-checking and the wasmex GenServer dispatch. Per-call instance creation
-(as in our demo) is intentionally simple but not optimal; a persistent-instance
-model would amortise startup costs.
+This paper makes no performance claims. Performance characterisation is
+forthcoming as a separate benchmark report, with its full method: pool sizes,
+both guest languages (Zig and Rust), the pinned host (Wasmtime 51.0.0),
+median-of-at-least-five runs, and a raw-NIF baseline.
 
 \paragraph{Data marshalling.}
-Our evaluation uses only numeric (\texttt{i32}/\texttt{i64}) arguments.
-Complex data (binaries, Erlang terms, structs) requires \texttt{Wasmex.Memory}
-pointer passing with explicit layout. This is supported by the architecture
-but not demonstrated here.
+Only numbers and flat f32 arrays cross the boundary. BEAM terms, resources
+and zero-copy binaries are out of scope by design. The array path copies
+into and out of guest memory, and its contract is ABI-6 (\S\ref{sec:abi6}).
+
+\paragraph{Open proof obligations.}
+Four rows are open on main (Table~\ref{tab:census}): SEC-1-TCB, ABI-6-REF,
+ABI-7b and RUST-2r. The most consequential
+are SEC-1-TCB, which would discharge the runtime hypothesis, and the
+read/write half of the ABI-6 refinement. The Kani results for the Rust guest (the
+unsafe sites and the f32 fold) are bounded; its Creusot and Verus contract
+proofs are not. No theory row has a second, independent checker yet.
 
 \paragraph{Panic-attacker integration.}
 The panic-attacker static analysis tool is being extended (v2.5.0 roadmap) with
@@ -632,9 +846,10 @@ checks, and Zig NIF implementations that lack explicit guards at the SNIF
 boundary, could be detected before compilation.
 
 \paragraph{Idris2 ABI formalisation.}
-The Idris2 ABI layer (\texttt{src/abi/}) is currently sketched rather than
-implemented. Formalising the ABI contract and deriving the Zig FFI from it
-automatically would complete the verification chain.
+The Idris2 ABI layer is no longer a sketch: the export records and their
+well-formedness are proven (ABI-1--5, ABI-7a), and a test compares them with
+the compiled guests (ABI-C). The Zig and Rust code is still written by hand
+against those records rather than derived from them.
 
 \paragraph{WASI target.}
 Our WASM modules use \texttt{wasm32-freestanding}. The WASI target provides a
@@ -644,12 +859,6 @@ require filesystem or network access.
 
 %%% 8. Related Work %%%
 \section{Related Work}
-
-\paragraph{Robustifying NIFs.}
-Aronis et al.\ surveyed NIF crash patterns in Hex packages~\cite{nif-safety-2018}; OOB
-memory access and null pointer dereference were the dominant categories.
-Our work directly addresses this class with a sandboxing primitive rather than
-coding-discipline recommendations.
 
 \paragraph{WASM as a sandboxing layer.}
 Lucet (Fastly, now archived) and Wasmtime (Bytecode Alliance) have been used
@@ -678,7 +887,9 @@ isolation for BEAM NIFs. Every failure mode we tested---OOB array access,
 explicit \texttt{unreachable}, \texttt{@panic}, integer overflow, and
 divide-by-zero---produces a catchable \texttt{\{:error, reason\}} tuple in
 Elixir under \textit{ReleaseSafe} compilation. The BEAM process remains alive
-after every trap. 11 integration tests confirm this end-to-end on OTP 28.
+after every trap. 11 integration tests confirmed this end-to-end on OTP 28 in
+the original evaluation; the suite on main is now 58 tests, run on x86-64 and
+aarch64.
 
 The critical invariant is compilation mode: \textit{ReleaseSafe} converts all
 Zig safety violations into WASM \texttt{unreachable} instructions;
@@ -686,14 +897,21 @@ Zig safety violations into WASM \texttt{unreachable} instructions;
 with silent wrong answers. We have provided disassembled WASM evidence for
 both cases.
 
+The isolation claim is now also a mechanised theorem (SEC-1), conditional on
+a stated hypothesis about the runtime; that Wasmtime meets the hypothesis is
+open. The buffer contract that says what a guest may do with a
+\texttt{(ptr,len)} pair is proven at byte level, and it has already found one
+guest that did not meet it, since fixed.
+
 The SNIF architecture---Idris2 ABI $\rightarrow$ Zig source
 $\rightarrow$ \texttt{wasm32-freestanding} (ReleaseSafe) $\rightarrow$
-wasmex $\rightarrow$ BEAM---is implementable today with available tools and
-published library releases. The connection to typed-wasm Level 5 proofs offers
-a path to eliminating the runtime-check overhead entirely for verified code.
+Wasmtime (pinned, via a Wasmex fork) $\rightarrow$ BEAM---is implementable
+today with available tools. Typed-wasm Level-5 proofs offer a path to removing
+the bounds checks for verified code, but not the other runtime checks
+(\S\ref{sec:typed-wasm}).
 
 \bigskip
-\noindent\textit{Code and data}: \url{https://github.com/hyperpolymath/snif}
+\noindent\textit{Code and data}: \url{https://github.com/hyperpolymath/snifs}
 
 %%% References %%%
 \begin{thebibliography}{9}
@@ -702,14 +920,6 @@ a path to eliminating the runtime-check overhead entirely for verified code.
 Jonathan D.A. Jewell.
 \newblock Typed-WASM: Progressive Type Safety for WebAssembly Linear Memory.
 \newblock Zenodo, 2026. DOI: \href{https://doi.org/10.5281/zenodo.19329508}{10.5281/zenodo.19329508}
-
-\bibitem{nif-safety-2018}
-Fred Hebert.
-\newblock \textit{Erlang in Anger}, Chapter 7: Reading Crash Dumps.
-\newblock Self-published, 2014. \url{https://www.erlang-in-anger.com/}
-\newblock (Survey of NIF crash patterns and their consequences for BEAM
-  process survival; OOB memory access and null pointer dereference are
-  the dominant categories.)
 
 \end{thebibliography}
 

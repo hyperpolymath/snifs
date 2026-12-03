@@ -8,12 +8,17 @@ on:
 permissions: read-all
 jobs:
   release:
+    # Creating a release needs a writable token. The workflow-level read-all
+    # leaves GITHUB_TOKEN read-only, so the release step would be refused.
+    # This job gets exactly contents: write and nothing else.
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@a06a81a03ee405af7f2048a818ed3f03bbf83c7b # v2.5.0
+        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
           files: |
             docs/whitepapers/academic/snif.pdf

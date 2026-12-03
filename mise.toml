@@ -1,5 +1,6 @@
 [tools]
 # Language runtimes
+node = "latest"
 rust = "latest"
 zig = "latest"
 bun = "1.4"
@@ -11,6 +12,8 @@ go-task = "latest"
 just = "latest"
 
 # Formatting & Linting
+gofmt = "latest"
+prettier = "latest"
 shfmt = "latest"
 stylua = "latest"
 
@@ -32,16 +35,7 @@ gnu-grep = "latest"
 # Task runner alias
 [alias]
 task = "go-task"
-
-# Runnable tasks (mise reads [alias] as tool aliases, not commands).
-[tasks.build]
-run = "just build-wasm"
-
-[tasks.test]
-run = "just test-demo"
-
-[tasks.lint]
-run = "bun install --frozen-lockfile && bunx --no-install --bun prettier --check ."
-
-[tasks.fmt]
-run = "bun install --frozen-lockfile && bunx --no-install --bun prettier --write ."
+build = "cargo build --release || npm run build || go build"
+test = "cargo test || npm test || go test ./..."
+lint = "prettier --check ."
+fmt = "prettier --write ."

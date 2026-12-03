@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: MPL-2.0
+# Copyright (c) Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>
+#
+# snif-gates: the repository's two CI gates, in Rust (they replace the former
+# Python scripts). Host-side tooling only: not part of any guest, never built
+# into a .wasm the BEAM loads.
+#   abi-conformance : the built .wasm exports vs the Idris2 ABI models
+#   assert-safer    : the discriminating assertions over benches/snif_eval.sh
+# The comparison in src/compare.rs has no dependencies and is checked by
+# Creusot and Verus (rust/verify/).
+[package]
+name = "snif-gates"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+wasmparser = { version = "0.263", default-features = false, features = ["std", "validate", "features"] }
+serde_json = "1"
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+# Tests write their wasm modules as WAT text.
+wat = "1"
