@@ -47,6 +47,9 @@ cd demo && mix deps.get && mix test    # demo, metamorphic, host and pool suites
 
 == Check the Proofs
 
+Prerequisite: `just abi-conformance` and `just eval` run Julia scripts, so install Julia 1.11+
+first. With Nix, enter `nix shell nixpkgs#julia-bin` and run the recipes inside that shell.
+
 [source,bash]
 ----
 just proof-check-all      # Idris2 ABI + Lean4 API + Agda SEC-1 + dangerous-pattern scan
