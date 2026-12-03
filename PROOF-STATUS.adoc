@@ -5,11 +5,14 @@
 This ledger is the current record. Each row carries three separate
 fields: a status token, a correspondence state (theory rows only) and a
 Proof Witness Grade (theory rows only). A row says a check passed only
-where a file in `+verification/receipts/2026-11-30/+` shows it. All
-receipts were made against commit `+0bc6d60+` (main after #124), except
+where a receipt file shows it. Each receipt directory has its own
+provenance. The receipts in `+verification/receipts/2026-11-30/+` (`+R/+`)
+were made against commit `+0bc6d60+` (main after #124), except
 `+idris2.txt+`, which was made at `+53471fb+` (the first docs-only commit
-of this branch). Between the two, `+verification/proofs/idris2/+` is
-identical; `+idris2.txt+` records the check.
+of that branch); between the two, `+verification/proofs/idris2/+` is
+identical. `+R1/+` was made on the #127 branch, `+R2/+` on the #126 branch,
+`+M/agda.txt+` at `+5c3c5f7+` plus the #133 branch,
+`+G/+` on the #132 branch and `+B/+` on the #134 branch; the Rows section gives the details.
 
 *Policy source.* The verifier split below follows PROOF-POLICY §1 as
 stated in the 2026-11-30 work brief and in the estate proof-craft
@@ -23,10 +26,13 @@ that read it. Anything below that depends on its exact wording is marked.
 [cols="2,2,3",options="header"]
 |===
 |Obligation |Policy home |In this repo today
-|First-party Rust behaviour |Creusot (Pearlite) and Verus |Neither is
-used. Two Kani harnesses cover safe code in `+snif-logic+` (RUST-1 open)
-|Rust unsafe code and FFI |Kani |0 of 14 allowed-unsafe sites have a
-harness (RUST-2 open)
+|First-party Rust behaviour |Creusot (Pearlite) and Verus |Both check
+`+snif-logic+` (RUST-1a, RUST-1b, #127). Neither gives f32 an IEEE value;
+Kani covers those values for bounded inputs (KANI-3, KANI-4). Not yet in CI
+|Rust unsafe code and FFI |Kani |Of 13 allowed-unsafe items, 3 are covered
+by Kani harnesses and 1 by a harness on its arithmetic only; the other 9 are
+`+#[unsafe(no_mangle)]+` attributes with no unsafe operation (RUST-2,
+RUST-2r, #126)
 |APIs, ABIs, engineering invariants |Idris2 |7 Idris2 files. One Lean
 file (`+ApiTypes.lean+`) also states engineering facts (TP-2-HOME open)
 |Theory |Agda, rechecked in Rocq and Lean |2 Agda files. No Rocq or Lean
@@ -35,7 +41,14 @@ recheck exists (THY-RECHECK open)
 
 ==== Rows
 
-`+R/+` stands for `+verification/receipts/2026-11-30/+`. The statement
+`+R/+` stands for `+verification/receipts/2026-11-30/+`, `+R1/+` for
+`+verification/receipts/2026-11-30-rust-1/+` (RUST-1 rows, made against
+the #127 branch; the shipped source is identical on `+main+`), `+R2/+`
+for `+verification/receipts/2026-11-30-rust-2/+` (RUST-2 rows, made against
+the #126 branch), `+G/+` for `+verification/receipts/2026-12-01-gates/+`
+(the gate crate rows), `+M/+` for `+verification/receipts/2026-12-01-model-1r/+`
+(the MODEL-1r row), and `+B/+` for `+verification/receipts/2026-12-01-abi-6/+`
+(the ABI-6 rows). The statement
 column quotes or paraphrases the proposition, not the theorem's name.
 
 [cols="1,4,2,1,2,2,2",options="header"]
@@ -109,52 +122,147 @@ Verus) |`+proven+` |n/a |n/a |`+R/kani.txt+`
 |n/a |n/a |`+R/kani.txt+`
 
 |ABI-C |The Idris2 spec records agree with the exports of the compiled
-Zig guests (`+just abi-conformance+`) |signature comparison |`+tested-only+`
-|n/a |n/a |*Not run* — the gate on main is Python (see below)
+Zig guests (`+just abi-conformance+`): every spec has a decoded export with
+the same name and types, every export is specified, no name repeats |gate
+run (`+rust/crates/snif-gates+`) |`+tested-only+` |n/a |n/a
+|`+G/gate-real.txt+` (15 specs pass; a planted drift fails)
+
+|GATE-1a |`+conforms(m, x)+` in `+snif-gates/src/compare.rs+` returns true
+exactly when model and export names are each unique, every spec is matched
+by a decoded export with equal name, parameter types and result types, and
+every export name is in the model |Creusot 0.15.0 / Why3 1.8.2
+(engineering, safe Rust) |`+proven+` |n/a |n/a |`+G/creusot.txt+`
+
+|GATE-1b |The same statement for the same function |Verus 0.2026.11.05 /
+Z3 4.16.0 (engineering, safe Rust) |`+proven+` |n/a |n/a
+|`+G/verus.txt+`
 
 |GAP-1b |Metamorphic behaviour tests of the scalar kernels |ExUnit
 |`+tested-only+` |n/a |n/a |*Not run* in this session
 
-|SEC-1-TCB |`+wasmtime ⊨ FaithfulRuntime+` |Rocq (WasmCert-Coq)
-|`+open+` |n/a |n/a |none
+|SEC-1-TCB |`+wasmtime ⊨ FaithfulRuntime+`. *Not critical for v1* (owner
+ruling, 2026-12-01): v1 states the trust boundary in the theorem's type
+(`+(rt : FaithfulRuntime)+`); the Rocq/WasmCert discharge is v2. Even
+after v2, the gap between the WasmCert specification and wasmtime's
+compiled code remains |Rocq (WasmCert-Coq) |`+open+` |n/a |n/a |none
 
-|ABI-6 |Buffer marshalling round-trip and in-bounds |Idris2 |`+open+`
-|n/a |n/a |none
+|ABI-6 |`+ABI/Region.idr+`, at byte level (owner ruling, option C): a
+`+Region+` exists only over a live, unlocked block of the guest's table that
+contains the whole range `+[addr, addr + 4n)+`, with `+addr+` 4-aligned.
+`+regionInBounds+`: every byte a region touches is inside its block and,
+for a well-formed table (`+WellFormed ms tbl+`), inside memory; `+regionRoundTrip+`: read after write gives the values back;
+`+regionFrame+`: a write changes no byte outside its block; `+refuseUnaligned+`,
+`+refuseOutside+`, `+noRegionAfterFree+`, `+noRegionOverLocked+`: no region
+for an unaligned or uncontained range, a freed block or a lent block. These
+refusals are about *making* a region against the table and lock list given: a
+region made earlier is not invalidated by a later free or lock, so keeping
+regions current is the caller's job (each guest holds a region for one call).
+*Allocator obligation:* `+Disjoint tbl+` (distinct live blocks do not
+overlap); `+crossBlockFrame+`: under it, a write changes no byte of any other
+live block. Zig meets the obligation by test (#135, merged as `+4e08bec+`), Rust
+by RUST-2. *Refusal modes:* a region refusal is `+refusal: trap+` (host sees
+`+{:error, {:trap, _}}+`); the allocator is `+refusal: value+` (`+snif_alloc+`
+returns 0, host sees `+{:error, {:alloc_failed, bytes}}+`). Both are total: a
+refused call writes nothing (Zig: decided before the loop; #135 test "a range
+past its block, into the neighbour, traps").
+*Trusted:* `+F32Codec+`, the 4-byte little-endian f32 codec
+(`+decode (encode x) = x+`), a record hypothesis, not proved. *Code:* the
+Rust guest's `+F32Region+` checks this contract (RUST-2, bounded). The Zig
+buffer guest did not (`+B/zig-probe.txt+`); since #135 it checks it, *tested,
+not proven*: 22 tests in both build modes, 15 of which fail on the old guest
+(`+verification/receipts/2026-12-01-zig-region/+`)
+|Idris2 (engineering) |`+proven+` (conditional on `+F32Codec+`) |n/a |n/a
+|`+B/idris2.txt+`
+
+|ABI-6-REF |`+ABI/Region.idr+` refines the estate's abstract guest-region rule
+(standards#1733, draft: `+docs/proposals/guest-region/GuestRegion.agda+`).
+*Done:* `+regionRefinesValid+`, every `+Region+` satisfies the abstract
+`+valid tbl <addr, 4n>+`, proved against a transcribed copy of
+`+inside+`/`+valid+` (relayed by the hub). Transcription checked by *inspection* against
+standards `+GuestRegion.agda+` at `+d9716281+` (hub, 2026-12-01), not
+mechanised; correspondence BRIDGE-PENDING, as standards has it; re-check if
+#1733 changes those lines. `+Disjoint+`/`+crossBlockFrame+` match #1733's
+`+WellFormed+`/`+frame-blocks+` (GRC-ALLOC) in intent, also by inspection
+only. *Open:* read/write agree with `+Heap.write+`
+and `+_↦_∈_+` modulo `+F32Codec+` |Idris2 / Agda |`+open+` (soundness half
+proved, `+B/idris2.txt+`) |n/a |n/a |`+B/idris2.txt+`
 
 |ABI-7b |Model `+burble_fft+` (5 exports) and both Rust guests |Idris2
 |`+open+` |n/a |n/a |none
 
-|MODEL-1r |`+snif_alloc+` returning 0 (OOM) as a distinct outcome |Agda
+|MODEL-1r |`+SnifIsolation.agda+`, `+Model.alloc-failure-traps+`: in a
+`+bufferCall+` (allocator, then kernel, then free), an allocator value the
+host reads as the sentinel gives exactly `+trap (allocFailed r)+` with the
+host as the allocator left it; `+alloc-failure-not-ok+`: such a call is never
+`+ok+`; `+buffer-isolation+`: buffer calls are ok-or-trap and the host
+survives. `+FaithfulRuntime+` unchanged; no postulates |Agda (theory)
+|`+proven+` (conditional on `+rt+`, as SEC-1) |`+AGDA-VERIFIED+` |`+PWG-3+`
+|`+M/agda.txt+`
+
+|RUST-1a |`+snif-logic+` under Creusot: `+fib(index) -> Option<i64>+` is
+`+Some(0)+` for `+index <= 0+`, else `+Some+` of the `+index+`-th
+Fibonacci number or `+None+` exactly when it exceeds `+i64::MAX+`;
+`+checked_add+` is `+Some(a + b)+` exactly when the sum fits `+i32+`, else
+`+None+`; `+sum_f32+` and `+scale_f32+` cannot panic and `+scale_f32+` keeps
+the length. Pearlite has no f32 operators, so no f32 value is stated
+|Creusot 0.15.0 / Why3 1.8.2 (engineering, safe Rust) |`+proven+` |n/a
+|n/a |`+R1/creusot.txt+`
+
+|RUST-1b |`+snif-logic+` under Verus: the same `+fib+` and `+checked_add+`
+statements; `+sum_f32+` is a left-to-right chain of f32 additions from
+`+0.0+` and each `+scale_f32+` element is one f32 multiplication of its
+input by `+k+`, both stated through vstd's uninterpreted
+`+add_ensures+`/`+mul_ensures+` relations |Verus 0.2026.11.05 / Z3 4.16.0
+(engineering, safe Rust) |`+proven+` |n/a |n/a |`+R1/verus.txt+`
+
+|KANI-3 |`+sum_is_the_ieee_left_fold+`: `+sum_f32+` is bit-equal to the
+IEEE left fold from `+0.0+`, for every slice of length 0 to 3 of finite
+f32 values |Kani 0.68.0 / CBMC 6.11.0 (engineering) |`+proven+` (bounded)
+|n/a |n/a |`+R1/kani.txt+`
+
+|KANI-4 |`+scale_is_the_ieee_product+`: each `+scale_f32+` element is
+bit-equal to the IEEE product of its input and `+k+`, other elements
+unchanged, for slices of length 0 to 3 with finite inputs and finite
+`+k+` |Kani (as KANI-3) |`+proven+` (bounded) |n/a |n/a |`+R1/kani.txt+`
+
+|RUST-2 |`+snif-abi+` typed region, five harnesses: every region access
+stays inside one live block (`+region_accesses_stay_inside_a_live_block+`);
+a region is exclusive and pins its block (`+region_is_exclusive_and_pins_the_block+`);
+no region over a freed block and a mismatched free is ignored
+(`+freed_or_mismatched_blocks+`); blocks are 8-aligned and disjoint and a
+full table refuses another (`+alloc_alignment_and_capacity+`); bump steps are aligned, bounded and
+disjoint (`+bump_steps_are_aligned_bounded_and_disjoint+`). Bounds:
+`+Registry<2>+` (production 64), blocks ≤ 16 bytes, regions ≤ 4 values,
+64-bit host build |Kani 0.68.0 / CBMC 6.11.0 (engineering, unsafe Rust)
+|`+proven+` (bounded) |n/a |n/a |`+R2/kani.txt+`
+
+|RUST-2r |The `+unsafe impl GlobalAlloc+` bump allocator itself (only its
+arithmetic is in RUST-2), and any model check of the wasm32 build |Kani
 |`+open+` |n/a |n/a |none
-
-|RUST-1 |Pearlite contracts for `+snif-logic+`, checked by Creusot and
-by Verus |Creusot; Verus |`+open+` |n/a |n/a |none
-
-|RUST-2 |Kani harnesses for the 14 allowed-unsafe sites in `+snif-abi+`
-and `+demo-guest+` |Kani |`+open+` |n/a |n/a |none
 |===
 
 ==== Census
 
-Denominator: the 20 rows above.
+Denominator: the 27 rows above.
 
 [cols="3,1",options="header"]
 |===
 |Status token |Rows
-|`+proven+` |12 (12 with a receipt from this run)
+|`+proven+` |21 (12 with a receipt in `+R/+`, 4 in `+R1/+`, 1 in `+R2/+`, 1 in `+M/+`, 2 in `+G/+`, 1 in `+B/+`)
 |`+proven-with-postulates+` |0
-|`+tested-only+` |2 (0 re-run in this session)
+|`+tested-only+` |2 (ABI-C re-run, `+G/gate-real.txt+`)
 |`+argued+` |0
-|`+open+` |6
-|*Total* |*20*
+|`+open+` |4
+|*Total* |*27*
 |===
 
-Correspondence, theory rows only (2): `+AGDA-VERIFIED+` 2. No row is
+Correspondence, theory rows only (3): `+AGDA-VERIFIED+` 3. No row is
 `+COQ-CHECKED+`, `+LEAN-CHECKED+` or `+RECONCILED+`, because no Rocq or
 Lean statement of either result exists.
 
-Proof Witness Grade, theory rows only (2): `+PWG-3+` 2; `+PWG-2i+`,
-`+PWG-2ii+`, `+PWG-1+` 0. Derivation from `+R/agda.txt+`: PWG-3 needs
+Proof Witness Grade, theory rows only (3): `+PWG-3+` 3; `+PWG-2i+`,
+`+PWG-2ii+`, `+PWG-1+` 0. Derivation from `+R/agda.txt+` (and `+M/agda.txt+` for
+MODEL-1r, the same invocation and cone): PWG-3 needs
 the Agda proof `+PROVEN+` or `+PROVEN-WITH-AXIOMS+` under the §2.1
 invocation, with the receipt recording the Agda version, the
 standard-library pin, the flags and the import cone. The receipt records
@@ -189,12 +297,13 @@ postulate under `+--safe+`; the F5 mutation at `+SnifIsolation.agda:221+`
 [cols="2,3",options="header"]
 |===
 |Check |Reason
-|`+just abi-conformance+` (ABI-C) |The gate on main is
-`+verification/tools/abi_conformance.py+`, and this work runs no Python.
-Open PR #114 ports it to Julia
+|Creusot, Verus in CI (GATE-1a, GATE-1b) |Both ran locally (`+G/+`). As for
+RUST-1, CI has no pinned Creusot or Verus toolchain yet. CI runs the gate
+itself and its tests (`+cargo test -p snif-gates+`)
 |GAP-1b and the 32 ExUnit tests |Need Elixir, the source-built Wasmex
 host and both Zig guests. Tests, not proofs
-|Creusot, Verus (RUST-1) |No specifications exist to check
+|Creusot, Verus in CI (RUST-1a, RUST-1b) |Both ran locally (`+R1/+`). CI has
+no pinned toolchain image yet; both were built from source here
 |Rocq and Lean rechecks (THY-RECHECK) |No statements exist to check.
 `+coq/TypeSafety.v+` is template scaffold
 |Agda version |Receipts used Agda 2.6.3 (Ubuntu 24.04). CI uses the Ubuntu
@@ -535,11 +644,11 @@ a framework today
 
 |ABI-7 |◐ *Coverage 15 of 20 — buffer_abi DONE 2026-06-16.* `+safe_nif+`
 (8, `+Foreign.idr+`) + `+buffer_abi+` (7, `+BufferAbi.idr+`, incl. 3
-void returns) are modelled+gated, both in the `+abi_conformance.py+`
+void returns) are modelled+gated, both in the `+abi_conformance.jl+`
 guest manifest. *Remaining (ledgered):* `+zig/src/burble_fft.zig+` (5 —
 `+fft+`/`+ifft+`/… use `+(ptr,len)+` slice marshalling = ABI-6, and it
 is not built into any artifact) + the Rust buffer guest |ABI |Idris2 +
-Python |Buffer guest closed; FFT + Rust pending the multi-language
+Julia |Buffer guest closed; FFT + Rust pending the multi-language
 buffer-ABI gate
 
 |GAP-1b |◐ *Behaviour faithfulness — scalar kernels DONE 2026-06-16.*
@@ -559,12 +668,11 @@ surfaced that `+checked_add+` was a *misnomer* (wrapping `+a +% b+`);
 drift) |ABI |CI wiring |Making it a _required_ status check is the
 owner-only branch-protection step
 
-|MODEL-1 |◐ *Largely RESOLVED by F2 (SNIFs 2).* The 6 `+error_reason+`
-origins are now modelled via `+TrapOrigin+`
-(guestFault/hostBudget/preExec) + the `+call+` front-end in
-`+SnifIsolation+`. *Residual:* the `+snif_alloc+`-returns-0 OOM "`third
-outcome`" is not yet modelled as a distinct verdict |TP |Agda |Taxonomy
-half done; only the OOM-sentinel nuance remains
+|MODEL-1 |✅ *RESOLVED.* The `+error_reason+` origins are modelled via
+`+TrapOrigin+` (guestFault/hostBudget/preExec) and the `+call+` front-end in
+`+SnifIsolation+` (F2), and the `+snif_alloc+`-returns-0 sentinel is now a
+distinct `+allocFailed+` origin (MODEL-1r, receipts in `+M/+`) |TP |Agda
+|Done; only THY-RECHECK (a Rocq or Lean recheck) remains open
 |===
 
 === Changelog
@@ -594,7 +702,7 @@ operationally (`+run-deniable+`/`+fault-via-observe+` +
 front-end (`+PreExecWitness+`), F5 non-trivial-`+Alive+` recovery
 witness (`+PartialAlive+`) — all mutation-confirmed load-bearing by a
 4-skeptic re-audit. ABI-7: `+buffer_abi+` modelled+gated
-(`+BufferAbi.idr+`, 15/20 sites); guest-aware `+abi_conformance.py+`;
+(`+BufferAbi.idr+`, 15/20 sites); guest-aware `+abi_conformance.jl+`;
 CI-1 conformance job added; GAP-1b scalar metamorphic gate (found the
 `+checked_add+` misnomer, then made it genuinely checked — overflow
 traps). |Claude Opus 4.8 (1M context)
@@ -607,4 +715,53 @@ census over 20 rows. Recorded new open rows RUST-1, RUST-2, ABI-7b,
 MODEL-1r and the unrun checks. Corrected the toolchain pins, the CI
 job name and the TP-2 description (`+beam_always_survives+` proves
 only the ok-or-trap split) |Claude Code
+
+|2026-12-01 |*ABI-6 proven at byte level.* New `+ABI/Region.idr+`: the checked
+region contract over byte memory, with the f32 codec as a named, trusted record
+hypothesis (owner ruling: option C). In-bounds, round trip, frame and refusal
+theorems; the Zig probe cases are decided by the checker; eight planted
+mutations are refused (`+B/+`). The Zig buffer guest is recorded as not yet
+meeting the contract. Census now 21 rows: 13 `+proven+`, 2 `+tested-only+`, 6
+`+open+`, with the open refinement row ABI-6-REF (owner ruling) |Claude Code
+
+|2026-12-01 |*ABI-6: disjointness and refinement soundness.* `+Disjoint tbl+` is
+now an allocator obligation, with `+crossBlockFrame+` proved under it, and
+refusal modes are declared (region `+trap+`, allocator `+value+`). ABI-6-REF
+gets its soundness half, `+regionRefinesValid+`, against a transcription of the
+abstract `+valid+`; heap agreement stays open, so the row stays `+open+`. Three
+more planted mutations refused (D1, D2, F1). Census unchanged |Claude Code
+
+|2026-12-01 |*Gate crate replaces the Python gates.* ABI-C re-run with
+`+rust/crates/snif-gates+` (`+G/gate-real.txt+`); its comparison is
+proven in Creusot and Verus (GATE-1a, GATE-1b), with planted-bug controls
+and cargo-mutants in `+G/+`. Census now over 22 rows: 14 `+proven+`, 2
+`+tested-only+`, 6 `+open+` |Claude Code
+
+|2026-12-01 |*Merged with main after #134.* Rows from both lines kept; census over 23 rows: 15 `+proven+`, 2 `+tested-only+`, 6 `+open+` |Claude Code
+
+|2026-12-01 |*RUST-1 from #127 receipts.* Replaced the open RUST-1 row with
+RUST-1a (Creusot) and RUST-1b (Verus), both `+proven+` for the stated
+statements, and added KANI-3 and KANI-4 (bounded IEEE values for the f32
+kernels). Census now over 23 rows: 16 `+proven+`, 2 `+tested-only+`, 5
+`+open+`. Receipts in `+verification/receipts/2026-11-30-rust-1/+`
+|Claude Code
+
+|2026-12-01 |*RUST-2 from #126; SEC-1-TCB not critical for v1.* RUST-2 is
+`+proven+` (bounded) for the five `+snif-abi+` harnesses; the bump
+allocator itself and the wasm32 build are a new open row, RUST-2r. Marked
+SEC-1-TCB not critical for v1 (owner ruling 2026-12-01) and named the
+WasmCert-to-wasmtime gap that remains after v2. Census now over 24 rows:
+17 `+proven+`, 2 `+tested-only+`, 5 `+open+`. Receipts in
+`+verification/receipts/2026-11-30-rust-2/+` |Claude Code
+
+|2026-12-01 |*Merged with main after #132.* Rows from both lines kept; census over 27 rows: 20 `+proven+`, 2 `+tested-only+`, 5 `+open+` |Claude Code
+
+|2026-12-01 |*MODEL-1r proven.* `+SnifIsolation.agda+` gains an
+`+allocFailed+` origin and a `+bufferCall+` front-end; the allocation-failure
+theorems and witnesses check under the §2.1 flags, and six planted mutations
+(including the A4 bug itself) are refused (`+M/+`). Census now 20 rows: 13
+`+proven+`, 2 `+tested-only+`, 5 `+open+`; theory rows 3, all `+AGDA-VERIFIED+`
+and `+PWG-3+` |Claude Code
+
+|2026-12-01 |*Merged with main after #128.* Rows from both lines kept; census over 27 rows: 21 `+proven+`, 2 `+tested-only+`, 4 `+open+` |Claude Code
 |===

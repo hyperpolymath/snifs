@@ -1,0 +1,38 @@
+invocation: (cd rust && RUSTUP_TOOLCHAIN=1.95.0 cargo test --locked -p snif-gates)   [the CI toolchain pin]
+     Running unittests src/lib.rs (target/debug/deps/snif_gates-b736e248bbcad2fe)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/bin/abi-conformance.rs (target/debug/deps/abi_conformance-b0d8fb2a802f2dba)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/bin/assert-safer.rs (target/debug/deps/assert_safer-bd472a63312d2e47)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/gates.rs (target/debug/deps/gates-7be9758df97416f4)
+test a_conforming_pair_passes_in_any_order ... ok
+test a_spec_that_does_not_parse_is_an_error ... ok
+test an_empty_skip_reason_is_not_a_skip ... ok
+test an_exported_import_resolves_to_its_type ... ok
+test an_invalid_module_is_an_error ... ok
+test an_undecoded_export_fails_even_when_unmodelled ... ok
+test abi_conformance_needs_the_repository ... ok
+test each_parity_and_isolation_check_can_fail ... ok
+test errors_name_the_line_and_reject_odd_names ... ok
+test every_planted_violation_fails ... ok
+test exports_resolve_through_imports_and_shared_types ... ok
+test f64_round_trips_through_wasm ... ok
+test malformed_input_fails ... ok
+test non_numeric_and_non_function_exports_are_undecoded ... ok
+test only_whole_word_constructor_uses_count ... ok
+test parity_1_full_pass ... ok
+test parity_2_skipped_rows_degrade_without_failing ... ok
+test abi_conformance_exit_codes ... ok
+test parity_3_vacuous_eval_fails ... ok
+test passing_specs_are_listed ... ok
+test python_truthiness_of_high_fuel_out ... ok
+test parity_4_wrong_values_and_missing_rows_fail ... ok
+test real_models_parse_completely ... ok
+test record_declaration_and_longer_identifiers_are_not_specs ... ok
+test assert_safer_exit_codes ... ok
+test wrapped_bindings_parse ... ok
+test abi_conformance_end_to_end ... ok
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+exit=0

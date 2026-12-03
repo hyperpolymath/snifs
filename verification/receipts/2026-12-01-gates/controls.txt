@@ -1,0 +1,48 @@
+Negative controls for rust/crates/snif-gates/src/compare.rs. Each control is
+the shipped file with one planted change; every one must be refused.
+
+== A. Planted bugs in the code (both verifiers), script: mutate.sh below ==
+M1 (export-name uniqueness not checked): verus=[error: invariant not satisfied before loop verification results:: 15 verified, 1 errors error: aborting due to 1 previous error ] creusot=[Error: 1 unproved file Error: 'why3find prove' failed ]
+M2 (undecoded export may match): verus=[error: postcondition not satisfied verification results:: 15 verified, 1 errors error: aborting due to 1 previous error ] creusot=[Error: 1 unproved file Error: 'why3find prove' failed ]
+M3 (result types not compared): verus=[error: postcondition not satisfied verification results:: 15 verified, 1 errors error: aborting due to 1 previous error ] creusot=[Error: 1 unproved file Error: 'why3find prove' failed ]
+M4 (extra exports not rejected): verus=[error: invariant not satisfied at end of loop body verification results:: 15 verified, 1 errors error: aborting due to 1 previous error ] creusot=[Error: 1 unproved file Error: 'why3find prove' failed ]
+M5 (last byte not compared): verus=[error: possible arithmetic underflow/overflow error: assertion failed verification results:: 14 verified, 2 errors ] creusot=[Error: 1 unproved file Error: 'why3find prove' failed ]
+M6 (adjacent duplicate names missed): verus=[error: possible arithmetic underflow/overflow error: invariant not satisfied before loop error: invariant not satisfied before loop ] creusot=[Error: 1 unproved file Error: 'why3find prove' failed ]
+
+== B. cargo-mutants survivors that unit tests cannot see ==
+-- B1. Creusot-only spec functions (cfg(creusot): not compiled in a normal build),
+--     each body replaced by a constant; Creusot only (Verus specs are v_*):
+c_matches -> true: creusot=[Error: 1 unproved file]
+c_matches -> false: creusot=[Error: 1 unproved file]
+c_specs_unique -> true: creusot=[Error: 1 unproved file]
+c_specs_unique -> false: creusot=[Error: 1 unproved file]
+c_exports_unique -> true: creusot=[Error: 1 unproved file]
+c_exports_unique -> false: creusot=[Error: 1 unproved file]
+c_has_match -> true: creusot=[Error: 1 unproved file]
+c_has_match -> false: creusot=[Error: 1 unproved file]
+c_named -> true: creusot=[Error: 1 unproved file]
+c_named -> false: creusot=[Error: 1 unproved file]
+c_conforms -> true: creusot=[Error: 1 unproved file]
+c_conforms -> false: creusot=[Error: 1 unproved file]
+-- B2. Loop-bound mutants (no observable behaviour change; the outer index
+--     reaches len only after the last pair was compared):
+L1 (specs_unique outer loop `while a < len` -> `while a <= len`): verus=[verification results:: 15 verified, 1 errors] creusot=[Error: 1 unproved file]
+L2 (exports_unique outer loop `while a < len` -> `while a <= len`): verus=[verification results:: 15 verified, 1 errors] creusot=[Error: 1 unproved file]
+
+== mutate.sh ==
+#!/usr/bin/env bash
+# Planted-bug controls: each mutation must be refused by Verus AND Creusot.
+G=$(cd "$(dirname "$0")" && pwd); V=/home/user/verus-lang/verus/source/target-verus/release/verus
+declare -a NAME=(M1 M2 M3 M4 M5 M6)
+declare -a FROM=('if !specs_unique(m) || !exports_unique(x) {' 'e.decoded\n        && bytes_eq' '        && bytes_eq(&e.results, &s.results)\n' 'if !named(m, &x[j]) {' 'while i < a.len() {' 'let mut b: usize = a + 1;')
+declare -a TO=('if !specs_unique(m) {' 'bytes_eq' '\n' 'if false && !named(m, &x[j]) {' 'while i + 1 < a.len() {' 'let mut b: usize = a + 2;')
+declare -a WHAT=('export-name uniqueness not checked' 'undecoded export may match' 'result types not compared' 'extra exports not rejected' 'last byte not compared' 'adjacent duplicate names missed')
+for k in "${!NAME[@]}"; do
+  cp "$G/compare.rs" "$G/mut/compare.rs"
+  F="${FROM[$k]}" T="${TO[$k]}" perl -0pi -e 's/\Q$ENV{F}\E/$ENV{T}/ or die "no match"' "$G/mut/compare.rs" 2>/dev/null || \
+  F="${FROM[$k]}" T="${TO[$k]}" perl -0pi -e '$f=$ENV{F}; $f=~s/\\n/\n/g; $t=$ENV{T}; $t=~s/\\n/\n/g; s/\Q$f\E/$t/ or die "no match"' "$G/mut/compare.rs" || { echo "${NAME[$k]}: MUTATION NOT APPLIED"; continue; }
+  cmp -s "$G/compare.rs" "$G/mut/compare.rs" && { echo "${NAME[$k]}: MUTATION NOT APPLIED"; continue; }
+  vout=$(cd "$G/mut" && $V --crate-type=lib compare.rs 2>&1 | grep -E 'verification results|^error' | head -3 | tr '\n' ' ')
+  cout=$(cd "$G/mut/cf" && rm -rf verif && cargo creusot 2>&1 | grep -E 'Proved|Failed|failed|✘|Fatal|unproved' | tail -2 | tr '\n' ' ')
+  echo "${NAME[$k]} (${WHAT[$k]}): verus=[$vout] creusot=[$cout]"
+done

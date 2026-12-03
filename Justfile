@@ -1508,12 +1508,10 @@ abi-conformance:
         echo "buffer_abi_ReleaseSafe.wasm missing — building first..."
         bash zig/buffer_abi_build.sh
     fi
-    if ! command -v wasm-tools &>/dev/null; then
-        echo "FAIL: wasm-tools not installed — the conformance gate must run, never skip"
-        exit 1
-    fi
     # No arg => check EVERY guest in the manifest (safe_nif + buffer_abi).
-    python3 verification/tools/abi_conformance.py
+    # The gate (rust/crates/snif-gates) validates each module and reads its
+    # exports with wasmparser; no wasm-tools, no Python.
+    cargo run --quiet --locked --manifest-path rust/Cargo.toml -p snif-gates --bin abi-conformance
 
 # Show proof status summary
 proof-status:
@@ -1625,9 +1623,19 @@ build-wasm:
         --name safe_nif_ReleaseFast \
         -femit-bin=priv/safe_nif_ReleaseFast.wasm
 
+# Build the canonical Rust guest (rust/crates/demo-guest) that SnifDemo.RustGuest
+# loads. demo/test/snif_rust_guest_test.exs needs it.
+build-rust-guest:
+    cd rust && cargo build --release --target wasm32-unknown-unknown
+
+# Build the Zig buffer guest (zig/src/buffer_abi.zig, both modes) into
+# zig/buffer_abi_build/. demo/test/snif_buffer_abi_test.exs needs it.
+build-buffer-abi:
+    bash zig/buffer_abi_build.sh
+
 # Run Elixir demo tests (depends on fresh wasm artifacts so a stale priv/*.wasm
 # can't silently pass the build-mode invariant test against old codegen)
-test-demo: build-wasm
+test-demo: build-wasm build-rust-guest build-buffer-abi
     cd demo && mix deps.get && mix test
 
 # ── SNIF EVALUATION (substantiate "Safer" + the overhead story) ───────────────
@@ -1637,7 +1645,8 @@ test-demo: build-wasm
 # (i.e. if the silent-corruption anti-property was never exercised).
 eval: build-wasm
     @echo "=== SNIF evaluation (wasmtime CLI; OTP-25-safe) ==="
-    RUNS=${RUNS:-30} benches/snif_eval.sh | tee priv/snif_eval.json | benches/assert_safer.py
+    cargo build --quiet --locked --manifest-path rust/Cargo.toml -p snif-gates --bin assert-safer
+    RUNS=${RUNS:-30} benches/snif_eval.sh | tee priv/snif_eval.json | rust/target/debug/assert-safer
 
 # Just the JSON (no assertions) — for dashboards / regression diffing.
 eval-json: build-wasm
