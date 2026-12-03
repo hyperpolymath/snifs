@@ -1,0 +1,9 @@
+{
+  "profile": [],
+  "proofs": {
+    "Coma": {
+      "vc_bytes_eq": { "prover": "alt-ergo", "time": 0.012 },
+      "vc_matches": { "prover": "alt-ergo", "time": 0.015 }
+    }
+  }
+}

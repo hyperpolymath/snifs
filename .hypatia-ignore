@@ -20,5 +20,6 @@
 # grow.
 #
 # Inventory taken 2026-08-06 across all 424 estate repositories.
-# Files covered: 2 python
+# Files covered: none. The two Python gates were ported to Rust
+# (rust/crates/snif-gates) and deleted, so their entries are gone.
 

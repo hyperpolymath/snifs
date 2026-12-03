@@ -1,0 +1,6 @@
+base commit: 5c3c5f7fae1e92178cf461f9a78d5cc90cc4a243 (main) plus this branch's rust/crates/snif-gates
+tool: Verus   Version: 0.2026.11.05.387adf6   Profile: release   Platform: linux_x86_64   Toolchain: 1.99.1-x86_64-unknown-linux-gnu (overridden by environment variable RUSTUP_TOOLCHAIN)  
+solver: Z3 version 4.16.0 - 64 bit - build hashcode ddb49568d3520e99799e364fb22f35fc67d887b1
+invocation: (cd rust && verus --crate-type=lib crates/snif-gates/src/compare.rs)   [verus = verus-lang/verus release/rolling/0.2026.11.05.387adf6, built from source]
+verification results:: 16 verified, 0 errors
+exit=0

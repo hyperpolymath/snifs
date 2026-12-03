@@ -28,7 +28,7 @@ the deliberate-retirement ledger; it states intent + trigger, it does not delete
 ### rsr-template-ffi-scaffold
 - target: src/interface/ffi/  (the unrendered rsr-template C-FFI tree, incl. src/main.zig, build.zig, test/integration_test.zig)
 - disposition: deprecate
-- rationale: dead scaffold — unrendered (`{{project}}` placeholders), wired into no build or gate, and would not compile under Zig 0.15.2 even if rendered (see the Bustfile near-hit `zig-0.15.2-opaque-with-fields-template-rot`). The real guest ABI is `zig/src/{safe_nif,buffer_abi}.zig` + `verification/proofs/idris2/ABI/*` + `abi_conformance.jl`.
+- rationale: dead scaffold — unrendered (`{{project}}` placeholders), wired into no build or gate, and would not compile under Zig 0.15.2 even if rendered (see the Bustfile near-hit `zig-0.15.2-opaque-with-fields-template-rot`). The real guest ABI is `zig/src/{safe_nif,buffer_abi}.zig` + `verification/proofs/idris2/ABI/*` + `abi-conformance` (`rust/crates/snif-gates`).
 - exit-condition: template-instantiation tooling retired under owner ruling D198. The scaffold is now eligible for removal.
 - status: exit-condition met
 - severity: advisory

@@ -1,0 +1,49 @@
+base commit: 5c3c5f7fae1e92178cf461f9a78d5cc90cc4a243 (main) plus this branch's SnifIsolation.agda
+tool: Agda version 2.6.3
+standard library: none (--no-libraries); import cone is Agda.Builtin.* plus SnifVerdict
+== invocation: agda -i verification/proofs/agda --safe --without-K --no-libraries <file>   (clean: *.agdai removed first)
+file: verification/proofs/agda/SnifVerdict.agda exit=0 seconds=0
+  | Checking SnifVerdict (<repo>/verification/proofs/agda/SnifVerdict.agda).
+file: verification/proofs/agda/SnifIsolation.agda exit=0 seconds=1
+  | Checking SnifIsolation (<repo>/verification/proofs/agda/SnifIsolation.agda).
+  |  Checking SnifVerdict (<repo>/verification/proofs/agda/SnifVerdict.agda).
+== invocation: agda -i verification/proofs/agda --safe --without-K --cubical-compatible --no-libraries <file>   (clean: *.agdai removed first)
+file: verification/proofs/agda/SnifVerdict.agda exit=0 seconds=0
+  | Checking SnifVerdict (<repo>/verification/proofs/agda/SnifVerdict.agda).
+file: verification/proofs/agda/SnifIsolation.agda exit=0 seconds=2
+  | Checking SnifIsolation (<repo>/verification/proofs/agda/SnifIsolation.agda).
+  |  Checking SnifVerdict (<repo>/verification/proofs/agda/SnifVerdict.agda).
+== import cone
+verification/proofs/agda/SnifVerdict.agda:27:open import Agda.Builtin.Equality using (_≡_; refl)
+verification/proofs/agda/SnifIsolation.agda:73:open import Agda.Builtin.Equality using (_≡_; refl)
+verification/proofs/agda/SnifIsolation.agda:74:open import Agda.Builtin.Nat using (Nat; zero; suc)
+verification/proofs/agda/SnifIsolation.agda:76:open import SnifVerdict
+== postulate / pragma scan over the cone (non-comment lines)
+none found
+== holes (`{!` or a standalone `?` token; batch Agda also rejects unsolved interaction points)
+verification/proofs/agda/SnifVerdict.agda:0
+verification/proofs/agda/SnifIsolation.agda:0
+== MODEL-1r declarations
+345:  data AllocView : Set where
+349:  record BufferHost : Set where
+357:  dispatch : FaithfulRuntime → BufferHost → Nat → H → AllocView → RunResult
+371:  dispatch-survives :
+386:  buffer-survives :
+395:  alloc-failure-traps :
+404:  trap-not-ok : {v : Verdict A TrapOrigin} {o : TrapOrigin} → v ≡ trap o → IsOk v → ⊥
+408:  alloc-failure-not-ok :
+417:  alloc-success-is-kernel :
+428:  alloc-failure-canonical :
+439:  record BufferIsolated (rt : FaithfulRuntime) (bh : BufferHost) (n : Nat) (g : G) (h : H) : Set₁ where
+446:  buffer-isolation :
+736:  view : Nat → AllocView
+740:  bump-host : BufferHost
+744:  oom-traps :
+748:  oom-not-ok : IsOk (RunResult.verdict (bufferCall echo-runtime bump-host (suc zero) zero tt)) → ⊥
+752:  block-runs-kernel :
+757:  oom-isolated : BufferIsolated echo-runtime bump-host (suc zero) zero tt
+760:  block-isolated : BufferIsolated echo-runtime bump-host (suc zero) 5 tt
+== repo gate: just proof-check-agda-snif
+  Checking SnifVerdict.agda ... OK
+  Checking SnifIsolation.agda ... OK
+PASS: SnifVerdict + SnifIsolation verified

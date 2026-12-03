@@ -96,7 +96,10 @@ preExec) + `+call+` front-end covering all 6 `+error_reason+` origins
 
 |SEC-1-TCB |Discharge *`+wasmtime ⊨ FaithfulRuntime+`* in-prover (WASM
 trap-soundness; trap→`+{:error,_}+`; scheduler resumed) |SEC |Coq
-(WasmCert-Coq) |⏳ Open (the "`Safer ≠ Safe`" residue)
+(WasmCert-Coq) |⏳ Open (the "`Safer ≠ Safe`" residue). *Not critical for v1*
+(owner ruling 2026-12-01): v1 ships with the trust boundary in the
+theorem's type; this discharge is v2. After v2 the gap between the
+WasmCert specification and wasmtime's compiled code still remains
 |`+verification/proofs/coq/+` (slot)
 
 |DOM-1 |Verdict bridge: crash-isolation dichotomy + non-forgery +
@@ -104,13 +107,16 @@ restricted deniability (echo×epistemic, tropical-free) |DOM |Agda |✅
 Gated |`+verification/proofs/agda/SnifVerdict.agda+`
 
 |ABI-6 |Buffer/array marshalling round-trip + in-bounds (the
-`+(ptr,len)+` _semantics_, unblocks FFT-class guests) |ABI |Idris2 |⏳
-Framework only |`+Compliance.WasmArray*+`
+`+(ptr,len)+` _semantics_, unblocks FFT-class guests) |ABI |Idris2 |✅ Done
+2026-12-01 at byte level, modulo the trusted `+F32Codec+` record (owner
+ruling: option C). The Zig buffer guest meets it by test since #135 (tested,
+not proven)
+|`+verification/proofs/idris2/ABI/Region.idr+`
 
 |ABI-7 |Coverage: model + gate every real guest export |ABI |Idris2 +
-Julia |◐ buffer_abi done (15/20 Zig sites); burble_fft + Rust guests
+Rust |◐ buffer_abi done (15/20 Zig sites); burble_fft + Rust guests
 ledgered |`+verification/proofs/idris2/ABI/BufferAbi.idr+`,
-`+verification/tools/abi_conformance.jl+`
+`+rust/crates/snif-gates+` (`+abi-conformance+`)
 
 |GAP-1b |Behaviour faithfulness: metamorphic relations prove kernels
 _behave_ as modelled, not just match signatures |TP |metamorphic tests
@@ -124,13 +130,18 @@ _behave_ as modelled, not just match signatures |TP |metamorphic tests
 |RUST-1 |First-party Rust behaviour of `+snif-logic+` (`+fib+`,
 `+checked_add+`, `+sum_f32+`, `+scale_f32+`) stated as Pearlite contracts
 and checked by Creusot, and checked by Verus |TP |Creusot + Pearlite;
-Verus |⏳ Open — no specification exists yet
-|`+rust/crates/snif-logic/src/lib.rs+`
+Verus |✅ Done (#127) for `+fib+` and `+checked_add+`. ◐ f32 kernels: Verus
+relational only, Creusot panic-freedom and length only; values via Kani
+(bounded). Not yet in CI (needs a pinned toolchain image)
+|`+rust/crates/snif-logic/src/lib.rs+`, `+rust/verify/creusot/+`
 
 |RUST-2 |Kani harnesses for the unsafe and FFI surface: the 4 allowed-unsafe
 functions in `+snif-abi+` and the 10 allowed-unsafe items in `+demo-guest+`
-(bump allocator and 9 exports) |ABI |Kani |⏳ Open — 0 of 14 sites have a
-harness. The 2 existing harnesses target safe code in `+snif-logic+`
+(bump allocator and 9 exports) |ABI |Kani |◐ Done for `+snif-abi+` (#126): the
+typed region leaves 13 items; 3 have Kani harnesses, the bump allocator's
+arithmetic has one, and 9 are `+no_mangle+` attributes with no unsafe
+operation. The `+GlobalAlloc+` impl itself and a wasm32 model check stay
+open (RUST-2r in PROOF-STATUS)
 |`+rust/crates/snif-abi/src/lib.rs+`, `+rust/crates/demo-guest/src/lib.rs+`
 
 |TP-2-HOME |`+ApiTypes.lean+` states engineering facts (it names
@@ -140,7 +151,8 @@ it in Lean |TP |Idris2 |⏳ Open — the Lean file stays checked meanwhile
 |`+verification/proofs/lean4/ApiTypes.lean+`
 
 |THY-RECHECK |Recheck the theory results (`+SnifVerdict+`,
-`+SnifIsolation+` `+Model.isolation+`) in Rocq and Lean, and record a
+`+SnifIsolation+` `+Model.isolation+`, and `+Model.alloc-failure-traps+` /
+`+Model.buffer-isolation+` from MODEL-1r) in Rocq and Lean, and record a
 statement comparison for each |DOM/SEC |Rocq; Lean |⏳ Open — no Rocq or
 Lean statement exists. Correspondence stays `+AGDA-VERIFIED+`
 |`+verification/proofs/coq/+` (slot)
@@ -189,7 +201,7 @@ hypothesis_, NOT a postulate — by design)
 |PROOF-POLICY §1: APIs, ABIs and engineering invariants
 
 |First-party Rust behaviour |*Creusot* (Pearlite contracts) and *Verus*
-|PROOF-POLICY §1. Neither is in use yet (RUST-1)
+|PROOF-POLICY §1. Both check `+snif-logic+` (RUST-1, #127)
 
 |Rust unsafe code and FFI exports |*Kani* |Bounded model checking of the
 unsafe surface (RUST-2)
@@ -216,7 +228,7 @@ verification/proofs/
 │                    # Properties.agda is unrendered rsr-template SCAFFOLD (NOT gated)
 ├── coq/             # SEC-1-TCB slot (WasmCert-Coq); current file is SCAFFOLD
 └── tlaplus/         # unused scaffold
-verification/tools/abi_conformance.jl   # the gap-1 interface drift gate
+rust/crates/snif-gates/                 # abi-conformance: the gap-1 interface drift gate
 demo/test/snif_metamorphic_test.exs     # GAP-1b behaviour gate
 ....
 
