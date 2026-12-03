@@ -2,18 +2,14 @@
 # Language runtimes
 node = "latest"
 rust = "latest"
-go = "latest"
 zig = "latest"
-java = "latest"
-bun = "latest"
-denojs = "latest"
+bun = "1.4"
 
 # Package managers
-npm = "latest"
-yarn = "latest"
 pnpm = "latest"
 cargo = "latest"
 go-task = "latest"
+just = "latest"
 
 # Formatting & Linting
 gofmt = "latest"
@@ -23,7 +19,6 @@ stylua = "latest"
 
 # Build tools
 cmake = "latest"
-make = "latest"
 ninja = "latest"
 
 # Shell tools
@@ -33,15 +28,9 @@ gnu-tar = "latest"
 gnu-grep = "latest"
 
 # Testing
-vitest = "latest"
-pytest = "latest"
-jest = "latest"
 
 [env]
 # Common environment variables
-NODE_ENV = "development"
-PYTHONDONTWRITEBYTECODE = "1"
-PYTHONUNBUFFERED = "1"
 
 # Task runner alias
 [alias]
