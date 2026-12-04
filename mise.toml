@@ -8,7 +8,6 @@ bun = "1.4"
 # Package managers
 pnpm = "latest"
 cargo = "latest"
-go-task = "latest"
 just = "latest"
 
 # Formatting & Linting
@@ -33,8 +32,6 @@ gnu-grep = "latest"
 # Common environment variables
 
 # Task runner alias
-[tool_alias]
-task = "go-task"
 
 [tasks.build]
 run = "cargo build --release || npm run build || go build"
