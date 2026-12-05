@@ -34,10 +34,10 @@ gnu-grep = "latest"
 # Task runner alias
 
 [tasks.build]
-run = "cargo build --release || npm run build || go build"
+run = "just build-rust-guest"
 
 [tasks.test]
-run = "cargo test || npm test || go test ./..."
+run = "cargo test --manifest-path rust/Cargo.toml --workspace --exclude demo-guest"
 
 [tasks.lint]
 run = "prettier --check ."
