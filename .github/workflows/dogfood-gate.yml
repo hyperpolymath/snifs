@@ -263,18 +263,30 @@ jobs:
 
           echo "has_manifest=true" >> "$GITHUB_OUTPUT"
 
-      - name: Install the checksum-pinned Julia release
-        if: steps.eclex.outputs.has_manifest == 'true'
-        run: |
-          curl -fsSL --proto '=https' --tlsv1.2 https://julialang-s3.julialang.org/bin/linux/x64/1.11/julia-1.11.5-linux-x86_64.tar.gz -o /tmp/julia.tar.gz
-          echo '723e878c642220cc0251a0e13758c059a389cadc7f01376feaf1ea7388fe8f9c  /tmp/julia.tar.gz' | sha256sum --check --strict
-          tar -xf /tmp/julia.tar.gz -C /tmp
-          echo "/tmp/julia-1.11.5/bin" >> "$GITHUB_PATH"
-
-      - name: Validate eclexiaiser manifest structure
-        if: steps.eclex.outputs.has_manifest == 'true'
-        run: |
-          julia scripts/validate-eclexiaiser.jl eclexiaiser.toml || {
+          # Validate the manifest structure with awk (no interpreter needed)
+          awk '
+            function val(line,   s) {
+              if (!match(line, /"[^"]*"/)) return ""
+              s = substr(line, RSTART + 1, RLENGTH - 2)
+              gsub(/^[ \t]+|[ \t]+$/, "", s)
+              return s
+            }
+            /^[ \t]*\[\[functions\]\]/ { sec = "fn"; nf++; next }
+            /^[ \t]*\[project\]/ { sec = "project"; next }
+            /^[ \t]*\[/ { sec = "other"; next }
+            sec == "project" && /^[ \t]*name[ \t]*=/ { pname = val($0) }
+            sec == "fn" && /^[ \t]*name[ \t]*=/ { fname[nf] = val($0) }
+            sec == "fn" && /^[ \t]*source[ \t]*=/ { fsrc[nf] = val($0) }
+            END {
+              if (pname == "") { print "ERROR: project.name is required" > "/dev/stderr"; exit 1 }
+              if (nf == 0) { print "ERROR: at least one [[functions]] entry is required" > "/dev/stderr"; exit 1 }
+              for (i = 1; i <= nf; i++) {
+                if (fname[i] == "") { print "ERROR: function name cannot be empty" > "/dev/stderr"; exit 1 }
+                if (fsrc[i] == "") { print "ERROR: function " fname[i] " has no source path" > "/dev/stderr"; exit 1 }
+              }
+              print "Valid: " pname " (" nf " function(s))"
+            }
+          ' eclexiaiser.toml || {
             echo "::error file=eclexiaiser.toml::Invalid eclexiaiser.toml — see step output for details"
             exit 1
           }

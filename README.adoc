@@ -188,7 +188,7 @@ Requires Zig 0.15+.
 
 * link:EXPLAINME.adoc[EXPLAINME] — claim-to-implementation evidence and honest caveats.
 * link:PROOF-STATUS.adoc[Proof status] — what is proven, what is tested, what is trusted.
-* link:CONTRIBUTING.md[Contributing]
+* link:CONTRIBUTING.adoc[Contributing]
 * link:SECURITY.md[Security policy]
 * link:CHANGELOG.md[Changelog]
 * link:docs/whitepapers/academic/snif.pdf[Paper (PDF)]
