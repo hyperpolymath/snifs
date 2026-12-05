@@ -8,7 +8,6 @@ bun = "1.4"
 # Package managers
 pnpm = "latest"
 cargo = "latest"
-go-task = "latest"
 just = "latest"
 
 # Formatting & Linting
@@ -33,9 +32,15 @@ gnu-grep = "latest"
 # Common environment variables
 
 # Task runner alias
-[alias]
-task = "go-task"
-build = "cargo build --release || npm run build || go build"
-test = "cargo test || npm test || go test ./..."
-lint = "prettier --check ."
-fmt = "prettier --write ."
+
+[tasks.build]
+run = "just build-rust-guest"
+
+[tasks.test]
+run = "cargo test --manifest-path rust/Cargo.toml --workspace --exclude demo-guest"
+
+[tasks.lint]
+run = "prettier --check ."
+
+[tasks.fmt]
+run = "prettier --write ."
