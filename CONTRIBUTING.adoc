@@ -1,0 +1,119 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
+// SPDX-FileCopyrightText: 2025-2026 Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>
+
+= Contributing to SNIFs
+
+SNIFs gives the BEAM crash-isolated native functions by running guests in a
+WebAssembly sandbox. This guide says how to set up, what to check, who may
+change what, and how commits and pull requests are made here. It follows the
+estate's
+https://github.com/metadatastician/standards/blob/main/3-practice/CONTRIBUTING.adoc[standards contribution guide]
+and
+https://github.com/metadatastician/standards/blob/main/0-canon/constitution/CONTRIBUTION-CONSTITUTION.adoc[Contribution Constitution].
+If this file and the canon disagree, the canon wins.
+
+== Set up
+
+[source,sh]
+----
+git clone https://github.com/hyperpolymath/snifs.git
+cd snifs
+just --list     # every recipe
+----
+
+The Justfile and `mise.toml` name the toolchains: Zig and Rust for guests,
+Elixir for the host, Idris2 for the ABI proofs, Julia for the tooling scripts.
+Julia is tooling only. No language on the estate's banned list may be added.
+
+== Check your change
+
+[source,sh]
+----
+just quality    # format check, lint, tests
+just test-all   # tests, e2e, aspect, bench, readiness
+----
+
+A change to a gate or a verification tool needs a test beside it. Run that
+test too.
+
+== Where things live
+
+[cols="1,3",options="header"]
+|===
+|Path |What it holds
+
+|`src/`, `zig/`, `rust/`, `rust-guest/` |The host and the Zig and Rust guests.
+|`verification/` |Idris2 proofs, gates, receipts and the Julia tooling.
+|`tests/`, `benches/`, `examples/` |Tests, benchmarks and examples.
+|`docs/` |Architecture, governance and guides.
+|`.github/` |CI workflows, issue forms and labels.
+|===
+
+== Who may change what
+
+The Contribution Constitution sorts authority into three perimeters. A
+perimeter limits what a change may land, not who may propose it. Anyone may
+open a pull request against any path.
+
+[cols="1,3,2",options="header"]
+|===
+|Perimeter |Paths |To land a change
+
+|1 Core
+|`LICENSE`, `LICENSES/`, `CITATION.cff`, `SECURITY.*`, `CODE_OF_CONDUCT.adoc`,
+`GOVERNANCE.adoc`, `MAINTAINERS*`, this guide, `.github/`, the ABI proofs
+under `verification/`, and any path not listed in this table
+|The owner's review.
+
+|2 Trusted contributors
+|`src/`, `zig/`, `rust/`, `rust-guest/`, `scripts/`, `tools/`, `container/`,
+`verification/` outside the ABI proofs
+|A maintainer's review, and the gate for that path passing with its tests.
+
+|3 Community
+|`docs/`, `examples/`, `tests/`, `benches/`, and wording or typo fixes
+outside Perimeter 1
+|A green CI run and one maintainer's review.
+|===
+
+Moving between perimeters follows the criteria in the standards guide:
+three merged Perimeter 2 pull requests, the first at least 30 days old, plus a
+maintainer's nomination for 3 to 2; the owner's naming for 2 to 1. Anyone may
+challenge a move or a refusal in a decision issue.
+
+NOTE: This table maps the three perimeters onto this repository. The owner has
+not yet confirmed the mapping.
+
+== Report a bug, propose an idea
+
+Open an issue with the command, its output and the expected result. Ideas
+belong in Discussions. Security problems are never filed in public: follow
+`SECURITY.adoc`.
+
+== Branches and commits
+
+Branches: `docs/…`, `test/…`, `feat/…`, `fix/…`, `refactor/…`, `security/…`.
+
+Commits follow https://www.conventionalcommits.org/[Conventional Commits]:
+`<type>(<scope>): <description>`, with a short body saying what changed and why.
+Common types are `feat`, `fix`, `docs`, `test`, `refactor`, `ci`, `chore`.
+
+Commits on a pull-request branch must carry a verified signature. A DCO
+sign-off is not a signature. The signing policy is in the standards repository,
+`docs/SIGNING-POLICY.adoc`.
+
+== Pull requests
+
+* One change per pull request, small enough to review in one sitting.
+* Every pull request gets CI and review bots. Never hand-edit the generated
+  fork-governance comment.
+* Answer every review thread, with a fix or with the reason for not making one.
+* A pull request is ready when CI is green, no thread waits on you and there
+  is no merge conflict. Maintainers merge.
+
+== Licences
+
+Code, configuration and scripts are MPL-2.0. Prose documentation is
+CC-BY-SA-4.0. A new file carries the matching SPDX header from its first
+commit. Never change the licence or SPDX header of an existing file: licence
+changes are the owner's alone.
