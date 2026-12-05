@@ -263,28 +263,30 @@ jobs:
 
           echo "has_manifest=true" >> "$GITHUB_OUTPUT"
 
-          # Validate TOML structure using Python 3.11+ tomllib
-          python3 -c "
-          import tomllib, sys
-          with open('eclexiaiser.toml', 'rb') as f:
-              data = tomllib.load(f)
-          project = data.get('project', {})
-          if not project.get('name', '').strip():
-              print('ERROR: project.name is required', file=sys.stderr)
-              sys.exit(1)
-          functions = data.get('functions', [])
-          if not functions:
-              print('ERROR: at least one [[functions]] entry is required', file=sys.stderr)
-              sys.exit(1)
-          for fn in functions:
-              if not fn.get('name', '').strip():
-                  print('ERROR: function name cannot be empty', file=sys.stderr)
-                  sys.exit(1)
-              if not fn.get('source', '').strip():
-                  print(f'ERROR: function {fn[\"name\"]} has no source path', file=sys.stderr)
-                  sys.exit(1)
-          print(f'Valid: {project[\"name\"]} ({len(functions)} function(s))')
-          " || {
+          # Validate the manifest structure with awk (no interpreter needed)
+          awk '
+            function val(line,   s) {
+              if (!match(line, /"[^"]*"/)) return ""
+              s = substr(line, RSTART + 1, RLENGTH - 2)
+              gsub(/^[ \t]+|[ \t]+$/, "", s)
+              return s
+            }
+            /^[ \t]*\[\[functions\]\]/ { sec = "fn"; nf++; next }
+            /^[ \t]*\[project\]/ { sec = "project"; next }
+            /^[ \t]*\[/ { sec = "other"; next }
+            sec == "project" && /^[ \t]*name[ \t]*=/ { pname = val($0) }
+            sec == "fn" && /^[ \t]*name[ \t]*=/ { fname[nf] = val($0) }
+            sec == "fn" && /^[ \t]*source[ \t]*=/ { fsrc[nf] = val($0) }
+            END {
+              if (pname == "") { print "ERROR: project.name is required" > "/dev/stderr"; exit 1 }
+              if (nf == 0) { print "ERROR: at least one [[functions]] entry is required" > "/dev/stderr"; exit 1 }
+              for (i = 1; i <= nf; i++) {
+                if (fname[i] == "") { print "ERROR: function name cannot be empty" > "/dev/stderr"; exit 1 }
+                if (fsrc[i] == "") { print "ERROR: function " fname[i] " has no source path" > "/dev/stderr"; exit 1 }
+              }
+              print "Valid: " pname " (" nf " function(s))"
+            }
+          ' eclexiaiser.toml || {
             echo "::error file=eclexiaiser.toml::Invalid eclexiaiser.toml — see step output for details"
             exit 1
           }
