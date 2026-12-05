@@ -29,9 +29,10 @@ Julia is tooling only. No language on the estate's banned list may be added.
 
 [source,sh]
 ----
-just quality    # format check, lint, tests
-just test-all   # tests, e2e, aspect, bench, readiness
+just test-demo   # builds the WASM and Zig artefacts, then runs the Elixir demo tests
 ----
+
+`just test-demo` needs the Zig, Rust and Elixir toolchains.
 
 A change to a gate or a verification tool needs a test beside it. Run that
 test too.
@@ -42,7 +43,9 @@ test too.
 |===
 |Path |What it holds
 
-|`src/`, `zig/`, `rust/`, `rust-guest/` |The host and the Zig and Rust guests.
+|`demo/lib/` |The Elixir host.
+|`zig/`, `rust/`, `rust-guest/` |The Zig and Rust guests.
+|`src/` |Source-unit manifests and docs, with a few Idris2 and Zig files.
 |`verification/` |Idris2 proofs, gates, receipts and the Julia tooling.
 |`tests/`, `benches/`, `examples/` |Tests, benchmarks and examples.
 |`docs/` |Architecture, governance and guides.
@@ -66,7 +69,7 @@ under `verification/`, and any path not listed in this table
 |The owner's review.
 
 |2 Trusted contributors
-|`src/`, `zig/`, `rust/`, `rust-guest/`, `scripts/`, `tools/`, `container/`,
+|`src/`, `demo/lib/`, `zig/`, `rust/`, `rust-guest/`, `scripts/`, `tools/`, `container/`,
 `verification/` outside the ABI proofs
 |A maintainer's review, and the gate for that path passing with its tests.
 
@@ -82,7 +85,8 @@ maintainer's nomination for 3 to 2; the owner's naming for 2 to 1. Anyone may
 challenge a move or a refusal in a decision issue.
 
 NOTE: This table maps the three perimeters onto this repository. The owner has
-not yet confirmed the mapping.
+not yet confirmed the mapping or who approves a Perimeter 2 change; see
+`docs/attribution/CODEOWNERS.adoc`, which says component owners maintain Perimeter 2.
 
 == Report a bug, propose an idea
 
