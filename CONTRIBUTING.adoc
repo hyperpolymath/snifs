@@ -32,7 +32,23 @@ Julia is tooling only. No language on the estate's banned list may be added.
 just test-demo   # builds the WASM and Zig artefacts, then runs the Elixir demo tests
 ----
 
-`just test-demo` needs the Zig, Rust and Elixir toolchains.
+`just test-demo` needs the Zig, Rust and Elixir toolchains. Add the WASM target
+to Rust before you run it:
+
+[source,sh]
+----
+rustup target add wasm32-unknown-unknown
+----
+
+`just test-demo` does not check proofs. If your change touches a proof, an ABI
+file or `src/`, also run the proof checks before you submit:
+
+[source,sh]
+----
+just proof-check-all   # Idris2 ABI, Lean4 API, Agda SEC-1 and the dangerous-pattern scan
+----
+
+See "Check the Proofs" in `QUICKSTART-DEV.adoc` for the rest of the proof commands and the Julia 1.11+ prerequisite.
 
 A change to a gate or a verification tool needs a test beside it. Run that
 test too.
