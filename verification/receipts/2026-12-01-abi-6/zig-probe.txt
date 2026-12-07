@@ -1,0 +1,40 @@
+Node v22.23.5 WebAssembly driver against zig/buffer_abi_build/buffer_abi_Release{Safe,Fast}.wasm,
+built from main 5c3c5f7 with Zig 0.15.1 (bash zig/buffer_abi_build.sh). ReleaseSafe sha256:
+  07c29eb45f73e32a52c3c2731c374be654351aa09de8fbc4685f22f018235a05
+
+== ReleaseSafe
+memory bytes 2162688 a 1048928 b 1048944
+sum_f32(a, 2)  in-bounds -> 3
+sum_f32(a, (b-a)/4+2) past the allocation, over b -> 303
+sum_f32(a+2, 1) unaligned -> TRAP unreachable
+sum_f32(b, 2)  after free -> 300
+sum_f32(4, 1)  never allocated (low memory) -> 0
+sum_f32(a, 1e8) past linear memory -> TRAP memory access out of bounds
+== ReleaseFast
+memory bytes 2162688 a 1048592 b 1048608
+sum_f32(a, 2)  in-bounds -> 3
+sum_f32(a, (b-a)/4+2) past the allocation, over b -> 303
+sum_f32(a+2, 1) unaligned -> 2.2779507836064226e-41
+sum_f32(b, 2)  after free -> 300
+sum_f32(4, 1)  never allocated (low memory) -> 0
+sum_f32(a, 1e8) past linear memory -> TRAP memory access out of bounds
+
+== driver source
+// Probe the Zig buffer guest: does a (ptr,len) past its allocation trap?
+import { readFileSync } from 'node:fs';
+const bytes = readFileSync(process.argv[2]);
+const { instance } = await WebAssembly.instantiate(bytes, {});
+const x = instance.exports, mem = new Float32Array(x.memory.buffer);
+const run = (label, f) => { try { console.log(label, '->', f()); } catch (e) { console.log(label, '-> TRAP', e.message); } };
+const a = x.snif_alloc(8);               // room for 2 f32s
+mem[a / 4] = 1; mem[a / 4 + 1] = 2;
+const b = x.snif_alloc(8);               // a neighbour block
+mem[b / 4] = 100; mem[b / 4 + 1] = 200;
+console.log('memory bytes', x.memory.buffer.byteLength, 'a', a, 'b', b);
+run('sum_f32(a, 2)  in-bounds', () => x.sum_f32(a, 2));
+run('sum_f32(a, (b-a)/4+2) past the allocation, over b', () => x.sum_f32(a, (b - a) / 4 + 2));
+run('sum_f32(a+2, 1) unaligned', () => x.sum_f32(a + 2, 1));
+x.snif_dealloc(b, 8);
+run('sum_f32(b, 2)  after free', () => x.sum_f32(b, 2));
+run('sum_f32(4, 1)  never allocated (low memory)', () => x.sum_f32(4, 1));
+run('sum_f32(a, 1e8) past linear memory', () => x.sum_f32(a, 100000000));

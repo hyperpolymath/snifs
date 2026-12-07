@@ -1,0 +1,165 @@
+% SPDX-License-Identifier: MPL-2.0
+% Copyright (c) 2026 Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>
+%
+% SNIFs for engineering teams: a short industry and outreach paper.
+% DRAFT for release 1.1.0. Every claim rests on merged work (all PENDING
+% markers resolved after #128 and #133 merged); the owner reviews before
+% any submission.
+
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{enumitem}
+\usepackage{microtype}
+
+\title{\textbf{Native Code Without Betting the Node:\\
+       SNIFs for Elixir and Erlang Teams}}
+\author{Jonathan D.A. Jewell\\
+        \small The Open University\\
+        \small \texttt{j.d.a.jewell@open.ac.uk}}
+\date{December 2026 (draft for release 1.1.0)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Elixir and Erlang teams reach for native code for work such as
+compression, crypto, signal processing and numerical kernels. The usual route, a
+NIF, runs that code inside the virtual machine, so one bad pointer takes down
+the whole node and every connection on it. SNIFs run the same kind of code in
+a WebAssembly sandbox inside the node. A fault in the native code comes back
+as an ordinary error value, and the node keeps running. This paper is for the
+people deciding whether to use it. It covers what SNIFs replace and what they
+do not, what is proven and what is only tested, and how to
+adopt them safely.
+\end{abstract}
+
+\section{The problem}
+
+The BEAM is built so that failures stay small. A process crashes, its
+supervisor restarts it, and the rest of the system carries on. Native
+Implemented Functions (NIFs) are the exception. A NIF is native code loaded
+into the virtual machine's own memory. If it reads past the end of an array
+or dereferences a bad pointer, the operating system stops the whole node.
+Supervisors never get a chance to act.
+
+Teams have two common answers, and both have a price. \emph{Dirty NIFs} stop
+long-running native code from starving the schedulers, but a crash still kills
+the node. \emph{Ports} run native code in a separate operating-system process,
+which isolates crashes but adds a process boundary and serialisation, and the
+code is no longer called like a function.
+
+\section{What a SNIF is}
+
+A SNIF keeps the NIF's interface---call a function, get a result---and changes
+where the code runs. The native code (Zig or Rust today) is compiled to
+WebAssembly and run by Wasmtime inside the node. WebAssembly confines the
+code to its own memory and turns faults into \emph{traps}, which the host
+catches. The caller receives \texttt{\{:error, reason\}} instead of a dead
+node.
+
+Two things change for the caller, and both are deliberate:
+
+\begin{itemize}
+  \item \textbf{Results are fallible.} Every call returns
+        \texttt{\{:ok, values\}} or \texttt{\{:error, reason\}}, and the
+        caller decides what to do with an error.
+  \item \textbf{Only numbers and flat arrays cross.} The native code sees
+        integers, floats and buffers copied into its memory, not BEAM terms.
+\end{itemize}
+
+\subsection{What it replaces, and what it does not}
+
+SNIFs suit the most common kind of NIF: pure computation over numbers and
+byte or float buffers. They do not replace NIFs that work with BEAM terms,
+resources or monitors, that send messages, that need zero-copy binaries, or
+that do I/O. The guest has no system interface at all. For those, use a real
+NIF or a Port.
+
+\section{Performance}
+
+This paper makes no performance claims. Performance characterisation:
+forthcoming separate benchmark report.
+
+\section{What you can rely on}
+
+The project keeps a public proof ledger, \texttt{PROOF-STATUS.adoc}. Every
+row names one statement and the tool that checks it, and is marked proven,
+tested only, or open. Checks that have been run carry the tool's own output
+as a receipt; open rows name work still to do. On the
+main branch it has 27 rows: 21 proven, 2 tested only and 4 open.
+
+\paragraph{Proven.}
+In a mechanised model (Agda), every call ends in a value or an isolated error,
+and the host survives the call. This is proven \emph{on the condition} that
+the runtime behaves as WebAssembly specifies. The interface records that
+describe each guest's functions are proven well formed (Idris2), and so is
+the contract for passing arrays, at the level of bytes, assuming the 4-byte
+float encoding round-trips; that assumption is trusted, not proved.
+Allocation failure is proven to be its own error outcome (Agda). For the Rust
+guest, Creusot and Verus prove the integer kernels correct and prove that the
+float kernels cannot panic. That the float kernels give bit-exact IEEE
+results is checked with Kani only for inputs of up to three finite values,
+and its unsafe code is checked with Kani up to small sizes.
+
+\paragraph{Tested.}
+58 integration tests on main run on every change to the guests or the host,
+on both x86-64 and ARM.
+They check that each class of fault comes back as an error and that the
+caller survives. A further check compares the interface records with what the
+compiled guests actually export. The fix to the Zig array guest (below) is
+merged, and tests check it.
+
+\paragraph{Not proven.}
+That Wasmtime itself faithfully implements WebAssembly is assumed, not
+proven. The host is pinned to Wasmtime 51.0.0 with only the Cranelift
+compiler and without the WASI system interface. That pin closes two critical
+sandbox-escape advisories on ARM that affected the runtime bundled with the
+stock \texttt{wasmex} package when the decision was made (ADR~0006).
+
+\section{A finding worth knowing}
+
+Crash isolation protects the node. It does not make the native code's answers
+correct. While stating the array contract, we probed the Zig guest and found
+that it accepted array arguments it should have refused. It
+returned a neighbouring buffer's data, data from freed memory, and zeros for
+memory it had never handed out. Nothing escaped the sandbox, and the node was
+never at risk, but the answers were wrong. The fix makes the guest trap on any
+range outside a live allocation, and 22 tests now check this in both build
+modes.
+
+The lesson carries over to any sandboxing scheme. Isolation and correctness
+are separate properties, and each needs its own evidence.
+
+\section{Adopting SNIFs}
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Build Zig guests in ReleaseSafe.} ReleaseFast removes safety
+        checks, and out-of-bounds reads, overflow and division by zero can
+        then return silent wrong answers instead of errors.
+  \item \textbf{Use the pool.} \texttt{Snif.Pool} compiles each guest once,
+        resets it before every call, and gives every call a fuel budget and a
+        timeout, so a runaway guest is stopped rather than left to hang.
+  \item \textbf{Handle errors as data.} Treat \texttt{\{:error, reason\}} the
+        way you would treat a failed process: log it, and retry or degrade.
+        The error reason distinguishes a guest fault, fuel exhaustion, a
+        timeout and a failed allocation.
+  \item \textbf{Keep the native surface small.} Fewer exports with simple
+        signatures are easier to describe in the interface records and to
+        check.
+\end{enumerate}
+
+\section{Status}
+
+SNIFs are open source under MPL-2.0 at
+\url{https://github.com/hyperpolymath/snifs}. Release 1.1.0 is in
+preparation, and this paper will be revised to match what it contains. The
+academic paper in the same repository has the full evaluation, including the
+compiled WebAssembly behind each result.
+
+\end{document}

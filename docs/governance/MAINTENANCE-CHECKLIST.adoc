@@ -160,7 +160,7 @@ Useful flags:
 ~/Desktop/run-maintenance.sh --repo /absolute/path/to/repo --skip-panic
 
 # Explicit language selection
-~/Desktop/run-maintenance.sh --repo /absolute/path/to/repo --rust --python
+~/Desktop/run-maintenance.sh --repo /absolute/path/to/repo --rust
 
 # Release hard-pass mode (fails on warnings or failures)
 ~/Desktop/run-maintenance.sh --repo /absolute/path/to/repo --fail-on-warn
@@ -218,12 +218,9 @@ command -v podman podman-compose || true
 
 ## 2) Dependency/Env Prereqs
 
-- [ ] Python deps in active interpreter (for Python paths).
 - [ ] Language-specific tooling installed.
 
 ```bash
-python -c "import sys; print(sys.executable)"
-python -c "import pydantic; print(pydantic.__version__)" || echo "pydantic missing"
 ```
 
 ## 3) Corrective Maintenance First
@@ -290,19 +287,6 @@ cargo test --workspace
 cargo test --workspace --doc
 # Optional targeted benchmarks:
 cargo bench
-```
-
-### Python
-
-- [ ] Format/lint
-- [ ] Type check
-- [ ] Tests
-
-```bash
-ruff check .
-ruff format --check .
-mypy .
-pytest -q
 ```
 
 ### Elixir
@@ -373,7 +357,7 @@ Scope:
 Checks Run:
 - TODO/FIXME scan:
 - Panic-attacker:
-- Rust/Python/Elixir checks:
+- Rust/Elixir checks:
 - Container checks:
 - Benchmark checks:
 
@@ -497,7 +481,7 @@ Required behavior:
 3. Execute corrective maintenance first (fix regressions, panics, broken tests/commands).
 4. Run TODO/FIXME/stub scan and address relevant items.
 5. Run panic-attacker and fix findings in priority order; rerun to confirm.
-6. Run language-specific checks (Rust/Python/Elixir) relevant to this repo.
+6. Run language-specific checks (Rust/Elixir) relevant to this repo.
 7. Run benchmark/regression checks for touched hot paths.
 8. Enforce permission policy:
    - no group/world writable source files unless justified

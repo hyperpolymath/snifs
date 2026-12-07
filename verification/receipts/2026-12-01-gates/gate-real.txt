@@ -1,0 +1,46 @@
+Zig 0.15.1 (ziglang.org tarball, SHA-256 checked against its index.json); fresh build of both guests; no wasm-tools on PATH
+invocation: rm -f priv/*.wasm zig/buffer_abi_build/*.wasm && just abi-conformance
+priv/safe_nif_ReleaseSafe.wasm missing — building first...
+mkdir -p priv
+zig build-exe zig/src/safe_nif.zig -target wasm32-freestanding -OReleaseSafe -fno-entry --export=fibonacci --export=checked_add --export=crash_oob --export=crash_unreachable --export=crash_panic --export=crash_overflow --export=crash_div_zero --export=still_alive --name safe_nif_ReleaseSafe -femit-bin=priv/safe_nif_ReleaseSafe.wasm
+zig build-exe zig/src/safe_nif.zig -target wasm32-freestanding -OReleaseFast -fno-entry --export=fibonacci --export=checked_add --export=crash_oob --export=crash_unreachable --export=crash_panic --export=crash_overflow --export=crash_div_zero --export=still_alive --name safe_nif_ReleaseFast -femit-bin=priv/safe_nif_ReleaseFast.wasm
+buffer_abi_ReleaseSafe.wasm missing — building first...
+>>> zig build-exe (ReleaseSafe) -> <repo>/zig/buffer_abi_build/buffer_abi_ReleaseSafe.wasm
+>>> zig build-exe (ReleaseFast) -> <repo>/zig/buffer_abi_build/buffer_abi_ReleaseFast.wasm
+
+=== wasm-tools validate and exports (if available) ===
+  (wasm-tools not on PATH — skipped)
+
+=== wasmtime export inspection (if available) ===
+  (wasmtime not on PATH — skipped)
+
+BUILD OK: <repo>/zig/buffer_abi_build/buffer_abi_ReleaseSafe.wasm + buffer_abi_ReleaseFast.wasm
+== ABI conformance [safe_nif]: ./priv/safe_nif_ReleaseSafe.wasm vs verification/proofs/idris2/ABI/Foreign.idr (8 specs) ==
+  ok   checked_add: (i32 i32) -> (i32)
+  ok   crash_div_zero: () -> (i32)
+  ok   crash_oob: () -> (i32)
+  ok   crash_overflow: () -> (i32)
+  ok   crash_panic: () -> (i32)
+  ok   crash_unreachable: () -> (i32)
+  ok   fibonacci: (i32) -> (i64)
+  ok   still_alive: () -> (i32)
+PASS [safe_nif]: all 8 verified ABI specs conform, no other exports
+
+== ABI conformance [buffer_abi]: ./zig/buffer_abi_build/buffer_abi_ReleaseSafe.wasm vs verification/proofs/idris2/ABI/BufferAbi.idr (7 specs) ==
+  ok   crash_oob_buffer: (i32 i32) -> (f32)
+  ok   scale_f32: (i32 i32 f32) -> ()
+  ok   snif_alloc: (i32) -> (i32)
+  ok   snif_dealloc: (i32 i32) -> ()
+  ok   snif_reset: () -> ()
+  ok   still_alive: () -> (i32)
+  ok   sum_f32: (i32 i32) -> (f32)
+PASS [buffer_abi]: all 7 verified ABI specs conform, no other exports
+
+PASS: all 2 guest(s) conform (15 ABI specs verified against built artifacts)
+exit=0
+
+== planted drift: BufferAbi.idr sum_f32 result [F32] -> [F64], then restored ==
+DRIFT [buffer_abi] — the built artifact does not match the verified ABI model:
+  FAIL sum_f32: RESULT drift — model (f64) vs wasm (f32)
+FAIL: at least one guest drifted from its verified ABI model
+exit=1

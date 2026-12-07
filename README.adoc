@@ -102,13 +102,15 @@ restricted deniability) *and* `SnifIsolation` / *SEC-1* — the operational cras
 (host survives every outcome; deniability re-derived over the run; a 6-origin trap taxonomy),
 proven-modulo-an-explicit-runtime-TCB. *The ABI/verdict proofs verify a logical model of the
 interface; SEC-1 adds the operational layer modulo that TCB* — see <<honesty>>.
-Two Kani harnesses on the safe Rust logic crate run in CI as well. The
-current ledger, with receipts, status tokens and a census, is the
-"Ledger" section of link:PROOF-STATUS.adoc[PROOF-STATUS]. Creusot and
-Verus specifications for the Rust code, and Kani harnesses for its
-unsafe surface, do not exist yet.
+The Rust logic crate is checked by Creusot and by Verus (run locally, not
+yet in CI), and four Kani harnesses on it run in CI. The current ledger,
+with receipts, status tokens and a census, is the "Ledger" section of
+link:PROOF-STATUS.adoc[PROOF-STATUS]. Five bounded Kani harnesses in
+`snif-abi` cover the region, allocation and bump-step logic, and CI runs
+them. The `GlobalAlloc` implementation itself has no harness, and the wasm32
+model check is still open.
 
-*In-BEAM tests:* The 32 ExUnit tests cover guest traps, ReleaseSafe and
+*In-BEAM tests:* The 58 ExUnit tests cover guest traps, ReleaseSafe and
 ReleaseFast behavior, metamorphic arithmetic relations, pool isolation,
 store recycling and rejection of WASI. Run `just test-demo` to build both
 Zig guests and exercise them through the source-built Wasmex host.
@@ -133,6 +135,11 @@ The safety story is *layered*, and the name "Safer" (not "Safe") encodes the top
   (that the Agda/Idris model faithfully mirrors the actual code).
 * *Trusted (TCB):* `wasmtime`/`wasmex` correctness, and that a returning NIF does not corrupt the
   BEAM scheduler.
+* *v1 scope of the TCB:* v1 ships with this trust boundary stated in the theorem's type
+  (`(rt : FaithfulRuntime)` is a hypothesis of `Model.isolation`), so a reader sees exactly what is
+  assumed. Discharging it in Rocq against WasmCert (SEC-1-TCB) is planned for v2 and is not
+  critical for v1. Even after v2, one gap remains: that wasmtime's compiled code behaves as the
+  WasmCert specification says.
 
 Per `AUDIT.adoc`, claims here must not outrun the proofs: *"Safer"* means *crash-isolated by a
 sandbox whose isolation is tested and model-verified, trusting a stated runtime TCB* — not
@@ -181,7 +188,7 @@ Requires Zig 0.15+.
 
 * link:EXPLAINME.adoc[EXPLAINME] — claim-to-implementation evidence and honest caveats.
 * link:PROOF-STATUS.adoc[Proof status] — what is proven, what is tested, what is trusted.
-* link:CONTRIBUTING.md[Contributing]
+* link:CONTRIBUTING.adoc[Contributing]
 * link:SECURITY.md[Security policy]
 * link:CHANGELOG.md[Changelog]
 * link:docs/whitepapers/academic/snif.pdf[Paper (PDF)]

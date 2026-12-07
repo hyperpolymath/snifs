@@ -13,3 +13,11 @@
 * [ ] **Rust/SPARK Pattern:** Standardizing formally verified Rust components as SNIFs.
 * [ ] **The 'Groove' Bridge:** Implementing Groove Protocol capability negotiation for WASM sandboxes.
 * [ ] **Unified Documentation:** Centralizing Safe FFI standards for the entire estate.
+
+== After v1.1.0 (queued; owner ruling 2026-12-01)
+* [ ] **Benchmark report.** A short, separate report with its full method: pool sizes,
+  both guest languages (Zig, Rust), the pinned host (Wasmtime 51.0.0), the
+  median-of-at-least-five-runs rule, and a raw-NIF baseline. The papers carry no
+  performance claims until it exists.
+* [ ] **General-audience outreach piece** (`docs/whitepapers/outreach/`), citing
+  merged results only.

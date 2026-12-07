@@ -20,4 +20,180 @@ link:../QUICKSTART-MAINTAINER.adoc[maintainer] quickstart.
 |link:../.machine_readable/[.machine_readable] |Repository state, policies and contractiles.
 |===
 
-The link:../Justfile[Justfile] builds the Zig guests into `priv/` and runs the demo.
+== Justfile Features
+
+The template Justfile provides:
+
+* **Combinatoric matrix recipes** for build, test, container, CI
+* **Cookbook generation**: `just cookbook` -> `docs/just-cookbook.adoc`
+* **Man page generation**: `just man` -> `docs/man/project.1`
+* **RSR validation**: `just validate-rsr`
+* **STATE.a2ml management**: `just state-touch`, `just state-phase`
+* **Container support**: `just container-build`, `just container-push`
+* **CI matrix**: `just ci-matrix [stage] [depth]`
+
+=== Key Recipes
+
+[source,bash]
+----
+just                # Show all recipes
+just help <recipe>  # Detailed help
+just info           # Project info
+just combinations   # Show matrix options
+
+just build          # Build (debug)
+just test           # Run tests
+just quality        # Format + lint + test
+just ci             # Full CI pipeline
+
+just validate       # RSR + STATE validation
+just docs           # Generate all docs
+just cookbook        # Generate Justfile docs
+
+just guix-shell     # Guix dev environment
+just container-build # Build container
+----
+
+== Directory Structure
+
+[source]
+----
+project/
+├── .editorconfig              # Editor settings
+├── .gitignore                 # Git ignore
+├── .gitattributes             # Line endings, diff drivers
+├── .guix-channel              # Guix channel
+├── .well-known/               # RFC metadata
+│   ├── ai.txt
+│   ├── humans.txt
+│   └── security.txt
+├── .machine_readable/         # ALL machine-readable content
+│   ├── STATE.a2ml             # Project state, progress, blockers
+│   ├── META.a2ml              # Architecture decisions, governance
+│   ├── ECOSYSTEM.a2ml         # Ecosystem position, relationships
+│   ├── AGENTIC.a2ml           # AI agent interaction patterns
+│   ├── NEUROSYM.a2ml          # Neurosymbolic integration config
+│   ├── PLAYBOOK.a2ml          # Operational runbook
+│   ├── bot_directives/        # Per-bot rules and constraints
+│   └── contractiles/          # Policy enforcement contracts
+│       ├── k9/                # Security levels (Kennel/Yard/Hunt)
+│       ├── dust/Dustfile      # Recovery and rollback
+│       ├── lust/Intentfile    # Future intent declarations
+│       ├── must/Mustfile      # Invariant checks
+│       └── trust/Trustfile.hs # Cryptographic verification
+├── docs/                      # Documentation
+│   ├── CITATIONS.adoc
+│   ├── TOPOLOGY-GUIDE.adoc
+│   ├── generated/
+│   └── man/
+├── src/abi/                   # Idris2 ABI definitions
+│   ├── Types.idr
+│   ├── Layout.idr
+│   └── Foreign.idr
+├── ffi/zig/                   # Zig FFI implementation
+│   ├── build.zig
+│   ├── src/main.zig
+│   └── test/integration_test.zig
+├── generated/abi/             # Auto-generated C headers
+├── examples/                  # Example code
+├── guix.scm                   # Guix package
+├── Justfile                   # Task runner
+├── Containerfile              # Container build
+├── LICENSE                    # MPL-2.0
+├── EXHIBIT-A-ETHICAL-USE.txt  # Ethical use guidelines
+├── EXHIBIT-B-QUANTUM-SAFE.txt # Quantum-safe provenance
+├── README.adoc                # Overview
+├── TOPOLOGY.md                # Architecture + completion
+├── PLACEHOLDERS.md            # Template variable guide
+├── 0-AI-MANIFEST.a2ml         # Universal AI entry point
+└── AI.a2ml                    # Claude-specific instructions
+----
+
+== RSR Compliance
+
+=== Language Tiers
+
+* **Tier 1** (Gold): Rust, Elixir, Zig, Ada, Haskell, ReScript, Gleam
+* **Tier 2** (Silver): Nickel, Guile Scheme, Nix, Idris2, OCaml
+* **Infrastructure**: Guix channels, derivations, Julia batch scripts
+
+=== Required Files
+
+* `.editorconfig`
+* `.gitignore`
+* `Justfile`
+* `README.adoc`
+* `LICENSE` (MPL-2.0)
+* `.machine_readable/STATE.a2ml`
+* `.well-known/security.txt`
+* `.well-known/ai.txt`
+* `.well-known/humans.txt`
+* `guix.scm` OR `flake.nix`
+
+=== Prohibited
+
+* Python outside `salt/` directory
+* TypeScript/JavaScript (use AffineScript)
+* CUE (use Guile/Nickel)
+* `Dockerfile` (use `Containerfile`)
+* Node.js, yarn (use Bun first; Deno and pnpm as fallbacks)
+* Go (use Rust)
+
+== STATE.a2ml
+
+The STATE.a2ml file tracks project state:
+
+[source]
+----
+# STATE — Project State Checkpoint
+# Format: a2ml (AI-readable markup)
+
+project: v-graphql
+version: 0.1.0
+last-updated: 2026-02-14
+status: active
+
+phase: implementation
+maturity: beta
+
+ecosystem:
+  part-of: RSR Framework
+  depends-on: []
+
+milestones:
+  - name: Initial setup
+    completion: 100
+  - name: Core implementation
+    completion: 0
+----
+
+== Badge Schema
+
+Generate badges from STATE.a2ml:
+
+[source,bash]
+----
+just badges standard
+----
+
+See `docs/BADGE_SCHEMA.adoc` for the full badge taxonomy.
+
+== Ecosystem Integration
+
+This template is part of:
+
+* **STATE.a2ml Ecosystem**: Conversation checkpoints
+* **RSR Framework**: Repository standards
+* **Consent-Aware-HTTP**: .well-known compliance
+* **Hypatia**: Neurosymbolic security scanning
+* **gitbot-fleet**: Bot orchestration
+
+== License
+
+SPDX-License-Identifier: CC-BY-SA-4.0
+
+== Links
+
+* https://github.com/hyperpolymath/elegant-STATE[elegant-STATE] - STATE tooling
+* https://github.com/hyperpolymath/conative-gating[conative-gating] - Policy enforcement
+* https://rhodium.sh[Rhodium Standard] - RSR documentation

@@ -31,6 +31,12 @@
 --     load / no_such_export / pool). A `call` front-end models the three pre-execution origins
 --     that the old `run`-only model could not express. This covers all six `error_reason`
 --     origins of `SnifDemo.Snif`.
+--   * MODEL-1r (allocation failure, 2026-12-01): a fourth origin `allocFailed` and a `bufferCall`
+--     front-end (allocator, then kernel, then free). `alloc-failure-traps` proves that an
+--     allocator returning its sentinel yields exactly an `allocFailed` trap with the host where
+--     the allocator left it (no kernel ran), `alloc-failure-not-ok` that it is never an `ok`,
+--     and `buffer-isolation` that buffer calls are isolated. `FaithfulRuntime` is unchanged:
+--     the sentinel reading (`BufferHost`) is the host's own, not a runtime assumption.
 --   * F5 (non-trivial `Alive` witness): `PartialAlive` exhibits a runtime over a partial,
 --     genuinely-non-total liveness predicate (`dead` is NOT alive) whose `recover` maps a
 --     dying host to a live one — so "Alive is an inhabited, non-trivial liveness notion" is
@@ -106,6 +112,8 @@ module Model (G H A R S : Set) where
     guestFault : R → TrapOrigin   -- :trap            — guest ran & faulted; R = redact(secret)
     hostBudget : R → TrapOrigin   -- :fuel_exhausted / :timeout — host aborted a running guest
     preExec    : R → TrapOrigin   -- :load / :no_such_export / :pool — guest never ran
+    allocFailed : R → TrapOrigin  -- :alloc_failed — the guest allocator returned its "no block"
+                                  --   sentinel, so the buffer kernel was never dispatched (MODEL-1r)
 
   -- The pre-execution decision: dispatch the guest, or refuse before it ever steps.
   data PreCheck : Set where
@@ -320,6 +328,129 @@ module Model (G H A R S : Set) where
     (rt : FaithfulRuntime) (g₁ g₂ : G) (h : H) →
     RunResult.verdict (run rt zero g₁ h) ≡ RunResult.verdict (run rt zero g₂ h)
   timeout-secret-free rt g₁ g₂ h = refl
+
+  --------------------------------------------------------------------------------
+  -- (D) MODEL-1r: BUFFER CALLS AND THE ALLOCATION-FAILURE OUTCOME.
+  --
+  -- A buffer call (SnifDemo.RustGuest.sum_f32/2) is three guest calls: the guest allocator,
+  -- the kernel over the allocated block, and the free. The allocator reports failure IN BAND,
+  -- by returning a sentinel (snif_alloc → 0). The host must turn that into a DISTINCT trap,
+  -- never an `ok`, and must not dispatch the kernel. Before A4 the host returned the
+  -- allocator's `{:ok, [0]}` as if it were the sum.
+  --
+  -- `BufferHost` is the HOST's own reading of the allocator's value (sentinel, or the kernel
+  -- and free calls built from the block). It is not a runtime fact and NOT part of the TCB:
+  -- `FaithfulRuntime` is unchanged by this section.
+  --------------------------------------------------------------------------------
+  data AllocView : Set where
+    sentinel : AllocView
+    block    : G → G → AllocView   -- the kernel call and the free call for the block
+
+  record BufferHost : Set where
+    field
+      classify    : A → AllocView
+      allocReason : R               -- host-canonical, e.g. {:alloc_failed, bytes}
+
+  -- After the allocator: refuse on the sentinel (host as the allocator left it), else run the
+  -- kernel, then the free. The free's verdict is discarded, as the host discards it; its host
+  -- effect is kept.
+  dispatch : FaithfulRuntime → BufferHost → Nat → H → AllocView → RunResult
+  dispatch rt bh n h' sentinel    = trap (allocFailed (BufferHost.allocReason bh)) , h'
+  dispatch rt bh n h' (block k f) =
+    RunResult.verdict (call rt n k h')
+    , RunResult.hostAfter (call rt n f (RunResult.hostAfter (call rt n k h')))
+
+  afterAlloc : FaithfulRuntime → BufferHost → Nat → RunResult → RunResult
+  afterAlloc rt bh n (ok a   , h') = dispatch rt bh n h' (BufferHost.classify bh a)
+  afterAlloc rt bh n (trap o , h') = trap o , h'     -- the allocator call itself failed
+
+  bufferCall : FaithfulRuntime → BufferHost → Nat → G → H → RunResult
+  bufferCall rt bh n g h = afterAlloc rt bh n (call rt n g h)
+
+  -- Host survival for a whole buffer call, composed from the call-level `survives`.
+  dispatch-survives :
+    (rt : FaithfulRuntime) (bh : BufferHost) (n : Nat) (h' : H) (v : AllocView) →
+    FaithfulRuntime.Alive rt h' →
+    FaithfulRuntime.Alive rt (RunResult.hostAfter (dispatch rt bh n h' v))
+  dispatch-survives rt bh n h' sentinel    alive = alive
+  dispatch-survives rt bh n h' (block k f) alive =
+    survives rt n f (RunResult.hostAfter (call rt n k h')) (survives rt n k h' alive)
+
+  afterAlloc-survives :
+    (rt : FaithfulRuntime) (bh : BufferHost) (n : Nat) (r : RunResult) →
+    FaithfulRuntime.Alive rt (RunResult.hostAfter r) →
+    FaithfulRuntime.Alive rt (RunResult.hostAfter (afterAlloc rt bh n r))
+  afterAlloc-survives rt bh n (ok a   , h') alive = dispatch-survives rt bh n h' (BufferHost.classify bh a) alive
+  afterAlloc-survives rt bh n (trap o , h') alive = alive
+
+  buffer-survives :
+    (rt : FaithfulRuntime) (bh : BufferHost) (n : Nat) (g : G) (h : H) →
+    FaithfulRuntime.Alive rt h →
+    FaithfulRuntime.Alive rt (RunResult.hostAfter (bufferCall rt bh n g h))
+  buffer-survives rt bh n g h alive =
+    afterAlloc-survives rt bh n (call rt n g h) (survives rt n g h alive)
+
+  -- THE MODEL-1r THEOREM. If the allocator returns the sentinel, the buffer call is exactly an
+  -- `allocFailed` trap, and the host is where the allocator left it: no kernel, no free.
+  alloc-failure-traps :
+    (rt : FaithfulRuntime) (bh : BufferHost) (n : Nat) (g : G) (h : H) (a : A) (h' : H) →
+    call rt n g h ≡ (ok a , h') →
+    BufferHost.classify bh a ≡ sentinel →
+    bufferCall rt bh n g h ≡ (trap (allocFailed (BufferHost.allocReason bh)) , h')
+  alloc-failure-traps rt bh n g h a h' ec es =
+    trans (cong (afterAlloc rt bh n) ec) (cong (dispatch rt bh n h') es)
+
+  -- A trap verdict is not an ok verdict.
+  trap-not-ok : {v : Verdict A TrapOrigin} {o : TrapOrigin} → v ≡ trap o → IsOk v → ⊥
+  trap-not-ok () (isOk a)
+
+  -- The A4 bug, excluded: an allocation failure never reads as a value.
+  alloc-failure-not-ok :
+    (rt : FaithfulRuntime) (bh : BufferHost) (n : Nat) (g : G) (h : H) (a : A) (h' : H) →
+    call rt n g h ≡ (ok a , h') →
+    BufferHost.classify bh a ≡ sentinel →
+    IsOk (RunResult.verdict (bufferCall rt bh n g h)) → ⊥
+  alloc-failure-not-ok rt bh n g h a h' ec es =
+    trap-not-ok (cong RunResult.verdict (alloc-failure-traps rt bh n g h a h' ec es))
+
+  -- On success the buffer call's verdict is the KERNEL's, never the allocator's value.
+  alloc-success-is-kernel :
+    (rt : FaithfulRuntime) (bh : BufferHost) (n : Nat) (g : G) (h : H) (a : A) (h' : H)
+    (k f : G) →
+    call rt n g h ≡ (ok a , h') →
+    BufferHost.classify bh a ≡ block k f →
+    RunResult.verdict (bufferCall rt bh n g h) ≡ RunResult.verdict (call rt n k h')
+  alloc-success-is-kernel rt bh n g h a h' k f ec es =
+    cong RunResult.verdict (trans (cong (afterAlloc rt bh n) ec) (cong (dispatch rt bh n h') es))
+
+  -- The allocation-failure residue is host-canonical: it carries nothing from the guest. Any
+  -- two buffer calls whose allocators return the sentinel give the same verdict.
+  alloc-failure-canonical :
+    (rt : FaithfulRuntime) (bh : BufferHost) (n : Nat)
+    (g₁ g₂ : G) (h₁ h₂ : H) (a₁ a₂ : A) (h₁' h₂' : H) →
+    call rt n g₁ h₁ ≡ (ok a₁ , h₁') → BufferHost.classify bh a₁ ≡ sentinel →
+    call rt n g₂ h₂ ≡ (ok a₂ , h₂') → BufferHost.classify bh a₂ ≡ sentinel →
+    RunResult.verdict (bufferCall rt bh n g₁ h₁) ≡ RunResult.verdict (bufferCall rt bh n g₂ h₂)
+  alloc-failure-canonical rt bh n g₁ g₂ h₁ h₂ a₁ a₂ h₁' h₂' e₁ s₁ e₂ s₂ =
+    trans (cong RunResult.verdict (alloc-failure-traps rt bh n g₁ h₁ a₁ h₁' e₁ s₁))
+          (sym (cong RunResult.verdict (alloc-failure-traps rt bh n g₂ h₂ a₂ h₂' e₂ s₂)))
+
+  -- SEC-1 for buffer calls: ok ⊕ trap, host survives, non-forgery.
+  record BufferIsolated (rt : FaithfulRuntime) (bh : BufferHost) (n : Nat) (g : G) (h : H) : Set₁ where
+    field
+      okOrTrap  : IsOk (RunResult.verdict (bufferCall rt bh n g h))
+                  ⊎ IsTrap (RunResult.verdict (bufferCall rt bh n g h))
+      hostSafe  : FaithfulRuntime.Alive rt (RunResult.hostAfter (bufferCall rt bh n g h))
+      noForgery : (∀ {A' R' : Set} → Verdict A' R' → A') → ⊥
+
+  buffer-isolation :
+    (rt : FaithfulRuntime) (bh : BufferHost) (n : Nat) (g : G) (h : H) →
+    FaithfulRuntime.Alive rt h → BufferIsolated rt bh n g h
+  buffer-isolation rt bh n g h alive = record
+    { okOrTrap  = dichotomy (RunResult.verdict (bufferCall rt bh n g h))
+    ; hostSafe  = buffer-survives rt bh n g h alive
+    ; noForgery = no-reflect
+    }
 
 --------------------------------------------------------------------------------
 -- NON-VACUITY WITNESSES — the model ADMITS FAULTING RUNS, demonstrated CONCRETELY.
@@ -575,3 +706,56 @@ module SecretWitness where
       ≡ RunResult.verdict (run leak-runtime (suc zero) two tt)
   secrets-indistinguishable =
     run-deniable leak-runtime zero one tt two tt one two refl refl refl
+
+--------------------------------------------------------------------------------
+-- (10) MODEL-1r non-vacuity: an allocator that can fail AND succeed. Carriers G = A = Nat: a
+-- guest config is the value the guest returns in one step. The host reads allocator value 0
+-- as the sentinel, and block p (p > 0) as a kernel that returns p + 1, freed by config 0.
+--------------------------------------------------------------------------------
+
+module AllocWitness where
+
+  open Model Nat ⊤ Nat ⊤ ⊤
+
+  echo-runtime : FaithfulRuntime
+  echo-runtime = record
+    { step               = λ g _ → returned g   -- each guest call returns its config at once
+    ; preCheck           = λ _ _ → ready
+    ; redact             = λ _ → tt
+    ; Alive              = λ _ → ⊤
+    ; step-continue-host = λ _ _ _ _ a → a
+    ; onReturn           = λ h → h
+    ; step-return-host   = λ _ _ _ _ a → a
+    ; recover            = λ h → h
+    ; step-trap-host     = λ _ _ _ _ a → a
+    ; timeoutReason      = tt
+    ; onTimeout          = λ h → h
+    ; timeout-host       = λ _ a → a
+    }
+
+  view : Nat → AllocView
+  view zero    = sentinel
+  view (suc p) = block (suc (suc p)) zero
+
+  bump-host : BufferHost
+  bump-host = record { classify = view ; allocReason = tt }
+
+  -- The allocator returns 0: the buffer call is an allocFailed trap — via the theorem.
+  oom-traps :
+    bufferCall echo-runtime bump-host (suc zero) zero tt ≡ (trap (allocFailed tt) , tt)
+  oom-traps = alloc-failure-traps echo-runtime bump-host (suc zero) zero tt zero tt refl refl
+
+  oom-not-ok : IsOk (RunResult.verdict (bufferCall echo-runtime bump-host (suc zero) zero tt)) → ⊥
+  oom-not-ok = alloc-failure-not-ok echo-runtime bump-host (suc zero) zero tt zero tt refl refl
+
+  -- The allocator returns block 5: the kernel runs and its value (6), not 5, is the result.
+  block-runs-kernel :
+    RunResult.verdict (bufferCall echo-runtime bump-host (suc zero) 5 tt) ≡ ok 6
+  block-runs-kernel = refl
+
+  -- Both outcomes are isolated buffer calls.
+  oom-isolated : BufferIsolated echo-runtime bump-host (suc zero) zero tt
+  oom-isolated = buffer-isolation echo-runtime bump-host (suc zero) zero tt tt
+
+  block-isolated : BufferIsolated echo-runtime bump-host (suc zero) 5 tt
+  block-isolated = buffer-isolation echo-runtime bump-host (suc zero) 5 tt tt

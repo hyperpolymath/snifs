@@ -9,7 +9,9 @@ parent: "../0.1-AI-MANIFEST.a2ml"
 ### [AI_MANIFEST]
 description: |
   Long-form collaborative documentation and project knowledge base.
-  This directory mirrors the content structure of the project wiki.
+  The wiki source lives in /wiki; this directory holds only a pointer.
 
 invariants:
-  - "Primary wiki format MUST be AsciiDoc (.adoc)"
+  - "The wiki is a BerryWiki notebook: Markdown pages in /wiki, each opening with a berrywiki metadata block (id, parent, position, kind, tags)"
+  - "/wiki/_Sidebar.md is generated from the page tree, never edited by hand"
+  - "Repository documentation outside /wiki stays AsciiDoc (.adoc)"
