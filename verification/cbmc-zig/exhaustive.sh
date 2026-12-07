@@ -17,16 +17,16 @@ check() { # check <label> <expect pass|fail> <cmd...>
   local t0; t0=$(date +%s.%N)
   "$@" > "$OUT/$label.txt" 2>&1; local rc=$?
   local verdict=BAD
-  if [ "$expect" = pass ] && [ "$rc" -eq 0 ]; then verdict=OK; fi
-  if [ "$expect" = fail ] && [ "$rc" -ne 0 ] && grep -q "TestUnexpectedResult\|TestExpectedEqual\|failed" "$OUT/$label.txt"; then verdict=OK; fi
-  total=$((total+1)); [ "$verdict" = OK ] || bad=$((bad+1))
+  if [[ "$expect" = pass && "$rc" -eq 0 ]]; then verdict=OK; fi
+  if [[ "$expect" = fail && "$rc" -ne 0 ]] && grep -q "TestUnexpectedResult\|TestExpectedEqual\|failed" "$OUT/$label.txt"; then verdict=OK; fi
+  total=$((total+1)); [[ "$verdict" = OK ]] || bad=$((bad+1))
   printf '%-34s %-3s expect=%-4s exit=%-3s %5.1fs  %s\n' "$label" "$verdict" "$expect" "$rc" \
     "$(echo "$(date +%s.%N) - $t0" | bc)" "$(grep -E 'tests passed|passed;' "$OUT/$label.txt" | tail -1)"
 }
 # variant <name> <sed-expr|''> -> $OUT/<name>/buffer_abi.zig (a mutated copy, tests included)
-variant() { mkdir -p "$OUT/$1"; sed -e "${2:-}" "$SRC" > "$OUT/$1/buffer_abi.zig"; }
-host()  { ( cd "$OUT/$1" && "$ZIG" test buffer_abi.zig ); }
-wasm()  { ( cd "$OUT/$1" && "$ZIG" test -target wasm32-wasi -OReleaseSafe --test-no-exec buffer_abi.zig -femit-bin=t.wasm \
+variant() { local name="$1" mutation="${2:-}"; mkdir -p "$OUT/$name"; sed -e "$mutation" "$SRC" > "$OUT/$name/buffer_abi.zig"; }
+host()  { local v="$1"; ( cd "$OUT/$v" && "$ZIG" test buffer_abi.zig ); }
+wasm()  { local v="$1"; ( cd "$OUT/$v" && "$ZIG" test -target wasm32-wasi -OReleaseSafe --test-no-exec buffer_abi.zig -femit-bin=t.wasm \
             && "$NODE" "$HERE/wasi-run.js" t.wasm 2>&1 | grep -v 'ExperimentalWarning\|trace-warnings'; exit "${PIPESTATUS[0]}" ); }
 
 variant good ''
@@ -41,4 +41,4 @@ for t in host wasm; do
   done
 done
 echo "runs: $total, unexpected: $bad"
-[ "$bad" -eq 0 ]
+[[ "$bad" -eq 0 ]]

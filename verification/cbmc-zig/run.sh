@@ -24,18 +24,19 @@ rm -f "$OUT"/*.status
 # panic = std.debug.no_panic so a failed safety check is a trap, not std's panic
 # formatter (which drags std.Io function pointers into the C and swamps CBMC).
 variant() {
-  local d="$OUT/$1"; mkdir -p "$d"
+  local name="$1" mutation="${2:-}"
+  local d="$OUT/$name"; mkdir -p "$d"
   # harness-only deviation: exports made pub in the COPY so root.zig can reference them
-  sed -e "${2:-}" -e 's/^export fn/pub export fn/' "$SRC" > "$d/buffer_abi.zig"
+  sed -e "$mutation" -e 's/^export fn/pub export fn/' "$SRC" > "$d/buffer_abi.zig"
   { echo 'const std = @import("std");'
     echo 'pub const panic = std.debug.no_panic;'
     echo 'const m = @import("buffer_abi.zig");'
     echo -n 'comptime {'; for e in $EXPORTS; do echo -n " _ = &m.$e;"; done; echo ' }'
   } > "$d/root.zig"
-  ( cd "$d" && "$ZIG" build-obj -ofmt=c -target "$ZIG_TARGET" -OReleaseSafe -fno-emit-bin root.zig -femit-bin="$OUT/$1.c" ) \
-    && [ -s "$OUT/$1.c" ] || { echo "EMIT FAILED: $1" >&2; exit 2; }
+  ( cd "$d" && "$ZIG" build-obj -ofmt=c -target "$ZIG_TARGET" -OReleaseSafe -fno-emit-bin root.zig -femit-bin="$OUT/$name.c" ) \
+    && [[ -s "$OUT/$name.c" ]] || { echo "EMIT FAILED: $name" >&2; exit 2; }
 }
-mangled() { grep -o "$1__[0-9]*" "$2" | head -1; } # emitted C mangles static names with a numeric suffix
+mangled() { local sym="$1" file="$2"; grep -o "${sym}__[0-9]*" "$file" | head -1; } # emitted C mangles static names with a numeric suffix
 
 # run <label> <expect> <cfile> <harness> <cbmc args...>
 #   expect = pass            -> cbmc must exit 0 (VERIFICATION SUCCESSFUL)
@@ -53,8 +54,9 @@ run() {
   timeout "${CBMC_TIMEOUT:-900}" "$CBMC" "$d/harness.c" -I"$ZIGLIB" $CBMC_ARCH --function harness "$@" > "$d/cbmc.txt" 2>&1
   local rc=$? verdict=BAD
   case "$expect" in
-    pass) [ "$rc" -eq 0 ] && verdict=OK ;;
-    fail:*) [ "$rc" -eq 10 ] && grep -E 'FAILURE' "$d/cbmc.txt" | grep -Eq -- "${expect#fail:}" && verdict=OK ;;
+    pass) [[ "$rc" -eq 0 ]] && verdict=OK ;;
+    fail:*) [[ "$rc" -eq 10 ]] && grep -E 'FAILURE' "$d/cbmc.txt" | grep -Eq -- "${expect#fail:}" && verdict=OK ;;
+    *) ;; # unknown expectation: stays BAD
   esac
   echo "$verdict" > "$OUT/$label.status"
   printf '%-26s %-3s exit=%-3s %6.1fs  %s  %s\n' "$label" "$verdict" "$rc" "$(echo "$(date +%s.%N) - $t0" | bc)" \
@@ -93,4 +95,4 @@ wait
 total=$(ls "$OUT"/*.status 2>/dev/null | wc -l)
 bad=$(grep -L '^OK$' "$OUT"/*.status 2>/dev/null | wc -l)
 echo "runs: $total, unexpected: $bad"
-[ "$total" -eq 11 ] && [ "$bad" -eq 0 ]
+[[ "$total" -eq 11 && "$bad" -eq 0 ]]
