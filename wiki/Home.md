@@ -1,5 +1,5 @@
 <!-- berrywiki
-id: 0195b1a0-5e1f-7000-8000-000000000001
+id: 0195b1a0-5e1f-8000-8000-000000000001
 parent: null
 position: 0
 kind: page
