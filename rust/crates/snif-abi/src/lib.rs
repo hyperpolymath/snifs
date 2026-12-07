@@ -20,6 +20,8 @@
 
 extern crate alloc;
 
+pub mod sig;
+
 use core::alloc::Layout;
 use core::ptr::{self, NonNull};
 use core::sync::atomic::{

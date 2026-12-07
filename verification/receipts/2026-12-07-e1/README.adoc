@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
+// Copyright (c) Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>
+= E1 receipts — compile-time wasm signature check for the Rust guest (2026-12-07)
+:toc: preamble
+
+E1 of the Rust/Creusot ABI-gate experiment (option A). The question: can the
+Rust type system catch an export whose wasm signature differs from the
+verified Idris2 model, with no solver and no wasm tooling? These receipts record
+the answer. Run against `main` at `5c3c5f7` plus this branch, Rust 1.95.0
+(the version `rust-guest-verify.yml` pins), target `wasm32-unknown-unknown`.
+
+== What changed
+
+* `rust/crates/snif-abi/src/sig.rs` (new): a `WasmVal` trait mapping Rust types
+  to wasm value types, an `Export` trait for `extern "C" fn` pointer types, the
+  `MODEL` table (14 export names, transcribed by hand from `ABI/Foreign.idr` and
+  `ABI/BufferAbi.idr`), and the `assert_export!` macro.
+* `rust/crates/demo-guest/src/lib.rs`: one `assert_export!` line per export, 9
+  in all. Each line restates the export's type; the compiler checks that
+  restated type is the real one, and `sig` checks it against `MODEL`.
+* `.github/workflows/rust-guest-verify.yml`: one step, `cargo test -p snif-abi --doc`,
+  which runs the negative controls.
+
+== Results
+
+[cols="3,3,1",options="header"]
+|===
+|Check |Result |Exit
+
+|`cargo build --release --target wasm32-unknown-unknown`
+|builds; the 9 present exports match the model
+|0
+
+|`cargo test -p snif-abi --doc`
+|1 positive doctest and 7 `compile_fail` doctests: 8 passed
+|0
+
+|Each of the 7 `compile_fail` snippets, compiled alone
+|refused for the intended reason (table below)
+|—
+
+|`cargo clippy -p snif-logic -p snif-abi --all-targets -- -D warnings -W clippy::pedantic`
+|clean
+|0
+
+|`cargo clippy --workspace --lib --release --target wasm32-unknown-unknown -- -D warnings -W clippy::pedantic`
+|clean
+|0
+
+|`sha256sum demo_guest.wasm` on `main` and on this branch
+|identical (`cd25407741944e61…`): the check has no runtime effect
+|—
+|===
+
+=== Negative controls on the doctests
+
+[cols="3,3",options="header"]
+|===
+|Snippet |Compiler error
+|parameter `i64` where the model has `i32` (`checked_add`) |E0080: export parameters differ from the ABI model
+|result `i32` where the model has `i64` (`fibonacci`) |E0080: export results differ from the ABI model
+|void export returning a value (`snif_dealloc`) |E0080: export results differ from the ABI model
+|missing parameter (`scale_f32`) |E0080: export parameters differ from the ABI model
+|name not in the model |E0080: export name is not in the ABI model
+|restated type is not the function's real type (`still_alive`) |E0308: mismatched types
+|`usize` parameter (`snif_alloc`) |E0277: the trait bound `usize: WasmVal` is not satisfied
+|===
+
+=== Mutations of the real `demo-guest` exports
+
+Each was applied to `rust/crates/demo-guest/src/lib.rs`, built for wasm32, and
+reverted.
+
+[cols="3,3",options="header"]
+|===
+|Mutation |Result
+|`sum_f32` first parameter changed to `i64`, assertion unchanged |E0308: expected fn pointer, found fn item (the coercion check)
+|`fibonacci` result changed to `i32`, assertion changed to match |E0080: export results differ from the ABI model
+|`scale_f32` `k` changed to `f64`, assertion changed to match |E0080: export parameters differ from the ABI model
+|`still_alive` renamed, assertion renamed to match |E0080: export name is not in the ABI model
+|===
+
+The second and third rows are the point: both sides were changed together, so
+only the model table could catch them.
+
+== Limits of these results
+
+* The check covers Rust source types. The final `.wasm` signature comes from
+  rustc and LLVM, which are trusted here. The built binary is checked in
+  experiment E4.
+* `MODEL` is a hand transcription. Nothing yet ties it to the Idris files
+  other than the existing Julia gate, which compares them to the Zig guests.
+  Experiment E2 replaces the transcription with data the Idris model emits.
+* Only the 9 exports the Rust guest has are checked. `snif_reset`,
+  `crash_oob_buffer`, `crash_oob`, `crash_unreachable` and `crash_div_zero` are in
+  `MODEL` but not in the Rust guest (experiment E6).
+* Argument types are limited to `u32`, `i32`, `u64`, `i64`, `f32`, `f64` and up
+  to four parameters. Anything else is refused, on purpose.
+* Not run here: Kani (`cargo kani -p snif-abi`) and `cargo deny`. The change adds
+  no dependency and no `unsafe`, but CI is the first run of those two on this branch.
+* This experiment did not use Creusot. E1 needs no solver; that was its point.
