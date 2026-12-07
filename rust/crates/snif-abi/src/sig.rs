@@ -186,21 +186,77 @@ use Val::{F32, I32, I64};
 /// covers the exports that exist.
 pub const MODEL: &[Spec] = &[
     // BufferAbi.idr
-    Spec { name: "snif_alloc", params: &[I32], results: &[I32] },
-    Spec { name: "snif_dealloc", params: &[I32, I32], results: &[] },
-    Spec { name: "snif_reset", params: &[], results: &[] },
-    Spec { name: "sum_f32", params: &[I32, I32], results: &[F32] },
-    Spec { name: "scale_f32", params: &[I32, I32, F32], results: &[] },
-    Spec { name: "still_alive", params: &[], results: &[I32] },
-    Spec { name: "crash_oob_buffer", params: &[I32, I32], results: &[F32] },
+    Spec {
+        name: "snif_alloc",
+        params: &[I32],
+        results: &[I32],
+    },
+    Spec {
+        name: "snif_dealloc",
+        params: &[I32, I32],
+        results: &[],
+    },
+    Spec {
+        name: "snif_reset",
+        params: &[],
+        results: &[],
+    },
+    Spec {
+        name: "sum_f32",
+        params: &[I32, I32],
+        results: &[F32],
+    },
+    Spec {
+        name: "scale_f32",
+        params: &[I32, I32, F32],
+        results: &[],
+    },
+    Spec {
+        name: "still_alive",
+        params: &[],
+        results: &[I32],
+    },
+    Spec {
+        name: "crash_oob_buffer",
+        params: &[I32, I32],
+        results: &[F32],
+    },
     // Foreign.idr
-    Spec { name: "fibonacci", params: &[I32], results: &[I64] },
-    Spec { name: "checked_add", params: &[I32, I32], results: &[I32] },
-    Spec { name: "crash_oob", params: &[], results: &[I32] },
-    Spec { name: "crash_unreachable", params: &[], results: &[I32] },
-    Spec { name: "crash_panic", params: &[], results: &[I32] },
-    Spec { name: "crash_overflow", params: &[], results: &[I32] },
-    Spec { name: "crash_div_zero", params: &[], results: &[I32] },
+    Spec {
+        name: "fibonacci",
+        params: &[I32],
+        results: &[I64],
+    },
+    Spec {
+        name: "checked_add",
+        params: &[I32, I32],
+        results: &[I32],
+    },
+    Spec {
+        name: "crash_oob",
+        params: &[],
+        results: &[I32],
+    },
+    Spec {
+        name: "crash_unreachable",
+        params: &[],
+        results: &[I32],
+    },
+    Spec {
+        name: "crash_panic",
+        params: &[],
+        results: &[I32],
+    },
+    Spec {
+        name: "crash_overflow",
+        params: &[],
+        results: &[I32],
+    },
+    Spec {
+        name: "crash_div_zero",
+        params: &[],
+        results: &[I32],
+    },
 ];
 
 const fn str_eq(a: &str, b: &str) -> bool {

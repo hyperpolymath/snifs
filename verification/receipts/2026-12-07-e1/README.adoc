@@ -96,6 +96,7 @@ only the model table could catch them.
   `MODEL` but not in the Rust guest (experiment E6).
 * Argument types are limited to `u32`, `i32`, `u64`, `i64`, `f32`, `f64` and up
   to four parameters. Anything else is refused, on purpose.
+* Also checked: `cargo fmt --check` (clean after `cargo fmt`).
 * Not run here: Kani (`cargo kani -p snif-abi`) and `cargo deny`. The change adds
   no dependency and no `unsafe`, but CI is the first run of those two on this branch.
 * This experiment did not use Creusot. E1 needs no solver; that was its point.
