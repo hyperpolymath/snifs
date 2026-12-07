@@ -36,8 +36,9 @@ sed 's/const end = std.math.add(usize, ptr, bytes) catch return null;/const end 
 emit "$OUT/broken_overflow/buffer_abi.zig" "$OUT/broken_overflow.c"
 for h in "$HERE"/h_lend.c "$HERE"/h_sum.c; do
   n=$(basename "$h" .c)
-  run "$n-good"            "$OUT/good.c"            "$h" --bounds-check --pointer-check --object-bits 12 --unwind 70 --no-unwinding-assertions
-done
-run "h_lend-probe-REACHABLE"  "$OUT/good.c" "$HERE/h_lend.c" -DPROBE --object-bits 12 --unwind 70 --no-unwinding-assertions  # must report FAILED
-run "h_lend-broken_bound"    "$OUT/broken_bound.c"    "$HERE/h_lend.c" --bounds-check --pointer-check --object-bits 12 --unwind 70
-run "h_lend-broken_overflow" "$OUT/broken_overflow.c" "$HERE/h_lend.c" --bounds-check --pointer-check --object-bits 12 --unwind 70
+  run "$n-good"            "$OUT/good.c"            "$h" --bounds-check --pointer-check --object-bits 16 --drop-unused-functions --unwind 70 --no-unwinding-assertions &
+done; wait
+run "h_lend-probe-REACHABLE"  "$OUT/good.c" "$HERE/h_lend.c" -DPROBE --object-bits 16 --drop-unused-functions --unwind 70 --no-unwinding-assertions &
+run "h_lend-broken_bound"    "$OUT/broken_bound.c"    "$HERE/h_lend.c" --bounds-check --pointer-check --object-bits 16 --drop-unused-functions --unwind 70 &
+run "h_lend-broken_overflow" "$OUT/broken_overflow.c" "$HERE/h_lend.c" --bounds-check --pointer-check --object-bits 16 --drop-unused-functions --unwind 70 &
+wait
