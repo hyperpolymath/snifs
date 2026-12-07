@@ -15,4 +15,7 @@ void harness(void) {
   __CPROVER_assume(ptr >= (uintptr_t)buf - 16 && ptr <= (uintptr_t)buf + 48); /* straddles both ends */
   (void)sum_f32(ptr, n);                    /* reaching here means no trap */
   assert(!@BLOCKS@[0].lent);                /* lent flag released on the normal path */
+#ifdef PROBE
+  assert(0 && "REACHED: sum_f32 returned normally");  /* must FAIL, else the checks are vacuous */
+#endif
 }
