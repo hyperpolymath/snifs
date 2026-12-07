@@ -164,3 +164,19 @@ pub extern "C" fn crash_overflow() -> i32 {
 pub extern "C" fn still_alive() -> i32 {
     42
 }
+
+// ── ABI model check (compile time) ──────────────────────────────────────────
+// Every export above must have the wasm signature the verified Idris2 model
+// lists for its name (ABI/Foreign.idr, ABI/BufferAbi.idr). The restated type
+// must also be the export's real type, so neither side can drift silently.
+// A mismatch fails `cargo build`. See snif_abi::sig for what this does and does
+// not cover (it checks Rust source types; the built .wasm is checked apart).
+snif_abi::assert_export!(snif_alloc: extern "C" fn(u32) -> u32);
+snif_abi::assert_export!(snif_dealloc: extern "C" fn(u32, u32));
+snif_abi::assert_export!(sum_f32: extern "C" fn(u32, u32) -> f32);
+snif_abi::assert_export!(scale_f32: extern "C" fn(u32, u32, f32));
+snif_abi::assert_export!(fibonacci: extern "C" fn(i32) -> i64);
+snif_abi::assert_export!(checked_add: extern "C" fn(i32, i32) -> i32);
+snif_abi::assert_export!(crash_panic: extern "C" fn() -> i32);
+snif_abi::assert_export!(crash_overflow: extern "C" fn() -> i32);
+snif_abi::assert_export!(still_alive: extern "C" fn() -> i32);
