@@ -35,7 +35,7 @@ Upstream Wasmex had no release with a patched Wasmtime, and it shipped a precomp
 | Fuel | `consume_fuel: true` on every engine | `Snif.Worker` |
 | Memory | Store memory cap from the guest's `memory_limit_bytes/0` | `Snif.Worker` |
 
-At the time of writing, `demo/mix.lock` pins the fork at commit `14500975892b39fa7d3e85e5dcd8b2c9be51c1f6`.
+At the time of writing, `demo/mix.lock` pins the fork at commit `48fdd078170464a417cedb3746b613593d515df0`.
 
 ## How CI checks it
 

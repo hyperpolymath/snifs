@@ -90,23 +90,23 @@ amplification), and two `serde_json` advisories (RUSTSEC-2026-0649 and
 
 Decision: move to the first release that fixes all of them, within the same
 minor line. `hyperpolymath/wasmex@snif-wasmtime-patched` now pins Wasmtime
-`=51.0.1` (fork change: `hyperpolymath/wasmex` pull request 1, commit
-`14500975892b39fa7d3e85e5dcd8b2c9be51c1f6`), with `serde_json` 1.0.157 and
+`=51.0.1` (fork change: `hyperpolymath/wasmex` pull request 1, merged as commit
+`48fdd078170464a417cedb3746b613593d515df0`), with `serde_json` 1.0.157 and
 `pin-project-lite` 0.2.19, and `demo/mix.lock` records that revision. Nothing
 else in the profile moves: Cranelift only, no WASI, no Winch, fuel-metered
 and store-capped. The rationale above stands unchanged.
 
 Evidence recorded with the change: `cargo audit` on the fork's `Cargo.lock`
 reported 15 vulnerabilities and 1 yanked crate before, and none after (same
-149 crates, `cargo-audit` 0.23.0, advisory database of 2026-12-07); the CI
+149 crates, `cargo-audit` 0.23.0, advisory database of 2026-12-07, run on the
+branch commit `14500975892b39fa7d3e85e5dcd8b2c9be51c1f6`, whose tree is
+identical to the merge commit's); the CI
 dependency-tree assertion holds (`wasmtime-internal-cranelift` present, no WASI
 or Winch crates); the native crate builds with `--locked`.
 
 Not established by this amendment: that Wasmtime 51.0.1 behaves identically to
 51.0.0 for the SNIF profile beyond what the E2E suite checks (the source
-difference was not reviewed here), and the aarch64 leg, which only CI runs. The
-lock names a revision of the fork's pull-request branch until that pull request
-merges; it must then be re-pinned to the merged commit.
+difference was not reviewed here), and the aarch64 leg, which only CI runs.
 
 == References
 
