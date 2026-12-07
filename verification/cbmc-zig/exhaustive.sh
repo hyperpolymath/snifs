@@ -27,7 +27,7 @@ check() { # check <label> <expect pass|fail> <cmd...>
 variant() { local name="$1" mutation="${2:-}"; mkdir -p "$OUT/$name"; sed -e "$mutation" "$SRC" > "$OUT/$name/buffer_abi.zig"; }
 host()  { local v="$1"; ( cd "$OUT/$v" && "$ZIG" test buffer_abi.zig ); }
 wasm()  { local v="$1"; ( cd "$OUT/$v" && "$ZIG" test -target wasm32-wasi -OReleaseSafe --test-no-exec buffer_abi.zig -femit-bin=t.wasm \
-            && "$NODE" "$HERE/wasi-run.js" t.wasm 2>&1 | grep -v 'ExperimentalWarning\|trace-warnings'; exit "${PIPESTATUS[0]}" ); }
+            && "$NODE" "$HERE/wasi-run.js" 2>&1 | grep -v 'ExperimentalWarning\|trace-warnings'; exit "${PIPESTATUS[0]}" ); }
 
 variant good ''
 variant broken_bound    's/end <= b.base + b.len)/end <= b.base + b.len + 4)/'
