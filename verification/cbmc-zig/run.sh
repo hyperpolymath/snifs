@@ -44,7 +44,7 @@ variant good ''
 variant broken_bound    's/end <= b.base + b.len)/end <= b.base + b.len + 4)/'
 variant broken_overflow 's/const end = std.math.add(usize, ptr, bytes) catch return null;/const end = ptr +% bytes;/'
 variant broken_align    's/if (ptr % 4 != 0) return null;//'
-variant broken_nolend   's/const blk = lend(ptr, len) orelse @trap();/const blk = &blocks[0];/'
+variant broken_nolend   's/const blk = lend(ptr, len) orelse @trap();/const blk = \&blocks[0];/'
 # CBMC 6.11 treats __builtin_trap as a bodyless call that RETURNS; model a Zig @trap() as 'path ends'
 TRAP='-D__builtin_trap()=__CPROVER_assume(0)'
 C="$TRAP --bounds-check --pointer-check --object-bits 16 --drop-unused-functions --unwind 70"
