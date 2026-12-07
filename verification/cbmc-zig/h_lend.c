@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+/* Copyright (c) Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk> */
 /* Contract: lend(ptr,n) returns non-NULL only for a 4-aligned, non-overflowing range
  * wholly inside ONE live, not-lent block of the table, and marks it lent. */
 #include <assert.h>

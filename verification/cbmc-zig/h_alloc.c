@@ -1,5 +1,9 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+/* Copyright (c) Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk> */
 /* Contract: snif_alloc(len) returns 0, or a 16-aligned address whose whole range
- * [addr, addr+len) lies inside the arena and is recorded as a live block. */
+ * [addr, addr+len) lies inside the arena and starts at or above the old bump offset.
+ * NOT CHECKED: that the block is recorded in the live-block table (registration), and the
+ * table is the all-empty initial state here (only the bump offset and len are symbolic). */
 #include <assert.h>
 #include <stdint.h>
 #include "@EMITTED@"

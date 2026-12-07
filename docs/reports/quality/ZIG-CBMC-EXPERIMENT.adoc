@@ -18,7 +18,7 @@ produces C that CBMC 6.11.0 checks in 14-35 s per property set. Three contract
 clauses at the guest-region seam (`lend`, `sum_f32`, `snif_alloc`) were
 checked with `0 failures`, each with a reachability probe (so the pass is not
 vacuous) and each with at least one broken variant that CBMC rejects on the
-intended assertion (6 of 6 variants rejected). *The result is bounded, not
+intended assertion (5 of 5 mutants rejected). *The result is bounded, not
 unbounded* (see <<tokens>>), and it was obtained on an `x86_64-linux-gnu`
 build of the C, not on the shipped `wasm32` build. Getting there needed four
 workarounds that a reader must know about (<<problems>>); two of my first
@@ -76,7 +76,7 @@ block only, so non-aliasing across blocks is *not* covered here.
 |`h_alloc.c` -> `snif_alloc(len)`
 |Returns 0, or a 16-aligned address with `[addr, addr+len)` inside the arena,
 no overflow, and `addr - arena >= old bump offset` (never re-hands used bytes).
-|*Exhaustive* over every `len` and every bump offset `<= 1 MiB`.
+|*Exhaustive* over every `len` and every bump offset `<= 1 MiB`, *with the block table in its all-empty initial state* (only offset and `len` are symbolic; a partly full table is not covered). Live-block registration (the table recording the new block) is *not* asserted.
 |===
 
 Not covered: `snif_dealloc`, `snif_reset`, `scale_f32`, `liveAtOrAbove`, and
@@ -85,25 +85,31 @@ the obvious next harnesses; none was attempted, so none is claimed.
 
 == Results
 
-Final full run of `verification/cbmc-zig/run.sh` (unwinding assertions ON,
-`--unwind 70`, `--bounds-check --pointer-check`, `--object-bits 16`,
-`--drop-unused-functions`), total wall time 147 s on 4 cores, two CBMC
-processes at a time:
+Final full run of `verification/cbmc-zig/run.sh` after review fixes (unwinding
+assertions ON, `--unwind 70`, `--bounds-check --pointer-check`,
+`--object-bits 16`, `--drop-unused-functions`), total wall time 134 s on 4
+cores, two CBMC processes at a time. `OK` means the run gave its *expected*
+verdict (`good`: successful; probe or mutant: failed on the named assertion);
+the driver exits 0 only if all 11 are `OK`:
 
 ----
-h_lend-good                exit=0   23.0s  VERIFICATION SUCCESSFUL  ** 0 of 139 failed
-h_lend-probe-REACHABLE     exit=10  24.7s  VERIFICATION FAILED      ** 1 of 140 failed   (expected: non-NULL branch reachable)
-h_lend-broken_bound        exit=10  21.1s  VERIFICATION FAILED      ** 1 of 139 failed   (expected)
-h_lend-broken_overflow     exit=10  25.1s  VERIFICATION FAILED      ** 1 of 139 failed   (expected)
-h_lend-broken_align        exit=10  23.3s  VERIFICATION FAILED      ** 1 of 139 failed   (expected)
-h_sum-good                 exit=0   23.1s  VERIFICATION SUCCESSFUL  ** 0 of 80 failed
-h_sum-probe-REACHABLE      exit=10  30.0s  VERIFICATION FAILED      ** 1 of 81 failed    (expected)
-h_sum-broken_nolend        exit=10  35.5s  VERIFICATION FAILED      ** 2 of 17 failed    (expected)
-h_alloc-good               exit=0   13.6s  VERIFICATION SUCCESSFUL  ** 0 of 55 failed
-h_alloc-probe-REACHABLE    exit=10  14.6s  VERIFICATION FAILED      ** 1 of 56 failed    (expected)
-h_alloc-broken_alloc       exit=10  13.9s  VERIFICATION FAILED      ** 1 of 55 failed    (expected)
-total wall: 147s
+h_lend-probe-REACHABLE  OK  exit=10  24.4s  VERIFICATION FAILED  ** 1 of 140 failed (2 iterations)
+h_lend-good  OK  exit=0  24.5s  VERIFICATION SUCCESSFUL  ** 0 of 139 failed (1 iterations)
+h_lend-broken_bound  OK  exit=10  20.6s  VERIFICATION FAILED  ** 1 of 139 failed (2 iterations)
+h_lend-broken_overflow  OK  exit=10  23.1s  VERIFICATION FAILED  ** 1 of 139 failed (2 iterations)
+h_sum-good  OK  exit=0  21.4s  VERIFICATION SUCCESSFUL  ** 0 of 80 failed (1 iterations)
+h_lend-broken_align  OK  exit=10  21.6s  VERIFICATION FAILED  ** 1 of 139 failed (2 iterations)
+h_sum-probe-REACHABLE  OK  exit=10  21.0s  VERIFICATION FAILED  ** 1 of 81 failed (2 iterations)
+h_sum-broken_nolend  OK  exit=10  33.4s  VERIFICATION FAILED  ** 2 of 17 failed (3 iterations)
+h_alloc-probe-REACHABLE  OK  exit=10  13.6s  VERIFICATION FAILED  ** 1 of 56 failed (2 iterations)
+h_alloc-good  OK  exit=0  14.2s  VERIFICATION SUCCESSFUL  ** 0 of 55 failed (1 iterations)
+h_alloc-broken_alloc  OK  exit=10  13.3s  VERIFICATION FAILED  ** 1 of 55 failed (2 iterations)
+runs: 11, unexpected: 0
+driver exit=0 wall=134s
 ----
+
+Failure propagation was tested: `CBMC_TIMEOUT=1 run.sh` makes every run time out
+(`exit=124`) and the driver reports `runs: 11, unexpected: 11` and exits 1.
 
 Negative controls are *Zig-source mutants*, re-emitted through the same
 pipeline (`variant` in `run.sh`), each failing on the assertion it should:
@@ -238,7 +244,7 @@ box (all routes below are offline open source).
 depends on emitted names and a modified panic root.
 |Medium-high: deterministic, offline, 14-35 s. Weaker: modelling choices
 (trap, target width) are the trust base; CBMC checksum not verified upstream.
-|*Run.* 11 CBMC runs, 6/6 mutants rejected, 3 vacuity probes.
+|*Run.* 11 CBMC runs, 5/5 mutants rejected, 3 vacuity probes.
 
 |(b1) Zig -> LLVM bitcode (`-femit-llvm-bc`) -> SMACK/SeaHorn/KLEE
 |Skips C, may keep wasm32 widths via LLVM triple.
@@ -278,7 +284,7 @@ tries to narrow).
 * *Adopt (a) as a bounded supplementary check on the `lend` and `snif_alloc`
 clauses, not as a replacement for the Idris2 proof or the tests.* It found no
 bug (a fact worth stating: 0 real failures), but it is the first mechanical
-link from the Zig *text* to the contract, and it already rejects 6 of 6
+link from the Zig *text* to the contract, and it already rejects 5 of 5
 mutants.
 * *Most elegant overall:* (b3)+(b4) -- keep Idris2 as the contract, and test
 the real Zig exhaustively over a small domain with `comptime`, on the real
@@ -287,7 +293,7 @@ cannot reach here.
 * *Most dependable here:* (a), because it is the only route that ran, with
 negative controls and unwinding assertions.
 * Before any CI wiring: close the wasm32 gap (install 32-bit headers or use a
-`--32` capable image; re-run `run.sh`), obtain an upstream CBMC digest, and
+`--32` capable image; re-run `ZIG_TARGET=wasm32-freestanding CBMC_ARCH=--32 run.sh`. That mode exists in the driver but is *untested*: the emitted wasm32 C may need further harness changes), obtain an upstream CBMC digest, and
 add harnesses for `snif_dealloc` and cross-block `Disjoint`.
 
 == Owner-only decisions

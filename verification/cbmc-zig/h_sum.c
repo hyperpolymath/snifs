@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+/* Copyright (c) Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk> */
 /* Contract: with a live block over a real object, sum_f32(ptr,n) either traps (the
  * contract refused it) or touches only bytes inside that object. CBMC's pointer
  * checks turn any out-of-object read in the emitted C (the @ptrFromInt) into a failure. */
@@ -13,6 +15,9 @@ void harness(void) {
   uintptr_t ptr = nondet_uintptr(), n = nondet_uintptr();
   __CPROVER_assume(n <= 12);                 /* bound for the loop: n may exceed the block */
   __CPROVER_assume(ptr >= (uintptr_t)buf - 16 && ptr <= (uintptr_t)buf + 48); /* straddles both ends */
+#ifdef PROBE
+  __CPROVER_assume(n > 0);                   /* n == 0 returns before lend: would pass the probe vacuously */
+#endif
   (void)sum_f32(ptr, n);                    /* reaching here means no trap */
   assert(!@BLOCKS@[0].lent);                /* lent flag released on the normal path */
 #ifdef PROBE
