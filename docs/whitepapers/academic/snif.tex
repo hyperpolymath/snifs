@@ -278,7 +278,7 @@ Interface contract & Idris2 ABI records (\S\ref{sec:verification}) \\
 Native implementation & Zig (\texttt{zig/src/*.zig}) or Rust (\texttt{rust/crates}) \\
 Compilation target & \texttt{wasm32-freestanding} / \texttt{wasm32-unknown-unknown} \\
 Optimisation mode & \textbf{ReleaseSafe} for Zig (invariant; see \S\ref{sec:mode-invariant}) \\
-WASM runtime & Wasmtime 51.0.0, Cranelift only, no WASI (ADR~0006) \\
+WASM runtime & Wasmtime 51.0.1, Cranelift only, no WASI (ADR~0006) \\
 Elixir interface & \texttt{Snif.Pool} over a source-built Wasmex fork \\
 BEAM integration & OTP call returning \texttt{\{:ok, v\}} or \texttt{\{:error, trap\}} \\
 \bottomrule
@@ -374,7 +374,7 @@ for the buffer interface, an allocation the guest refused (A4).
 The original evaluation used the precompiled \texttt{wasmex} 0.14.0 NIF. Its
 bundled Wasmtime (39.0.1) lies in the range of two critical aarch64
 sandbox-escape advisories (GHSA-xx5w-cvp6-jv83, GHSA-jhxm-h53p-jm7w). The
-current host is a source-built Wasmex fork pinned to Wasmtime 51.0.0, with
+current host is a source-built Wasmex fork pinned to Wasmtime 51.0.1, with
 Cranelift as the only compiler and without the WASI crates (ADR~0006). CI
 checks the resolved dependency tree for both properties on x86-64 and aarch64.
 
@@ -822,7 +822,7 @@ and writes is open (ABI-6-REF).
 \paragraph{Performance.}
 This paper makes no performance claims. Performance characterisation is
 forthcoming as a separate benchmark report, with its full method: pool sizes,
-both guest languages (Zig and Rust), the pinned host (Wasmtime 51.0.0),
+both guest languages (Zig and Rust), the pinned host (Wasmtime 51.0.1),
 median-of-at-least-five runs, and a raw-NIF baseline.
 
 \paragraph{Data marshalling.}

@@ -41,4 +41,4 @@ Use a real NIF or a Port instead when the native code needs to:
 
 ## Supported platforms
 
-CI runs the full host suite on x86-64 and ARM (aarch64) Linux. The host pins Wasmtime 51.0.0 partly because of two critical sandbox-escape advisories on aarch64; see [[Security-And-Advisories]].
+CI runs the full host suite on x86-64 and ARM (aarch64) Linux. The host pins Wasmtime 51.0.1 partly because of two critical sandbox-escape advisories on aarch64; see [[Security-And-Advisories]].
