@@ -11,6 +11,9 @@ void harness(void) {
   uintptr_t len = nondet_uintptr();
   uintptr_t addr = snif_alloc(len);
   if (addr != 0) {
+#ifdef PROBE
+    assert(0 && "REACHED: snif_alloc succeeded");  /* must FAIL, else the checks are vacuous */
+#endif
     uintptr_t lo = (uintptr_t)@ARENABUF@;
     assert(addr % 16 == 0);
     assert(addr >= lo && len <= UINTPTR_MAX - addr && addr + len <= lo + sizeof(@ARENABUF@));

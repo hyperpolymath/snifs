@@ -45,21 +45,26 @@ variant broken_bound    's/end <= b.base + b.len)/end <= b.base + b.len + 4)/'
 variant broken_overflow 's/const end = std.math.add(usize, ptr, bytes) catch return null;/const end = ptr +% bytes;/'
 variant broken_align    's/if (ptr % 4 != 0) return null;//'
 variant broken_nolend   's/const blk = lend(ptr, len) orelse @trap();/const blk = \&blocks[0];/'
+variant broken_alloc    's/if (len > arena_buf.len - a) return 0;//'
 # CBMC 6.11 treats __builtin_trap as a bodyless call that RETURNS; model a Zig @trap() as 'path ends'
 TRAP='-D__builtin_trap()=__CPROVER_assume(0)'
 C="$TRAP --bounds-check --pointer-check --object-bits 16 --drop-unused-functions --unwind 70"
 # two at a time: each CBMC process takes several GB
-run h_lend-good            "$OUT/good.c"            "$HERE/h_lend.c" $C --no-unwinding-assertions &
-run h_lend-probe-REACHABLE "$OUT/good.c"            "$HERE/h_lend.c" -DPROBE $C --no-unwinding-assertions &  # must FAIL
+run h_lend-good            "$OUT/good.c"            "$HERE/h_lend.c" $C &
+run h_lend-probe-REACHABLE "$OUT/good.c"            "$HERE/h_lend.c" -DPROBE $C &  # must FAIL
 wait
-run h_lend-broken_bound    "$OUT/broken_bound.c"    "$HERE/h_lend.c" $C --no-unwinding-assertions &
-run h_lend-broken_overflow "$OUT/broken_overflow.c" "$HERE/h_lend.c" $C --no-unwinding-assertions &
+run h_lend-broken_bound    "$OUT/broken_bound.c"    "$HERE/h_lend.c" $C &
+run h_lend-broken_overflow "$OUT/broken_overflow.c" "$HERE/h_lend.c" $C &
 wait
-run h_lend-broken_align    "$OUT/broken_align.c"    "$HERE/h_lend.c" $C --no-unwinding-assertions &
+run h_lend-broken_align    "$OUT/broken_align.c"    "$HERE/h_lend.c" $C &
 wait
-run h_sum-probe-REACHABLE  "$OUT/good.c"            "$HERE/h_sum.c"  -DPROBE $C --no-unwinding-assertions &
-run h_sum-broken_nolend    "$OUT/broken_nolend.c"   "$HERE/h_sum.c"  $C --no-unwinding-assertions &
+run h_sum-probe-REACHABLE  "$OUT/good.c"            "$HERE/h_sum.c"  -DPROBE $C &
+run h_sum-broken_nolend    "$OUT/broken_nolend.c"   "$HERE/h_sum.c"  $C &
 wait
-run h_alloc-good           "$OUT/good.c"            "$HERE/h_alloc.c" $C --no-unwinding-assertions &
-run h_sum-good             "$OUT/good.c"            "$HERE/h_sum.c"  $C --no-unwinding-assertions &
+run h_alloc-good           "$OUT/good.c"            "$HERE/h_alloc.c" $C &
+run h_alloc-probe-REACHABLE "$OUT/good.c"           "$HERE/h_alloc.c" -DPROBE $C &
+wait
+run h_alloc-broken_alloc   "$OUT/broken_alloc.c"    "$HERE/h_alloc.c" $C &
+run h_sum-good             "$OUT/good.c"            "$HERE/h_sum.c"  $C &
+wait
 wait
