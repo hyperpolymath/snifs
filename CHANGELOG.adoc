@@ -6,10 +6,9 @@ The format is based on https://keepachangelog.com/en/1.1.0/[Keep a
 Changelog], and this project adheres to
 https://semver.org/spec/v2.0.0.html[Semantic Versioning].
 
-=== [1.1.0] — not yet tagged
+=== [1.1.0] — 2026-12-07
 
-The v1 engineering milestone. The owner tags `+v1.1.0+` after the academic
-paper update lands; until then, add entries here. Version 1.0.2 was named in
+The v1 engineering milestone. Version 1.0.2 was named in
 `+CITATION.cff+` and `+.zenodo.json+` but never tagged; this release replaces
 it.
 
