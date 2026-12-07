@@ -214,3 +214,135 @@ export fn crash_oob_buffer(ptr: usize, len: usize) f32 {
     if (xs.len == 0) idx = 0;
     return xs[idx]; // ReleaseSafe: trap; ReleaseFast: silent read
 }
+
+// ── Exhaustive-over-a-stated-domain tests (NOT compiled into the guest) ──────
+// Run at the shipped integer width with `zig test -target wasm32-wasi` (usize = u32)
+// and on the host (usize = u64); see verification/cbmc-zig/exhaustive.sh and
+// docs/reports/quality/ZIG-CBMC-EXPERIMENT.adoc. `lend` reads the global block
+// table, so this cannot run at `comptime`; it is an ordinary runtime test, exhaustive
+// over the domain named in each test and checked against an oracle in arithmetic
+// twice as wide as usize (it cannot wrap). TESTED-with-bounds, not a proof.
+const MAXU: usize = std.math.maxInt(usize);
+const Wide = std.meta.Int(.unsigned, @bitSizeOf(usize) * 2);
+
+fn setTable(cfg: usize) void {
+    snif_reset();
+    switch (cfg) {
+        0 => {}, // all empty
+        1 => { // small blocks, one lent, one dead
+            blocks[0] = .{ .base = 16, .len = 64, .live = true };
+            blocks[1] = .{ .base = 96, .len = 32, .live = true };
+            blocks[2] = .{ .base = 128, .len = 8, .live = true, .lent = true };
+            blocks[3] = .{ .base = 200, .len = 16, .live = false };
+        },
+        2 => { // a block ending exactly at the top of the address space
+            blocks[0] = .{ .base = 0, .len = 8, .live = true };
+            blocks[1] = .{ .base = MAXU - 63, .len = 63, .live = true };
+        },
+        else => { // one block spanning the whole space
+            blocks[0] = .{ .base = 0, .len = MAXU, .live = true };
+        },
+    }
+}
+
+/// Index of the block `lend` must return, or null. Exact arithmetic in `Wide`.
+fn oracleLend(ptr: usize, n: usize) ?usize {
+    if (@as(Wide, ptr) & 3 != 0) return null; // written differently from lend on purpose: a mutant of lend must not mutate the oracle
+    const end: Wide = @as(Wide, ptr) + @as(Wide, n) * 4;
+    for (blocks, 0..) |b, i| {
+        if (b.live and b.base <= ptr and end <= @as(Wide, b.base) + b.len) {
+            if (b.lent) return null;
+            return i;
+        }
+    }
+    return null;
+}
+
+test "lend matches the exact-arithmetic oracle (exhaustive over the stated domain)" {
+    // domain: 4 tables x ptr in [0,260] and [MAX-260,MAX] x
+    //         n in [0,70], [MAX/4-4,MAX/4+4], [MAX-4,MAX]  (every value, step 1)
+    const ptr_ranges = [_][2]usize{ .{ 0, 260 }, .{ MAXU - 260, MAXU } };
+    const n_ranges = [_][2]usize{ .{ 0, 70 }, .{ MAXU / 4 - 4, MAXU / 4 + 4 }, .{ MAXU - 4, MAXU } };
+    var calls: usize = 0;
+    var hits: usize = 0;
+    for (0..4) |cfg| {
+        for (ptr_ranges) |pr| {
+            var ptr = pr[0];
+            while (true) : (ptr += 1) {
+                for (n_ranges) |nr| {
+                    var n = nr[0];
+                    while (true) : (n += 1) {
+                        setTable(cfg);
+                        const pre = blocks;
+                        const want = oracleLend(ptr, n);
+                        const got = lend(ptr, n);
+                        calls += 1;
+                        if (want) |i| {
+                            hits += 1;
+                            try testing.expect(got != null);
+                            try testing.expectEqual(@intFromPtr(&blocks[i]), @intFromPtr(got.?));
+                            try testing.expect(blocks[i].lent);
+                            for (blocks, 0..) |b, j| {
+                                if (j != i) try testing.expectEqual(pre[j].lent, b.lent);
+                                try testing.expectEqual(pre[j].live, b.live);
+                            }
+                        } else {
+                            try testing.expect(got == null);
+                            for (blocks, 0..) |b, j| {
+                                try testing.expectEqual(pre[j].lent, b.lent);
+                                try testing.expectEqual(pre[j].live, b.live);
+                            }
+                        }
+                        if (n == nr[1]) break;
+                    }
+                }
+                if (ptr == pr[1]) break;
+            }
+        }
+    }
+    // the domain must actually exercise both outcomes (a vacuous oracle would pass)
+    try testing.expect(hits > 1000 and hits < calls);
+}
+
+test "snif_alloc: result is in the arena, aligned, registered, and never overlaps (exhaustive over the stated domain)" {
+    const lens = [_][2]usize{ .{ 0, 70 }, .{ ARENA_BYTES - 40, ARENA_BYTES + 40 }, .{ MAXU - 20, MAXU } };
+    const offs = [_]usize{ 0, 1, 15, 16, 17, 100, ARENA_BYTES - 33, ARENA_BYTES - 16, ARENA_BYTES - 1, ARENA_BYTES };
+    const arena_lo = @intFromPtr(&arena_buf[0]);
+    var granted: usize = 0;
+    for (offs) |off| {
+        for (lens) |lr| {
+            var len = lr[0];
+            while (true) : (len += 1) {
+                snif_reset();
+                blocks[0] = .{ .base = arena_lo, .len = if (off == 0) 0 else off, .live = off != 0 };
+                arena_off = off;
+                const pre_off = arena_off;
+                const addr = snif_alloc(len);
+                if (addr != 0) {
+                    granted += 1;
+                    try testing.expect(addr % 16 == 0);
+                    try testing.expect(addr >= arena_lo + pre_off);
+                    try testing.expect(@as(Wide, addr) + len <= @as(Wide, arena_lo) + ARENA_BYTES);
+                    var found = false;
+                    for (blocks) |b| {
+                        if (b.live and b.base == addr and b.len == len) found = true;
+                    }
+                    try testing.expect(found);
+                } else {
+                    // refusal changes no block
+                    for (blocks[if (off == 0) 0 else 1..]) |b| try testing.expect(!b.live);
+                }
+                if (len == lr[1]) break;
+            }
+        }
+    }
+    try testing.expect(granted > 20);
+}
+
+test "snif_alloc: a full table refuses" {
+    snif_reset();
+    for (&blocks, 0..) |*b, i| b.* = .{ .base = i * 16, .len = 16, .live = true };
+    try testing.expectEqual(@as(usize, 0), snif_alloc(16));
+}
+
+const testing = std.testing;

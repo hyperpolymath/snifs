@@ -196,7 +196,7 @@ arbitrary integers outside any object are "invalid" by CBMC's rules, so the
 object is the whole wasm linear memory; that is not what is modelled.
 . *Target mismatch (the largest gap).* All CBMC runs used
 `-target x86_64-linux-gnu` (64-bit `usize`). The shipped guest is
-`wasm32-freestanding` (32-bit `usize`; wrap-around happens at 2^32, not 2^64).
+`wasm32-freestanding` (32-bit `usize`; wrap-around happens at 2^32, not 2^64). The exhaustive tests of the real Zig (section above) *do* run at that width; the CBMC route does not.
 `zig build-obj -ofmt=c -target wasm32-freestanding` *does* emit C (6.3 MB,
 checked), but `cbmc --32` failed here with `fatal error: bits/wordsize.h:
 No such file` (no 32-bit libc headers; I cannot install system packages in
@@ -207,6 +207,55 @@ over" is not a result.
 and the host's view of `memory` exist only in the engine. The C backend sees
 a C abstract machine; an out-of-bounds read of *linear memory* that stays
 inside the Zig arena is invisible to CBMC's object model.
+
+== Exhaustive tests of the real Zig at the shipped width (route b3+b4)
+
+Added after the owner's ruling (below). `zig/src/buffer_abi.zig` now ends with three
+`test` blocks (not compiled into the guest; stripped `wasm32-freestanding`
+`-OReleaseSafe` builds before and after are byte-identical, 7404 bytes each).
+`lend` reads the global block table, so it cannot run at `comptime`; these are
+ordinary runtime tests, *exhaustive over a stated domain* and checked against an
+oracle in arithmetic twice as wide as `usize` (it cannot wrap):
+
+* `lend`: 4 tables (empty; small with one lent and one dead block; a block ending
+exactly at the top of the address space; one block spanning everything) x every
+`ptr` in `[0,260]` and `[MAX-260,MAX]` x every `n` in `[0,70]`, `[MAX/4-4,MAX/4+4]`
+and `[MAX-4,MAX]`. Checks the returned block, the `lent` flag, and that a refusal
+changes nothing. A guard asserts both outcomes occur (`hits > 1000`, `hits < calls`).
+* `snif_alloc`: 10 bump offsets x `len` in `[0,70]`, `[1 MiB - 40, 1 MiB + 40]`,
+`[MAX-20,MAX]`. Checks alignment, containment (wide arithmetic), no re-handing of
+used bytes, *and that the block is registered live* (the clause CBMC's `h_alloc`
+does not assert); a refusal registers nothing. A full table refuses.
+
+Driver: `verification/cbmc-zig/exhaustive.sh` (needs `zig` and `node`; the wasm32 binary
+runs under Node's WASI via `wasi-run.js`). The same tests are run against four of the
+Zig mutants (the `sum_f32` mutant is out of scope for these tests):
+
+----
+host-good         OK  expect=pass   All 3 tests passed.     (usize = u64)
+host-broken_bound / _overflow / _align / _alloc   OK  expect=fail  (each: 2 passed, 1 failed)
+wasm-good         OK  expect=pass   All 3 tests passed.     (usize = u32, Node WASI)
+wasm-broken_bound / _overflow / _align / _alloc   OK  expect=fail  (each: 2 passed, 1 failed)
+runs: 10, unexpected: 0
+----
+
+This is *TESTED-with-bounds* on the real shipped integer width, which is what the
+CBMC route could not reach here. A first version of the oracle shared the line
+`if (ptr % 4 != 0) return null;` with `lend`, so the alignment mutant also mutated
+the oracle and survived (`BAD`); the oracle now writes the check differently
+(`@as(Wide, ptr) & 3`), and the mutant is rejected. It is not a proof: small-scope
+hypothesis, ~370k `lend` calls, 4 table shapes.
+
+== Owner ruling (relayed by the estate hub, 2026-12-07)
+
+* Keep the CBMC route as a *supplementary bounded check*, together with the
+exhaustive tests above.
+* Record it as *bounded / TESTED* with every correspondence gap named: the
+`no_panic` build, `x86_64` C instead of `wasm32`, the `pub`-exports copy, the
+`@trap` modelling choice (`assume(0)`), and the unverified CBMC digest. *No row
+moves to `proven`.*
+* *Do not wire `run.sh` into CI* until CBMC has an upstream-verified digest.
+`exhaustive.sh` needs no CBMC; whether it goes into CI is not part of this ruling.
 
 == Tokens (PROOF-POLICY §5)
 
@@ -270,7 +319,7 @@ tries to narrow).
 |Enumerate all `(ptr, n)` in a small model (e.g. 5-bit pointers).
 |High: no new tool; runs on the real Zig including wasm32 `usize`.
 |High, cheap. Still a test: small-scope hypothesis, not a proof.
-|Not run. Probably the best cheap complement to (a).
+|*Run* (section above): host and wasm32 widths, 4 of 4 lend/alloc mutants rejected.
 
 |(b5) wasm-level checking of the built `.wasm`
 |Check the shipped artefact, not the source.
@@ -298,11 +347,11 @@ add harnesses for `snif_dealloc` and cross-block `Disjoint`.
 
 == Owner-only decisions
 
-. Accept or reject the correspondence gaps: *no_panic build* instead of the
+. *Decided by the owner (see ruling):* accept the correspondence gaps as named, record as bounded/TESTED, no row to `proven`, no CI for `run.sh`. Still open: *no_panic build* instead of the
 default panic, *x86-64 C* instead of wasm32, *`pub` copy of the source*.
 . Map the result to a §5 token (and decide whether "bounded, build-model
 named" is enough to lift a Zig row above TESTED).
-. Whether to wire `run.sh` into CI (not done), and in which image: it needs
+. Whether `run.sh` goes into CI: *ruled no, until CBMC has an upstream-verified digest.* For later, the image needs: it needs
 Zig 0.15.2 and CBMC 6.11.0, ~2.5 min wall on 4 cores (peak memory of the final run was not measured; the abandoned first `h_alloc` attempt held 6.8 GB).
 . Whether the CBMC pin needs an upstream-verified digest first (the
 sha256 above is local only).
@@ -324,7 +373,8 @@ shape.
 
 ----
 # Zig 0.15.2 (sha256 02aa270f...3239) and CBMC 6.11.0 on PATH
-verification/cbmc-zig/run.sh          # writes verification/cbmc-zig/out/ (gitignored)
+verification/cbmc-zig/run.sh          # CBMC route; exit 0 only if all 11 runs give the expected verdict
+verification/cbmc-zig/exhaustive.sh   # exhaustive Zig tests, host + wasm32 (needs zig and node), 10 runs
 ----
 
 Raw per-harness CBMC output is under `out/<label>/cbmc.txt` after a run; it is
