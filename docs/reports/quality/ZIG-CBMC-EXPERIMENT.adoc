@@ -1,0 +1,381 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
+// Copyright (c) Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>
+= Experiment: can Zig be checked by emitting C (`-ofmt=c`) and running CBMC?
+:toc: preamble
+:icons: font
+
+Date: 2026-12-07. Requested by the estate hub for guest-region question Q6
+(`metadatastician/standards`, `docs/proposals/guest-region-contract.adoc`,
+PROOF-POLICY §1 Zig mapping). *Nothing here is wired into CI; that is the
+owner's call.* Everything below was run in one container; commands and
+outputs are copied from the run, not paraphrased. Harness sources and driver:
+`verification/cbmc-zig/` (`run.sh`, `h_lend.c`, `h_sum.c`, `h_alloc.c`).
+
+== Answer in one paragraph
+
+Yes, with caveats. `zig build-obj -ofmt=c` on the real `zig/src/buffer_abi.zig`
+produces C that CBMC 6.11.0 checks in 14-35 s per property set. Three contract
+clauses at the guest-region seam (`lend`, `sum_f32`, `snif_alloc`) were
+checked with `0 failures`, each with a reachability probe (so the pass is not
+vacuous) and each with at least one broken variant that CBMC rejects on the
+intended assertion (5 of 5 mutants rejected). *The result is bounded, not
+unbounded* (see <<tokens>>), and it was obtained on an `x86_64-linux-gnu`
+build of the C, not on the shipped `wasm32` build. Getting there needed four
+workarounds that a reader must know about (<<problems>>); two of my first
+"passes" were vacuous and are recorded in <<vacuity>>.
+
+== Tools, versions, checksums
+
+[cols="2,2,5",options="header"]
+|===
+|Tool |Version |sha256 and provenance
+
+|Zig |0.15.2 (`x86_64-linux`)
+|`02aa270f183da276e5b5920b1dac44a63f1a49e55050ebde3aecc9eb82f93239` --
+*matches* the `shasum` for that tarball in `https://ziglang.org/download/index.json`
+(`sha256sum -c`: OK).
+
+|CBMC |6.11.0 (`cbmc-6.11.0`, `ubuntu-24.04-cbmc-6.11.0-Linux.deb`)
+|`b3721aa541038384d7801ea3aeabbcddc3e8845ac8f1cbff637cf8dec7481ac8` --
+*computed locally; NOT verified against an upstream checksum.* CBMC publishes
+no checksum file, and the session proxy blocks the GitHub API and the
+release-asset pages that carry the asset digest. Treat this value as a pin
+for later comparison, not as a verification. Unpacked with `dpkg-deb -x` into
+the scratchpad (no system install).
+|===
+
+Both are open source and pinned. `mise.toml` says `zig = "latest"`; the repo
+text says Zig 0.15, so 0.15.2 was used.
+
+== What was checked
+
+The three functions sit exactly at the FFI seam: they decide whether a
+host-supplied `(ptr, len)` may be honoured (the ABI-6 region rule of
+`verification/proofs/idris2/ABI/Region.idr`).
+
+[cols="2,5,3",options="header"]
+|===
+|Harness |Contract clause asserted |Domain covered
+
+|`h_lend.c` -> `lend(ptr, n)`
+|If non-NULL: `ptr % 4 == 0`; `n <= MAX/4` and `ptr + 4n` do not overflow;
+the result is a table slot that was live and not lent; `base <= ptr` and
+`ptr + 4n <= base + len` (bounds, one block); the slot is now lent. If NULL:
+no `live`/`lent` flag changed.
+|*Exhaustive* over every 64-bit `ptr`, `n` and every 64-slot table with
+well-formed live blocks (`base + len` does not wrap). No size bound.
+
+|`h_sum.c` -> `sum_f32(ptr, n)`
+|With one live block over a real 8-float object, either the call traps
+(modelled, see <<problems>>) or every read stays inside that object
+(CBMC `--pointer-check --bounds-check` on the emitted `@ptrFromInt`
+dereference), and `lent` is released.
+|*Bounded:* `n <= 12`, and `ptr` within -16/+48 bytes of the buffer. One
+block only, so non-aliasing across blocks is *not* covered here.
+
+|`h_alloc.c` -> `snif_alloc(len)`
+|Returns 0, or a 16-aligned address with `[addr, addr+len)` inside the arena,
+no overflow, and `addr - arena >= old bump offset` (never re-hands used bytes).
+|*Exhaustive* over every `len` and every bump offset `<= 1 MiB`, *with the block table in its all-empty initial state* (only offset and `len` are symbolic; a partly full table is not covered). Live-block registration (the table recording the new block) is *not* asserted.
+|===
+
+Not covered: `snif_dealloc`, `snif_reset`, `scale_f32`, `liveAtOrAbove`, and
+cross-block non-aliasing (`Disjoint tbl`, the allocator obligation). They are
+the obvious next harnesses; none was attempted, so none is claimed.
+
+== Results
+
+Final full run of `verification/cbmc-zig/run.sh` after review fixes (unwinding
+assertions ON, `--unwind 70`, `--bounds-check --pointer-check`,
+`--object-bits 16`, `--drop-unused-functions`), total wall time 134 s on 4
+cores, two CBMC processes at a time. `OK` means the run gave its *expected*
+verdict (`good`: successful; probe or mutant: failed on the named assertion);
+the driver exits 0 only if all 11 are `OK`:
+
+----
+h_lend-probe-REACHABLE  OK  exit=10  24.4s  VERIFICATION FAILED  ** 1 of 140 failed (2 iterations)
+h_lend-good  OK  exit=0  24.5s  VERIFICATION SUCCESSFUL  ** 0 of 139 failed (1 iterations)
+h_lend-broken_bound  OK  exit=10  20.6s  VERIFICATION FAILED  ** 1 of 139 failed (2 iterations)
+h_lend-broken_overflow  OK  exit=10  23.1s  VERIFICATION FAILED  ** 1 of 139 failed (2 iterations)
+h_sum-good  OK  exit=0  21.4s  VERIFICATION SUCCESSFUL  ** 0 of 80 failed (1 iterations)
+h_lend-broken_align  OK  exit=10  21.6s  VERIFICATION FAILED  ** 1 of 139 failed (2 iterations)
+h_sum-probe-REACHABLE  OK  exit=10  21.0s  VERIFICATION FAILED  ** 1 of 81 failed (2 iterations)
+h_sum-broken_nolend  OK  exit=10  33.4s  VERIFICATION FAILED  ** 2 of 17 failed (3 iterations)
+h_alloc-probe-REACHABLE  OK  exit=10  13.6s  VERIFICATION FAILED  ** 1 of 56 failed (2 iterations)
+h_alloc-good  OK  exit=0  14.2s  VERIFICATION SUCCESSFUL  ** 0 of 55 failed (1 iterations)
+h_alloc-broken_alloc  OK  exit=10  13.3s  VERIFICATION FAILED  ** 1 of 55 failed (2 iterations)
+runs: 11, unexpected: 0
+driver exit=0 wall=134s
+----
+
+Failure propagation was tested: `CBMC_TIMEOUT=1 run.sh` makes every run time out
+(`exit=124`) and the driver reports `runs: 11, unexpected: 11` and exits 1.
+
+Negative controls are *Zig-source mutants*, re-emitted through the same
+pipeline (`variant` in `run.sh`), each failing on the assertion it should:
+
+[cols="2,4,4",options="header"]
+|===
+|Mutant |Edit to `buffer_abi.zig` (harness copy only) |CBMC failing property
+
+|`broken_bound` |`end <= b.base + b.len` -> `... + b.len + 4`
+|`line 28 assertion r->base <= ptr && ptr + 4*n <= r->base + r->len`
+|`broken_overflow` |`std.math.add(...) catch return null` -> `ptr +% bytes`
+|`line 24 assertion ptr <= UINTPTR_MAX - 4 * n`
+|`broken_align` |delete `if (ptr % 4 != 0) return null;`
+|`line 22 assertion ptr % 4 == 0`
+|`broken_nolend` |`lend(ptr,len) orelse @trap()` -> `&blocks[0]`
+|`sum_f32 ... pointer_dereference ... pointer outside object bounds` (2 failures)
+|`broken_alloc` |delete `if (len > arena_buf.len - a) return 0;`
+|`line 19 assertion addr >= lo && len <= UINTPTR_MAX - addr && addr + len <= lo + sizeof(arena)`
+|===
+
+(`broken_bound` and `broken_overflow` failing on *different* assertions is
+what shows the harness distinguishes the clauses.) Unwinding assertions were
+checked ON for all three "good" harnesses: `0 of 139 / 80 / 55 failed`, so
+the loop bounds (64-slot table, `n <= 12`) are sufficient, not merely assumed.
+
+[[vacuity]]
+== Two vacuous passes, caught and corrected
+
+Reported because "an unrun check is never a pass" has a sibling: a check that
+cannot fail is not a pass either.
+
+. First `h_lend` run: "VERIFICATION SUCCESSFUL" in 33 s, and both negative
+controls "passed" too. A probe (`assert(0)` inside `if (r)`) reported
+SUCCESS, i.e. unreachable: CBMC zero-initialises static arrays, so my
+"arbitrary table" was an all-empty table and `lend` always returned NULL.
+Fix: assign every field `nondet_*()` explicitly. Every harness now ships a
+`-DPROBE` variant that must FAIL.
+. First `h_sum` run: `VERIFICATION FAILED`, 7 failures in `std.Io` function-pointer
+code and in `*t18` after a trap. Neither was a defect in the seam code (see
+<<problems>>, items 1 and 4). A failure that CBMC cannot attribute to the
+code under test is also not a result.
+
+[[problems]]
+== What does not work, or needs care
+
+. *Zig's default panic handler swamps CBMC.* A plain `-ofmt=c` of
+`buffer_abi.zig` is 10.2 MB / ~135k lines because every `ReleaseSafe` overflow
+check calls `std.debug.defaultPanic`, which pulls in `std.Io`, function
+pointers and formatting. CBMC then hits `too many addressed objects` (at
+`--object-bits 8`, 12 and 16 in turn) or runs 13+ minutes and 6.8 GB without
+a verdict (`h_alloc`, first attempt). *Workaround:* build through a
+harness-only root file with `pub const panic = std.debug.no_panic;`
+(`run.sh: variant`). That keeps every safety check but makes a failed one a
+trap. The C shrinks to 6.3 MB and each check drops from >200 s/OOM to
+14-35 s. It also required marking the exports `pub` *in the copy*, so the
+root can reference them. *The shipped source is unchanged,* but the verified
+artefact is a build with a different panic handler, which is a correspondence
+gap to be named in any receipt.
+. *`export fn` names survive, internals do not.* `sum_f32`, `snif_alloc` keep
+their names via `#define buffer_abi_sum_f32__241 sum_f32`; internals get a
+numeric suffix that changes between builds (`buffer_abi_lend__240`). The
+harness is a template with `@LEND@`, `@BLOCKS@`, ... that `run.sh` fills by
+grepping the emitted file. Workable, brittle: adding a function renumbers.
+. *Emitted C readability:* poor but followable. SSA temporaries (`t0..t18`),
+`goto zig_block_N`, and `/* file:3:21 */` source markers; field and function
+names are preserved. `lend` is 185 lines of C for 12 lines of Zig. Reviewing
+by eye is possible for one function; it does not scale, which is exactly why
+the harness asserts the contract rather than the code.
+. *CBMC 6.11 treats `__builtin_trap` as a bodyless call that returns* (`no body
+for callee __builtin_trap` + execution continues with a NULL pointer, giving
+spurious dereference failures). Zig's `@trap()` is `zig_trap()` ->
+`__builtin_trap()`. *Workaround:* `-D'__builtin_trap()=__CPROVER_assume(0)'`
+(a trap ends the path). This is a *modelling choice*, and it decides what is
+proved: "no memory error on any path that does not trap", plus (via the
+reachability probe) "the non-trapping path exists". It does *not* prove that
+bad requests trap; that follows only from the `lend` clause (a refused request
+returns NULL and `sum_f32` traps on NULL), which is why `h_lend` is the load-
+bearing harness and `h_sum` is its consumer.
+. *Integer to pointer.* `@ptrFromInt(ptr)` becomes `(float*)ptr`. CBMC models
+`(uintptr_t)buf` round-tripping to `buf` correctly for the harness's real
+object (which is why `broken_nolend` is caught), but pointers conjured from
+arbitrary integers outside any object are "invalid" by CBMC's rules, so the
+`h_sum` domain must be built around a real object. In the shipped system the
+object is the whole wasm linear memory; that is not what is modelled.
+. *Target mismatch (the largest gap).* All CBMC runs used
+`-target x86_64-linux-gnu` (64-bit `usize`). The shipped guest is
+`wasm32-freestanding` (32-bit `usize`; wrap-around happens at 2^32, not 2^64). The exhaustive tests of the real Zig (section above) *do* run at that width; the CBMC route does not.
+`zig build-obj -ofmt=c -target wasm32-freestanding` *does* emit C (6.3 MB,
+checked), but `cbmc --32` failed here with `fatal error: bits/wordsize.h:
+No such file` (no 32-bit libc headers; I cannot install system packages in
+this session). *The wasm32 variant was therefore not checked.* For `lend`
+the clauses are width-generic (`UINTPTR_MAX` is used), but "likely carries
+over" is not a result.
+. *Wasm semantics are not in the C.* Linear-memory growth, traps-as-wasm-traps,
+and the host's view of `memory` exist only in the engine. The C backend sees
+a C abstract machine; an out-of-bounds read of *linear memory* that stays
+inside the Zig arena is invisible to CBMC's object model.
+
+== Exhaustive tests of the real Zig at the shipped width (route b3+b4)
+
+Added after the owner's ruling (below). `zig/src/buffer_abi.zig` now ends with three
+`test` blocks (not compiled into the guest; stripped `wasm32-freestanding`
+`-OReleaseSafe` builds before and after are byte-identical, 7404 bytes each).
+`lend` reads the global block table, so it cannot run at `comptime`; these are
+ordinary runtime tests, *exhaustive over a stated domain* and checked against an
+oracle in arithmetic twice as wide as `usize` (it cannot wrap):
+
+* `lend`: 4 tables (empty; small with one lent and one dead block; a block ending
+exactly at the top of the address space; one block spanning everything) x every
+`ptr` in `[0,260]` and `[MAX-260,MAX]` x every `n` in `[0,70]`, `[MAX/4-4,MAX/4+4]`
+and `[MAX-4,MAX]`. Checks the returned block, the `lent` flag, and that a refusal
+changes nothing. A guard asserts both outcomes occur (`hits > 1000`, `hits < calls`).
+* `snif_alloc`: 10 bump offsets x `len` in `[0,70]`, `[1 MiB - 40, 1 MiB + 40]`,
+`[MAX-20,MAX]`. Checks alignment, containment (wide arithmetic), no re-handing of
+used bytes, *and that the block is registered live* (the clause CBMC's `h_alloc`
+does not assert); a refusal registers nothing. A full table refuses.
+
+Driver: `verification/cbmc-zig/exhaustive.sh` (needs `zig` and `node`; the wasm32 binary
+runs under Node's WASI via `wasi-run.js`). The same tests are run against four of the
+Zig mutants (the `sum_f32` mutant is out of scope for these tests):
+
+----
+host-good         OK  expect=pass   All 3 tests passed.     (usize = u64)
+host-broken_bound / _overflow / _align / _alloc   OK  expect=fail  (each: 2 passed, 1 failed)
+wasm-good         OK  expect=pass   All 3 tests passed.     (usize = u32, Node WASI)
+wasm-broken_bound / _overflow / _align / _alloc   OK  expect=fail  (each: 2 passed, 1 failed)
+runs: 10, unexpected: 0
+----
+
+This is *TESTED-with-bounds* on the real shipped integer width, which is what the
+CBMC route could not reach here. A first version of the oracle shared the line
+`if (ptr % 4 != 0) return null;` with `lend`, so the alignment mutant also mutated
+the oracle and survived (`BAD`); the oracle now writes the check differently
+(`@as(Wide, ptr) & 3`), and the mutant is rejected. It is not a proof: small-scope
+hypothesis, ~370k `lend` calls, 4 table shapes.
+
+== Owner ruling (relayed by the estate hub, 2026-12-07)
+
+* Keep the CBMC route as a *supplementary bounded check*, together with the
+exhaustive tests above.
+* Record it as *bounded / TESTED* with every correspondence gap named: the
+`no_panic` build, `x86_64` C instead of `wasm32`, the `pub`-exports copy, the
+`@trap` modelling choice (`assume(0)`), and the unverified CBMC digest. *No row
+moves to `proven`.*
+* *Do not wire `run.sh` into CI* until CBMC has an upstream-verified digest.
+`exhaustive.sh` needs no CBMC; whether it goes into CI is not part of this ruling.
+
+== Tokens (PROOF-POLICY §5)
+
+The §5 text lives in `metadatastician` and was not available here, so this
+section uses the status vocabulary in this repo's `PROOF-STATUS.adoc`
+(`proven`, `tested-only`, `argued`, `open`; RUST-2 is described as
+"bounded"). *Owner to map to the §5 tokens.* My reading, to be corrected:
+
+* `lend`, `snif_alloc`: exhaustive over their input domain (all 64-bit
+arguments, all well-formed 64-slot tables, unwinding assertions hold), but
+only for a *modelled* semantics (x86-64 C, no_panic build, trap = path end).
+That is stronger than TESTED and weaker than `proven`: *bounded
+(TESTED-with-bounds), with the bounds named* -- table size 64, build target,
+panic model. It is *not* an unbounded claim about the shipped wasm.
+* `sum_f32`: bounded in the usual sense (`n <= 12`, one block, a window of
+addresses). Same token, tighter bounds.
+* No Zig row moves to `proven`. A Zig row may justifiably move *above*
+`tested-only` to "bounded" for the three clauses above, if the owner accepts
+the correspondence gaps (no_panic build, x86-64 vs wasm32, `pub` copy).
+
+== Routes
+
+Only route (a) was run. The others were *not* run; they are listed so the
+decision is not made by habit. Ratings: elegance = fit to the existing proof
+architecture; dependable/private = reproducibility and no data leaving the
+box (all routes below are offline open source).
+
+[cols="1,3,2,2,2",options="header"]
+|===
+|Route |What |Elegance |Dependability / security |Status here
+
+|(a) Zig -> C -> CBMC
+|This report. Checks the real Zig text via the compiler's own C backend.
+|Medium. Reuses the compiler, no second source of truth, but the harness
+depends on emitted names and a modified panic root.
+|Medium-high: deterministic, offline, 14-35 s. Weaker: modelling choices
+(trap, target width) are the trust base; CBMC checksum not verified upstream.
+|*Run.* 11 CBMC runs, 5/5 mutants rejected, 3 vacuity probes.
+
+|(b1) Zig -> LLVM bitcode (`-femit-llvm-bc`) -> SMACK/SeaHorn/KLEE
+|Skips C, may keep wasm32 widths via LLVM triple.
+|Medium. One fewer translation, but a heavier, less-maintained toolchain.
+|Unknown. LLVM version coupling to Zig's bundled LLVM is a likely pain.
+|Not run.
+
+|(b2) Re-express the contract kernel (`lend`/`alloc`) in Rust and use Kani
+|Already done for the Rust guest (RUST-2, bounded). Zig stays TESTED.
+|High *for Rust*; does not check the Zig code.
+|High: same tool already in CI. But it verifies a different program.
+|Not run (existing receipts: `verification/receipts/2026-11-30-rust-2/`).
+
+|(b3) Idris2 model + conformance tests (current state)
+|`Region.idr` proved; Zig tested (22 tests, both modes, #135).
+|*Most elegant:* the proof is about the contract, and each guest is tested
+against it, no per-language toolchain.
+|High, but the Zig<->model link is by test only (the very gap this experiment
+tries to narrow).
+|Existing.
+
+|(b4) Exhaustive small-domain tests via `comptime` / `zig test`
+|Enumerate all `(ptr, n)` in a small model (e.g. 5-bit pointers).
+|High: no new tool; runs on the real Zig including wasm32 `usize`.
+|High, cheap. Still a test: small-scope hypothesis, not a proof.
+|*Run* (section above): host and wasm32 widths, 4 of 4 lend/alloc mutants rejected.
+
+|(b5) wasm-level checking of the built `.wasm`
+|Check the shipped artefact, not the source.
+|High in principle (closes the correspondence gap).
+|Tooling is thin; nothing evaluated here.
+|Not run.
+|===
+
+== Recommendation
+
+* *Adopt (a) as a bounded supplementary check on the `lend` and `snif_alloc`
+clauses, not as a replacement for the Idris2 proof or the tests.* It found no
+bug (a fact worth stating: 0 real failures), but it is the first mechanical
+link from the Zig *text* to the contract, and it already rejects 5 of 5
+mutants.
+* *Most elegant overall:* (b3)+(b4) -- keep Idris2 as the contract, and test
+the real Zig exhaustively over a small domain with `comptime`, on the real
+wasm32 widths. That needs no new tool, and it covers the width gap that (a)
+cannot reach here.
+* *Most dependable here:* (a), because it is the only route that ran, with
+negative controls and unwinding assertions.
+* Before any CI wiring: close the wasm32 gap (install 32-bit headers or use a
+`--32` capable image; re-run `ZIG_TARGET=wasm32-freestanding CBMC_ARCH=--32 run.sh`. That mode exists in the driver but is *untested*: the emitted wasm32 C may need further harness changes), obtain an upstream CBMC digest, and
+add harnesses for `snif_dealloc` and cross-block `Disjoint`.
+
+== Owner-only decisions
+
+. *Decided by the owner (see ruling):* accept the correspondence gaps as named, record as bounded/TESTED, no row to `proven`, no CI for `run.sh`. Still open: *no_panic build* instead of the
+default panic, *x86-64 C* instead of wasm32, *`pub` copy of the source*.
+. Map the result to a §5 token (and decide whether "bounded, build-model
+named" is enough to lift a Zig row above TESTED).
+. Whether `run.sh` goes into CI: *ruled no, until CBMC has an upstream-verified digest.* For later, the image needs: it needs
+Zig 0.15.2 and CBMC 6.11.0, ~2.5 min wall on 4 cores (peak memory of the final run was not measured; the abandoned first `h_alloc` attempt held 6.8 GB).
+. Whether the CBMC pin needs an upstream-verified digest first (the
+sha256 above is local only).
+
+== Beyond this repo (for the estate list)
+
+* *Estate-wide:* the same Zig->C->CBMC recipe applies to any estate Zig guest;
+the `no_panic` root, the trap model, and the object-bits/drop-unused flags
+belong in a shared harness, not copied per repo.
+* *Tooling:* a CI image with Zig 0.15.2, CBMC 6.11.0 *and 32-bit libc headers*;
+an upstream checksum source for CBMC.
+* *Upstream:* CBMC's treatment of `__builtin_trap` as a returning call is a
+usability trap worth reporting to diffblue/cbmc (not done; not my repo).
+* *Policy:* PROOF-POLICY §5 needs a token for "bounded, exhaustive over the
+stated input domain, under a named build model"; `h_lend` is exactly that
+shape.
+
+== Reproduce
+
+----
+# Zig 0.15.2 (sha256 02aa270f...3239) and CBMC 6.11.0 on PATH
+verification/cbmc-zig/run.sh          # CBMC route; exit 0 only if all 11 runs give the expected verdict
+verification/cbmc-zig/exhaustive.sh   # exhaustive Zig tests, host + wasm32 (needs zig and node), 10 runs
+----
+
+Raw per-harness CBMC output is under `out/<label>/cbmc.txt` after a run; it is
+not committed (it is large, and regenerable).
