@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: CC-BY-SA-4.0
-Build receipt for the 1.1.0 paper drafts (branch docs/papers-resolve-pending, base main 1635b63), 2026-12-02
+Build receipt for the 1.1.0 paper drafts (branch docs/industry-paper-precision, base main c3254dd), 2026-12-07
 tool: pdfTeX 3.141592653-2.6-1.40.25 (TeX Live 2023/Debian); latexmk -pdf -interaction=nonstopmode -halt-on-error
 note: the Justfile 'paper' recipe uses tectonic, which was not run
 test count quoted (58): main E2E at 4e08bec, both architectures, '58 tests, 0 failures'
-ledger census quoted (27 rows: 21 proven, 2 tested-only, 0 argued, 4 open): PROOF-STATUS.adoc at 1635b63
+ledger census quoted (27 rows: 21 proven, 2 tested-only, 0 argued, 4 open): PROOF-STATUS.adoc at c3254dd
   rows counted in the ledger's Rows section: 27
 == docs/whitepapers/academic/snif.tex
 exit=0  pages=14  undefined-refs=0  errors=0

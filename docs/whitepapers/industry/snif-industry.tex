@@ -99,10 +99,13 @@ In a mechanised model (Agda), every call ends in a value or an isolated error,
 and the host survives the call. This is proven \emph{on the condition} that
 the runtime behaves as WebAssembly specifies. The interface records that
 describe each guest's functions are proven well formed (Idris2), and so is
-the contract for passing arrays, at the level of bytes. Allocation failure is
-proven to be its own error outcome (Agda). The Rust guest's arithmetic is
-proven with Creusot and Verus, and its unsafe code is checked with Kani up to
-small sizes.
+the contract for passing arrays, at the level of bytes, assuming the 4-byte
+float encoding round-trips; that assumption is trusted, not proved.
+Allocation failure is proven to be its own error outcome (Agda). For the Rust
+guest, Creusot and Verus prove the integer kernels correct and prove that the
+float kernels cannot panic. That the float kernels give bit-exact IEEE
+results is checked with Kani only for inputs of up to three finite values,
+and its unsafe code is checked with Kani up to small sizes.
 
 \paragraph{Tested.}
 58 integration tests on main run on every change to the guests or the host,
