@@ -1,17 +1,48 @@
 // SPDX-License-Identifier: CC-BY-SA-4.0
 // Copyright (c) Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>
-= Project Wikis
+= Project Wiki
 :toc: preamble
 :icons: font
 
-This directory contains the source files for the project wiki. It is intended for long-form documentation, deep-dives, and community-maintained knowledge.
+The project wiki is a BerryWiki notebook. Its source is the `/wiki`
+directory at the repository root, not this directory. This file only points
+there.
 
-== Structure
+== Format
 
-* **Core Concepts:** Fundamental architectural ideas.
-* **Workflows:** Step-by-step guides for contributors.
-* **Glossary:** Definitions of project-specific terminology.
+* Each page is a Markdown file in `/wiki`. Its first content is a hidden
+  `<!-- berrywiki ... -->` block with the page's `id`, `parent`,
+  `position`, `kind` and `tags`.
+* The `parent` ids form the page tree, rooted at `Home`.
+* Pages link to each other with `[[Page-Name]]`.
+* `_Sidebar.md` is generated from the tree. Do not edit it by hand.
+* Prose is licensed CC-BY-SA-4.0.
 
-== Wiki Synchronization
+Documentation inside the repository stays AsciiDoc. Only the wiki is
+Markdown, because the forge wiki renders Markdown.
 
-Changes made here should be synchronised with the forge-hosted wiki (GitHub/GitLab) using the project's sync scripts.
+== Sections
+
+* *For users*: what a SNIF is, calling a guest, buffers, limits, FAQ.
+* *For platform maintainers*: host runtime, pool operations, build and
+  release, CI and gates, security, upgrading Wasmtime.
+* *For developers*: repository map, Zig and Rust guests, the buffer ABI,
+  testing, contributing.
+* *For theorists*: the proof ledger, the isolation model, ABI proofs, Rust
+  verification, the trusted base and open obligations, reproducing proofs.
+* *Glossary* and *Status and open items*.
+
+== Publishing to the forge wiki
+
+The forge wiki (`snifs.wiki.git`) is a separate repository. To publish,
+copy the pages over and push:
+
+[source,bash]
+----
+git clone https://github.com/hyperpolymath/snifs.wiki.git
+cp snifs/wiki/*.md snifs.wiki/
+cd snifs.wiki && git add -A && git commit -m "docs(wiki): sync from /wiki" && git push
+----
+
+Facts in the wiki must match `PROOF-STATUS.adoc` and `CHANGELOG.adoc` on
+`main`. When they disagree, those files win and the wiki is fixed.
