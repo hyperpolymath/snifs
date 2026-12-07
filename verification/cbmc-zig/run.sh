@@ -22,7 +22,7 @@ run() { # run <label> <c-file> <harness> <extra cbmc args...>
       -e "s|@ARENABUF@|$(mangled buffer_abi_arena_buf "$cfile")|g" -e "s|@ARENAOFF@|$(mangled buffer_abi_arena_off "$cfile")|g" \
       -e "s|@BLOCKT@|$(mangled buffer_abi_Block "$cfile")|g" "$h" > "$d/harness.c"
   local t0=$(date +%s.%N)
-  "$CBMC" "$d/harness.c" -I"$ZIGLIB" --function harness "$@" > "$d/cbmc.txt" 2>&1
+  timeout "${CBMC_TIMEOUT:-300}" "$CBMC" "$d/harness.c" -I"$ZIGLIB" --function harness "$@" > "$d/cbmc.txt" 2>&1
   local rc=$?
   printf '%-28s exit=%s  %.1fs  %s\n' "$label" "$rc" "$(echo "$(date +%s.%N) - $t0" | bc)" "$(grep -E '^VERIFICATION' "$d/cbmc.txt")"
 }
@@ -34,7 +34,7 @@ emit "$OUT/broken_bound/buffer_abi.zig" "$OUT/broken_bound.c"
 # negative control 2: drop the overflow check on ptr + 4n
 sed 's/const end = std.math.add(usize, ptr, bytes) catch return null;/const end = ptr +% bytes;/' "$SRC" > "$OUT/broken_overflow/buffer_abi.zig"
 emit "$OUT/broken_overflow/buffer_abi.zig" "$OUT/broken_overflow.c"
-for h in "$HERE"/h_*.c; do
+for h in "$HERE"/h_lend.c "$HERE"/h_sum.c "$HERE"/h_alloc.c; do
   n=$(basename "$h" .c)
   run "$n-good"            "$OUT/good.c"            "$h" --bounds-check --pointer-check --unwind 70 --no-unwinding-assertions
 done
