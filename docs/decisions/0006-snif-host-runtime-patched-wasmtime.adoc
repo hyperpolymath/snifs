@@ -113,4 +113,4 @@ difference was not reviewed here), and the aarch64 leg, which only CI runs.
 - ADR 0005 — Rust wasm32 guest + verifier (freestanding, no-WASI guest).
 - ADR 0004 — fuel-metered liveness guard.
 - GHSA-xx5w-cvp6-jv83, GHSA-jhxm-h53p-jm7w (wasmtime aarch64 sandbox escapes).
-- RUSTSEC-2026-0633 to -0650 (Wasmtime and serde_json), fixed by the 2026-12-07 amendment.
+- RUSTSEC-2026-0633, -0634, -0636, -0637, -0638, -0639, -0640, -0641, -0642, -0643, -0645, -0646, -0648 (Wasmtime) and RUSTSEC-2026-0649, -0650 (`serde_json`), fixed by the 2026-12-07 amendment.

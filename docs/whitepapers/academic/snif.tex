@@ -374,7 +374,7 @@ for the buffer interface, an allocation the guest refused (A4).
 The original evaluation used the precompiled \texttt{wasmex} 0.14.0 NIF. Its
 bundled Wasmtime (39.0.1) lies in the range of two critical aarch64
 sandbox-escape advisories (GHSA-xx5w-cvp6-jv83, GHSA-jhxm-h53p-jm7w). The
-current host is a source-built Wasmex fork pinned to Wasmtime 51.0.1, with
+current host is a source-built Wasmex fork pinned to Wasmtime 51.0.1 (51.0.0 until 2026-12-07), with
 Cranelift as the only compiler and without the WASI crates (ADR~0006). CI
 checks the resolved dependency tree for both properties on x86-64 and aarch64.
 
@@ -395,7 +395,7 @@ The tables in this section are from the original evaluation (April 2026). CI
 now runs the same suite on every change on x86-64 and aarch64, with Zig
 0.15.1, OTP 28.3 and Elixir 1.19.4 against the pinned host described in
 \S\ref{sec:architecture}. On main that suite is 58 ExUnit tests, all passing
-(receipt \texttt{verification/receipts/2026-12-01-zig-region/full-suite.txt}).
+(receipt \texttt{verification/receipts/2026-12-01-zig-region/full-suite.txt}, taken with the previous pin, Wasmtime 51.0.0; it is not evidence about 51.0.1).
 The original setup was:
 
 \begin{itemize}
