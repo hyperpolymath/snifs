@@ -34,7 +34,7 @@ Two pages serve every section:
                                                │  compiled once: Wasmex.Module
                                                │  per call: fresh Instance + fuel + timeout
                                                ▼
-                                     Wasmtime 51.0.0 (Cranelift, no WASI)
+                                     Wasmtime 51.0.1 (Cranelift, no WASI)
                                                │
                                      guest .wasm (Zig or Rust, ReleaseSafe)
                                                │

@@ -278,7 +278,7 @@ Interface contract & Idris2 ABI records (\S\ref{sec:verification}) \\
 Native implementation & Zig (\texttt{zig/src/*.zig}) or Rust (\texttt{rust/crates}) \\
 Compilation target & \texttt{wasm32-freestanding} / \texttt{wasm32-unknown-unknown} \\
 Optimisation mode & \textbf{ReleaseSafe} for Zig (invariant; see \S\ref{sec:mode-invariant}) \\
-WASM runtime & Wasmtime 51.0.0, Cranelift only, no WASI (ADR~0006) \\
+WASM runtime & Wasmtime 51.0.1, Cranelift only, no WASI (ADR~0006) \\
 Elixir interface & \texttt{Snif.Pool} over a source-built Wasmex fork \\
 BEAM integration & OTP call returning \texttt{\{:ok, v\}} or \texttt{\{:error, trap\}} \\
 \bottomrule
@@ -374,7 +374,7 @@ for the buffer interface, an allocation the guest refused (A4).
 The original evaluation used the precompiled \texttt{wasmex} 0.14.0 NIF. Its
 bundled Wasmtime (39.0.1) lies in the range of two critical aarch64
 sandbox-escape advisories (GHSA-xx5w-cvp6-jv83, GHSA-jhxm-h53p-jm7w). The
-current host is a source-built Wasmex fork pinned to Wasmtime 51.0.0, with
+current host is a source-built Wasmex fork pinned to Wasmtime 51.0.1 (51.0.0 until 2026-12-07), with
 Cranelift as the only compiler and without the WASI crates (ADR~0006). CI
 checks the resolved dependency tree for both properties on x86-64 and aarch64.
 
@@ -395,7 +395,7 @@ The tables in this section are from the original evaluation (April 2026). CI
 now runs the same suite on every change on x86-64 and aarch64, with Zig
 0.15.1, OTP 28.3 and Elixir 1.19.4 against the pinned host described in
 \S\ref{sec:architecture}. On main that suite is 58 ExUnit tests, all passing
-(receipt \texttt{verification/receipts/2026-12-01-zig-region/full-suite.txt}).
+(receipt \texttt{verification/receipts/2026-12-01-zig-region/full-suite.txt}, taken with the previous pin, Wasmtime 51.0.0; it is not evidence about 51.0.1).
 The original setup was:
 
 \begin{itemize}
@@ -822,7 +822,7 @@ and writes is open (ABI-6-REF).
 \paragraph{Performance.}
 This paper makes no performance claims. Performance characterisation is
 forthcoming as a separate benchmark report, with its full method: pool sizes,
-both guest languages (Zig and Rust), the pinned host (Wasmtime 51.0.0),
+both guest languages (Zig and Rust), the pinned host (Wasmtime 51.0.1),
 median-of-at-least-five runs, and a raw-NIF baseline.
 
 \paragraph{Data marshalling.}
