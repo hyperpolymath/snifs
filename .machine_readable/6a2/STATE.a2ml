@@ -10,7 +10,7 @@
 [metadata]
 project = "snifs"
 version = "0.2.0"
-last-updated = "2026-02-28"
+last-updated = "2026-12-08"
 status = "active"  # active | paused | archived
 
 [project-context]
@@ -36,7 +36,7 @@ milestones = [
 ]
 
 [blockers-and-issues]
-# No active blockers
+# No active blockers. Owner decisions pending are listed in docs/handover/2026-12-08.adoc
 
 [critical-next-actions]
 actions = [

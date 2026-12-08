@@ -50,5 +50,7 @@ cd demo && mix test test/snif_pool_test.exs
 | Gate crate | `cargo test -p snif-gates` | parity cases and planted-violation controls |
 | Export conformance | `just abi-conformance` | compiled exports vs model |
 | Proofs | `just proof-check-all` | typechecking |
+| Zig region contract, exhaustive tests | `verification/cbmc-zig/exhaustive.sh` (needs `zig`, `node`) | exhaustive over a stated domain, host and wasm32 width, with mutants |
+| Zig region contract, CBMC | `verification/cbmc-zig/run.sh` (needs `zig`, CBMC 6.11.0) | bounded model checking of the emitted C, with probes and mutants; not in CI |
 
 Evidence rules: report counts against a total ("58 of 58 passed"), never percentages, and never say a check passed unless it ran. A run in a session without the toolchain is "not run", not "passed".

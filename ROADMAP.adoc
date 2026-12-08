@@ -21,3 +21,13 @@
   performance claims until it exists.
 * [ ] **General-audience outreach piece** (`docs/whitepapers/outreach/`), citing
   merged results only.
+
+== Open after the 2026-12 Zig and Wasmtime work (owner decisions)
+Details and evidence: `docs/handover/2026-12-08.adoc`.
+
+* [ ] Read the Wasmtime 51.0.1 release notes (ADR 0006 pins the version on purpose).
+* [ ] Map the bounded/TESTED Zig result (`docs/reports/quality/ZIG-CBMC-EXPERIMENT.adoc`) to a PROOF-POLICY section 5 token.
+* [ ] Decide whether `verification/cbmc-zig/exhaustive.sh` (needs `zig` and `node`, no CBMC) goes into CI.
+* [ ] Get an upstream-verified CBMC digest; `run.sh` stays out of CI until then.
+* [ ] CBMC harnesses for `snif_dealloc`, `scale_f32` and cross-block `Disjoint`; try the wasm32 mode (`ZIG_TARGET=wasm32-freestanding CBMC_ARCH=--32`), which has not been run.
+* [ ] Revert `.zenodo.json` and the whitepapers to 51.0.0 only if a released version should keep saying so.
