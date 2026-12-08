@@ -54,6 +54,11 @@ jobs:
           cargo clippy -p snif-logic -p snif-abi --all-targets -- -D warnings -W clippy::pedantic
           cargo clippy --workspace --lib --release --target wasm32-unknown-unknown -- -D warnings -W clippy::pedantic
 
+      # E1: the compile_fail doctests in snif_abi::sig are the negative controls for the
+      # compile-time ABI signature check; the positive case is the demo-guest build above.
+      - name: ABI signature check controls (compile_fail doctests)
+        run: cargo test -p snif-abi --doc
+
       - name: Supply-chain (bans rustler stack)
         run: |
           cargo install cargo-deny --locked

@@ -49,6 +49,16 @@ Details: [[Proof-Ledger]] and [[Trusted-Base-And-Open-Obligations]].
 
 58 ExUnit tests on `main`, run by the E2E workflow on x86-64 and ARM. See [[Testing]].
 
+## Open owner decisions (2026-12-08)
+
+From the Zig/CBMC experiment and the Wasmtime 51.0.1 bump. Evidence and detail: `docs/handover/2026-12-08.adoc`.
+
+- Read the Wasmtime 51.0.1 release notes (ADR 0006 pins the version on purpose).
+- Map the bounded, tested Zig result to a PROOF-POLICY section 5 token. No ledger row moved to `proven`.
+- Decide whether `verification/cbmc-zig/exhaustive.sh` goes into CI. `run.sh` (CBMC) stays out until CBMC has an upstream-verified digest.
+- Not done: CBMC harnesses for `snif_dealloc`, `scale_f32` and cross-block disjointness; the wasm32 CBMC mode has never been run.
+- `.zenodo.json` and the papers now say Wasmtime 51.0.1; revert them if a released version should keep saying 51.0.0.
+
 ## Known documentation gaps
 
 Found while writing this wiki. They are listed so they can be fixed in the repository; none of them changes a proof or a test.

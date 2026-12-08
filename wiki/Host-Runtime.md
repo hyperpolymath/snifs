@@ -27,7 +27,7 @@ Upstream Wasmex had no release with a patched Wasmtime, and it shipped a precomp
 
 | Property | Setting | Where it is enforced |
 |---|---|---|
-| Wasmtime version | 51.0.0 | the fork's `Cargo.toml` and `Cargo.lock` |
+| Wasmtime version | 51.0.1 | the fork's `Cargo.toml` and `Cargo.lock` |
 | Wasmex source | `hyperpolymath/wasmex`, branch `snif-wasmtime-patched` | `demo/mix.exs`; exact commit in `demo/mix.lock` |
 | Build | from source (`force_build: true`); no precompiled NIF | `demo/mix.exs` |
 | Compiler | Cranelift only; Wasmtime default features off; no Winch | the fork; checked in CI |
@@ -35,7 +35,7 @@ Upstream Wasmex had no release with a patched Wasmtime, and it shipped a precomp
 | Fuel | `consume_fuel: true` on every engine | `Snif.Worker` |
 | Memory | Store memory cap from the guest's `memory_limit_bytes/0` | `Snif.Worker` |
 
-At the time of writing, `demo/mix.lock` pins the fork at commit `30cd6b90af78fb8c885f6f9db5f1e78d58d9db55`.
+At the time of writing, `demo/mix.lock` pins the fork at commit `48fdd078170464a417cedb3746b613593d515df0`.
 
 ## How CI checks it
 

@@ -46,3 +46,16 @@ The Wasmtime version is part of the security boundary, so an upgrade is a delibe
 - **Fuel semantics.** Fuel cost per instruction can change between versions. Re-check that `fuel_per_call` budgets still fit the guests, and that runaway-guest tests still end in `{:fuel_exhausted, _}`, not `{:timeout, _}`.
 - **Trap text.** Wasmtime trap messages change. Callers should match on tags, but `Snif.Worker` classifies fuel exhaustion by looking for "fuel" in the text. If that text changes, fuel exhaustion would be reported as a plain `{:trap, _}`.
 - **Store limits.** Check the default instance limit stays above `max_instantiations`.
+
+## Worked example: 51.0.0 to 51.0.1 (2026-12-07)
+
+Thirteen Wasmtime advisories and two `serde_json` advisories made `cargo audit` fail the E2E job. What it took, and what to repeat:
+
+- **The pin is in the fork, not in this repository.** `demo/mix.lock` names a fork commit; the `wasmtime` version is in the fork's `native/wasmex/Cargo.toml` (`=51.0.0`, exact). So a bump is a fork pull request (`wasmtime =51.0.1`, `cargo update -p wasmtime --precise 51.0.1`, then the other advisory crates), then a pull request here that re-pins `demo/mix.lock` and updates the documents. Merge the fork first; pin the merge commit on the target branch, not the pull-request branch commit (check the two trees are equal).
+- **Run the audit before and after** on the fork's `Cargo.lock` (same `cargo-audit` version as CI) and keep both outputs: 15 vulnerabilities and one yanked crate before, none after.
+- **List advisory IDs one by one**, never as a range: a range silently includes advisories that do not apply.
+- **Check where a document cites a test receipt next to the version.** A receipt taken with the old pin is not evidence about the new one; say so.
+- **A first CI failure may be infrastructure.** The x86-64 job failed once at the `just` install step (HTTP 403), before reaching the pin; one re-run passed. Look at the failing step before acting on the code.
+- **Not checked then:** the source difference between the two Wasmtime versions. Read the release notes; ADR 0006 pins the version on purpose.
+
+See the 2026-12-07 amendment in ADR 0006 and `docs/handover/2026-12-08.adoc`.

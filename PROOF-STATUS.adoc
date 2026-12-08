@@ -170,7 +170,7 @@ past its block, into the neighbour, traps").
 Rust guest's `+F32Region+` checks this contract (RUST-2, bounded). The Zig
 buffer guest did not (`+B/zig-probe.txt+`); since #135 it checks it, *tested,
 not proven*: 22 tests in both build modes, 15 of which fail on the old guest
-(`+verification/receipts/2026-12-01-zig-region/+`)
+(`+verification/receipts/2026-12-01-zig-region/+`). Supplementary since #149, no change of token: a bounded CBMC check of the emitted C (`+lend+`, `+snif_alloc+`, `+sum_f32+`) and exhaustive Zig tests at the wasm32 width; both *tested, bounded*, with named gaps, see `+docs/reports/quality/ZIG-CBMC-EXPERIMENT.adoc+`
 |Idris2 (engineering) |`+proven+` (conditional on `+F32Codec+`) |n/a |n/a
 |`+B/idris2.txt+`
 

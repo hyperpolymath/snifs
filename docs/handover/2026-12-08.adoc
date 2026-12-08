@@ -1,0 +1,99 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
+// Copyright (c) Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>
+= Handover — Zig/CBMC experiment and the Wasmtime 51.0.1 bump (2026-12-08)
+:toc: preamble
+
+State of two pieces of work finished on 2026-12-07 and 2026-12-08, for whoever
+resumes next week. No feature work is in flight. Everything below is on `main`.
+
+== What landed
+
+[cols="1,3,2",options="header"]
+|===
+|PR |What |CI at merge
+
+|snifs#149
+|Experiment: compile `zig/src/buffer_abi.zig` to C (`zig -ofmt=c`) and check
+`lend`, `snif_alloc` and `sum_f32` with CBMC; plus exhaustive Zig `test` blocks
+at the wasm32 integer width. Report:
+`docs/reports/quality/ZIG-CBMC-EXPERIMENT.adoc`. Code: `verification/cbmc-zig/`.
+|Sonar passed. `E2E` red at `cargo audit` (not this PR's; fixed by #150).
+
+|wasmex#1 (fork `hyperpolymath/wasmex`)
+|`wasmtime =51.0.1`, `serde_json` 1.0.157, `pin-project-lite` 0.2.19 in
+`native/wasmex`. Merge commit `48fdd078170464a417cedb3746b613593d515df0`.
+|Opened by the hub session, merged by the owner.
+
+|snifs#150
+|Re-pins `demo/mix.lock` to that merge commit; amendment to ADR-0006; the
+51.0.0 mentions updated.
+|All checks green on the last head. The x86-64 E2E job passed on its second
+attempt: the first failed at the `just` install step (HTTP 403), not at the pin.
+|===
+
+== What was established, and what was not
+
+* *Zig region contract (bounded, TESTED).* CBMC 6.11.0 on the emitted C:
+`lend` and `snif_alloc` exhaustive over every 64-bit argument for the
+all-empty block table (`lend` over every 64-slot table); `sum_f32` bounded
+(`n <= 12`, one block). Eleven runs, all with their expected verdict: 3 passes,
+3 reachability probes (each must fail) and 5 Zig-source mutants (each must fail
+on its own assertion). Unwinding assertions hold.
+* *Exhaustive tests of the real Zig at wasm32 width.* Three `test` blocks at the
+end of `zig/src/buffer_abi.zig`, run by `verification/cbmc-zig/exhaustive.sh`
+on the host and at `usize = u32` (Node WASI). Ten runs, all as expected,
+including 4 mutants rejected at both widths. The shipped wasm is byte-identical
+with and without the tests (stripped, 7404 bytes).
+* *Wasmtime 51.0.1.* `cargo audit` on the fork's `Cargo.lock`: 15
+vulnerabilities and 1 yanked crate before, none after (advisory database of
+2026-12-07). E2E on aarch64: 58 tests, 0 failures.
+* *No row moves to `proven`.* The CBMC result carries named gaps: a `no_panic`
+build, `x86_64` C instead of `wasm32`, a copy of the source with the exports made
+`pub`, `@trap` modelled as `assume(0)`, and a CBMC digest that was computed
+locally and not checked against an upstream value.
+* *Not done:* CBMC harnesses for `snif_dealloc`, `scale_f32` and cross-block
+`Disjoint`; the wasm32 CBMC mode (`ZIG_TARGET=wasm32-freestanding CBMC_ARCH=--32`)
+exists in the driver but was never run (no 32-bit libc headers in the sandbox);
+the Wasmtime 51.0.0 to 51.0.1 source diff was not reviewed.
+
+== Owner actions
+
+. Read the Wasmtime 51.0.1 release notes. ADR-0006 pins the version on purpose
+(patched Cranelift, no WASI, no Winch).
+. Map the bounded/TESTED Zig result to a PROOF-POLICY section 5 token. The
+policy text is in `metadatastician`, not here; the ledger in this repository
+keeps its own tokens.
+. Decide whether `verification/cbmc-zig/exhaustive.sh` goes into CI. It needs
+`zig` and `node` only.
+. Obtain an upstream-verified CBMC digest. `run.sh` does not go into CI until
+then (owner ruling, 2026-12-07).
+. `.zenodo.json` and both whitepapers now say Wasmtime 51.0.1. Revert them if a
+released or archived version should keep saying 51.0.0. The whitepaper now says
+the 1 December 58-test receipt predates the bump.
+. Optional: a CI or sandbox image with 32-bit libc headers, to try the wasm32 CBMC
+mode.
+
+== Things that went wrong, so they are not repeated
+
+* Two early CBMC "passes" were vacuous (CBMC zero-initialises global arrays, so
+`lend` never returned non-NULL). Every harness now has a reachability probe that
+must fail. A check that cannot fail is not a pass.
+* CBMC 6.11 treats `__builtin_trap` as a call that returns; the driver defines it
+as "the path ends". That is a modelling choice, stated in the report.
+* The test oracle first shared a line with the code under test, so a mutant
+deleting that line also edited the oracle and survived. The oracle now writes the
+check differently.
+* The vulnerable `wasmtime` pin is not in this repository: it is in the
+`wasmex` fork, and `demo/mix.lock` names a fork commit. A bump is a fork commit
+plus a re-pin here (the Upgrading-Wasmtime wiki page).
+
+== Where things are
+
+* Report: `docs/reports/quality/ZIG-CBMC-EXPERIMENT.adoc`
+* Drivers: `verification/cbmc-zig/run.sh` (CBMC), `verification/cbmc-zig/exhaustive.sh` (tests)
+* ADR: `docs/decisions/0006-snif-host-runtime-patched-wasmtime.adoc`, amendment of 2026-12-07
+* Wiki: Upgrading-Wasmtime, Testing, Status-And-Open-Items, Security-And-Advisories
+* There is no `CLAUDE.md` and no `*_chora.deed` in this repository.
+`.machine_readable/6a2/STATE.a2ml` is still the unfilled estate meta-template
+(its purpose line, `maturity` and completion figures describe a template, not
+snifs); the owner should fill it in. Only its `last-updated` date was changed.

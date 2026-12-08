@@ -6,6 +6,29 @@ The format is based on https://keepachangelog.com/en/1.1.0/[Keep a
 Changelog], and this project adheres to
 https://semver.org/spec/v2.0.0.html[Semantic Versioning].
 
+=== [Unreleased]
+
+==== Security
+
+* *SNIF host pinned to Wasmtime 51.0.1.* Thirteen Wasmtime advisories
+(RUSTSEC-2026-0633, -0634, -0636, -0637, -0638, -0639, -0640, -0641, -0642,
+-0643, -0645, -0646 and -0648, published 2026-12-04) and two `+serde_json+`
+advisories (RUSTSEC-2026-0649, -0650) affected the fork's lockfile, and
+`+cargo audit+` failed the E2E job. `+demo/mix.lock+` now pins
+`+hyperpolymath/wasmex+` at `+48fdd078170464a417cedb3746b613593d515df0+`
+(Wasmtime 51.0.1, `+serde_json+` 1.0.157, `+pin-project-lite+` 0.2.19);
+ADR 0006 has a dated amendment (#150).
+
+==== Added
+
+* *Zig C-backend and CBMC experiment.* A report and drivers that compile the
+Zig buffer guest to C and check `+lend+`, `+snif_alloc+` and `+sum_f32+` with
+CBMC, with probes and mutants; bounded, TESTED, with named gaps. Not in CI
+(#149). `+docs/reports/quality/ZIG-CBMC-EXPERIMENT.adoc+`.
+* *Exhaustive Zig tests at the wasm32 width.* Three `+test+` blocks in
+`+zig/src/buffer_abi.zig+` and `+verification/cbmc-zig/exhaustive.sh+`; they are
+not compiled into the guest (#149).
+
 === [1.1.0] — 2026-12-07
 
 The v1 engineering milestone. Version 1.0.2 was named in

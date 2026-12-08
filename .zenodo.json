@@ -1,6 +1,6 @@
 {
   "title": "SNIFs: Safer Native Implemented Functions for the BEAM via WebAssembly Sandboxing",
-  "description": "Software and verification artifacts for running freestanding WebAssembly guests from the BEAM. This version builds the Wasmex host from source with Wasmtime 51.0.0, Cranelift and no WASI.",
+  "description": "Software and verification artifacts for running freestanding WebAssembly guests from the BEAM. This version builds the Wasmex host from source with Wasmtime 51.0.1, Cranelift and no WASI.",
   "upload_type": "software",
   "version": "1.1.0",
   "publication_date": "2026-12-07",
