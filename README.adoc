@@ -133,6 +133,9 @@ The safety story is *layered*, and the name "Safer" (not "Safe") encodes the top
   per-step primitives. The residual TCB ("`wasmtime` ⊨ `FaithfulRuntime`") is the WasmCert-Coq
   discharge that remains; this is a *gap-2* (runtime-trust) result and does **not** close *gap 1*
   (that the Agda/Idris model faithfully mirrors the actual code).
+* *Tested, bounded (Zig region checks):* the Zig buffer guest's live-block checks have a bounded CBMC check of the
+  emitted C and exhaustive tests at the wasm32 width, each with planted mutants that must fail. This is
+  supplementary evidence with named gaps, not a proof: see `docs/reports/quality/ZIG-CBMC-EXPERIMENT.adoc`.
 * *Trusted (TCB):* `wasmtime`/`wasmex` correctness, and that a returning NIF does not corrupt the
   BEAM scheduler.
 * *v1 scope of the TCB:* v1 ships with this trust boundary stated in the theorem's type
