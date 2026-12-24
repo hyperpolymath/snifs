@@ -41,7 +41,7 @@ GitHub release and attaches `docs/whitepapers/academic/snif.pdf`.
 
 `578f1d7` is the commit the 1.1.0 changelog date describes. It still pins the
 `wasmex` fork at `30cd6b90…` (Wasmtime 51.0.0), which the advisories listed
-under `[Unreleased]` in `CHANGELOG.adoc` affect (RUSTSEC-2026-0633 to -0650,
+under `[1.1.1]` in `CHANGELOG.adoc` affect (RUSTSEC-2026-0633 to -0650,
 published 2026-12-04, three days *before* the release date). `main` pins `48fdd078…`
 (Wasmtime 51.0.1).
 
@@ -69,6 +69,25 @@ git fetch origin
 git tag -s v1.1.0 578f1d732deb736750fa2891751ff863d9633d27 -m "Release v1.1.0"
 git push origin v1.1.0
 ----
+
+=== v1.1.1: prepared, not tagged
+
+#158 set version 1.1.1 and the date 2026-12-24, and rebuilt `snif.pdf`. The
+committed PDF had been the April 2026 build (11 pages) all along, so the
+`v1.1.0` release attaches that old paper; `v1.1.1` attaches the current one (14
+pages). #159 then regenerated `bun.lock` and `deno.lock`, stale since #153.
+
+Tag the #159 merge commit, not the #158 one, where the Bun and Deno checks fail:
+
+[source,bash]
+----
+git fetch origin
+git tag -s v1.1.1 1db33e02f5d3b7e786085d7af59e330f3ec63f60 -m "Release v1.1.1"
+git push origin v1.1.1
+----
+
+#155 (prettier 3.10.3) updates only `package.json` and `pnpm-lock.yaml`. Its
+`bun.lock` and `deno.lock` need regenerating before it merges.
 
 == Not done: the forge wiki
 
