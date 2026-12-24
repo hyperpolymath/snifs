@@ -11,12 +11,12 @@ tags:
 
 # Status and open items
 
-Last updated: 2026-12-07. This page records facts with dates. When it disagrees with `PROOF-STATUS.adoc` or `CHANGELOG.adoc` on `main`, those files win.
+Last updated: 2026-12-24. This page records facts with dates. When it disagrees with `PROOF-STATUS.adoc` or `CHANGELOG.adoc` on `main`, those files win.
 
 ## Release
 
 - Tagged releases: `v1.0.0`, `v1.0.1`.
-- Release 1.1.0: the changelog entry is written. A pull request that sets the release date (2026-12-07) in `CHANGELOG.adoc`, `CITATION.cff` and `.zenodo.json` is open (#145). The tag `v1.1.0` follows after that merges. Pushing a `v*` tag runs `.github/workflows/release.yml`.
+- Release 1.1.0: dated 2026-12-07 in `CHANGELOG.adoc`, `CITATION.cff` and `.zenodo.json` (#145, merged). **Not yet tagged.** Tags here are admin-only and must be signed (`Immutable-Tags` ruleset), so the owner pushes `v1.1.0`; that runs `.github/workflows/release.yml`. The commit the date describes, `578f1d7`, still pins Wasmtime 51.0.0; `main` pins 51.0.1. Which to tag is an owner decision: see `docs/handover/2026-12-24.adoc`.
 - Both papers were updated for 1.1.0 and have no pending markers.
 
 ## Proof census
