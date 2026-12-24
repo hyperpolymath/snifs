@@ -8,8 +8,8 @@ authors:
     affiliation: The Open University
 type: software
 repository-code: "https://github.com/hyperpolymath/snifs"
-version: 1.1.0
-date-released: 2026-12-07
+version: 1.1.1
+date-released: 2026-12-24
 references:
   - type: generic
     title: "SNIFs: Safe Native Implemented Functions for the BEAM via WebAssembly Sandboxing"

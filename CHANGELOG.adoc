@@ -8,6 +8,11 @@ https://semver.org/spec/v2.0.0.html[Semantic Versioning].
 
 === [Unreleased]
 
+=== [1.1.1] — 2026-12-24
+
+A security and documentation release. The host pinned by 1.1.0 (Wasmtime
+51.0.0) has published advisories; use 1.1.1 instead.
+
 ==== Security
 
 * *SNIF host pinned to Wasmtime 51.0.1.* Thirteen Wasmtime advisories
@@ -18,6 +23,8 @@ advisories (RUSTSEC-2026-0649, -0650) affected the fork's lockfile, and
 `+hyperpolymath/wasmex+` at `+48fdd078170464a417cedb3746b613593d515df0+`
 (Wasmtime 51.0.1, `+serde_json+` 1.0.157, `+pin-project-lite+` 0.2.19);
 ADR 0006 has a dated amendment (#150).
+* *`+serde_json+` 1.0.157 in the Rust workspace* (`+rust/Cargo.lock+`), for the
+same two `+serde_json+` advisories (#147, #151).
 
 ==== Added
 
@@ -28,6 +35,19 @@ CBMC, with probes and mutants; bounded, TESTED, with named gaps. Not in CI
 * *Exhaustive Zig tests at the wasm32 width.* Three `+test+` blocks in
 `+zig/src/buffer_abi.zig+` and `+verification/cbmc-zig/exhaustive.sh+`; they are
 not compiled into the guest (#149).
+* *Compile-time export check for the Rust guest.* `+assert_export!+` in
+`+snif-abi+` checks the wasm signature of each of the 9 Rust guest exports
+against a table transcribed by hand from the Idris2 model; a drifted export
+fails `+cargo build+` (#148, `+verification/receipts/2026-12-07-e1/+`).
+* *Project wiki.* A BerryWiki notebook in `+/wiki+` for users, platform
+maintainers, developers and theorists (#146).
+
+==== Fixed
+
+* *The committed academic PDF was the April 2026 build.* `+snif.pdf+`, which
+`+release.yml+` attaches to each release, had not been rebuilt since the
+December revision, so the 1.1.0 tag carries the old text. It is now built from
+the current `+snif.tex+`.
 
 === [1.1.0] — 2026-12-07
 
