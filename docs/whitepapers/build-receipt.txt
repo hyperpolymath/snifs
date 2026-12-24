@@ -19,3 +19,10 @@ pending markers in source (outside comments): 0
 PENDING in rendered text: 0
 performance figures in rendered text (µs, ms, ×, 'overhead'): 0
 Aronis / Hebert / Erlang in Anger in rendered text: 0
+
+Rebuild for release 1.1.1 (branch chore/release-1.1.1, base main 2503272), 2026-12-24
+tool: pdfTeX 3.141592653-2.6-1.40.25 (TeX Live 2023/Debian); latexmk -pdf -interaction=nonstopmode -halt-on-error
+note: only the academic paper was rebuilt; snif.tex itself is unchanged. The PDF committed before this was the April 2026 build (11 pages)
+== docs/whitepapers/academic/snif.tex
+exit=0  pages=14  undefined-refs=0  errors=0
+PENDING in rendered text: 0
