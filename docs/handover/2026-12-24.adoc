@@ -37,12 +37,12 @@ changed and the local unsigned tag was deleted.
 Pushing a `v*` tag runs `.github/workflows/release.yml`, which creates the
 GitHub release and attaches `docs/whitepapers/academic/snif.pdf`.
 
-=== Owner decision: which commit to tag
+=== Which commit to tag (decided 2026-12-24: option A)
 
 `578f1d7` is the commit the 1.1.0 changelog date describes. It still pins the
 `wasmex` fork at `30cd6b90…` (Wasmtime 51.0.0), which the advisories listed
 under `[Unreleased]` in `CHANGELOG.adoc` affect (RUSTSEC-2026-0633 to -0650,
-published 2026-12-04, after the release date). `main` pins `48fdd078…`
+published 2026-12-04, three days *before* the release date). `main` pins `48fdd078…`
 (Wasmtime 51.0.1).
 
 [cols="1,3",options="header"]
@@ -51,9 +51,9 @@ published 2026-12-04, after the release date). `main` pins `48fdd078…`
 
 |A. Tag `578f1d7` as `v1.1.0`, then release `v1.1.1` from `main`
 |The tag matches the dated changelog, `CITATION.cff` and `.zenodo.json`
-exactly. 1.1.0 is a fixed citation point that was not affected by the
-advisories when it was dated. 1.1.1 then needs its own date in the same three
-files. Recommended.
+exactly. The advisories were already public on that date, so 1.1.0 ships a host
+with known-vulnerable dependencies and 1.1.1 should follow at once, with its own
+date in the same three files. *Chosen by the owner, 2026-12-24.*
 
 |B. Tag current `main` as `v1.1.0`
 |The release ships the patched host, but its contents no longer match the

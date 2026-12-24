@@ -35,5 +35,5 @@ Details and evidence: `docs/handover/2026-12-08.adoc`.
 == Release 1.1.0 (owner action)
 Details: `docs/handover/2026-12-24.adoc`.
 
-* [ ] Sign and push the `v1.1.0` tag (the `Immutable-Tags` ruleset makes tags admin-only and signed). Choose the commit first: `578f1d7` matches the dated 1.1.0 entry but pins Wasmtime 51.0.0; `main` pins 51.0.1. Recommended: tag `578f1d7`, then release `v1.1.1` from `main`.
+* [ ] Sign and push the `v1.1.0` tag (the `Immutable-Tags` ruleset makes tags admin-only and signed). Owner decision, 2026-12-24: tag `578f1d7`, which matches the dated 1.1.0 entry but pins Wasmtime 51.0.0 (known advisories), then release `v1.1.1` from `main` (51.0.1) straight after.
 * [ ] Sync `/wiki` to the forge wiki (`docs/wikis/README.adoc`).
