@@ -31,3 +31,9 @@ Details and evidence: `docs/handover/2026-12-08.adoc`.
 * [ ] Get an upstream-verified CBMC digest; `run.sh` stays out of CI until then.
 * [ ] CBMC harnesses for `snif_dealloc`, `scale_f32` and cross-block `Disjoint`; try the wasm32 mode (`ZIG_TARGET=wasm32-freestanding CBMC_ARCH=--32`), which has not been run.
 * [ ] Revert `.zenodo.json` and the whitepapers to 51.0.0 only if a released version should keep saying so.
+
+== Release 1.1.0 (owner action)
+Details: `docs/handover/2026-12-24.adoc`.
+
+* [ ] Sign and push the `v1.1.0` tag (the `Immutable-Tags` ruleset makes tags admin-only and signed). Owner decision, 2026-12-24: tag `578f1d7`, which matches the dated 1.1.0 entry but pins Wasmtime 51.0.0 (known advisories), then tag `1db33e0` as `v1.1.1` (51.0.1) straight after. Both releases are dated and merged; only the tags are missing.
+* [ ] Sync `/wiki` to the forge wiki (`docs/wikis/README.adoc`).
