@@ -40,7 +40,7 @@ The open rows:
 |---|---|
 | SEC-1-TCB | A proof that Wasmtime satisfies `FaithfulRuntime`. Not critical for v1 by owner ruling (2026-12-01); planned against WasmCert-Coq in v2. |
 | ABI-6-REF | Half done. `regionRefinesValid` is proved against a transcribed copy of the estate's abstract region rule; the transcription is checked by inspection only, and read/write agreement is still open. |
-| ABI-7b | Idris2 spec records for `burble_fft` (5 exports) and both Rust guests. |
+| ABI-7b | Model and build `burble_fft` (5 exports). Both Rust guests have signature checks. |
 | RUST-2r | The `unsafe impl GlobalAlloc` bump allocator itself, and any model check of the wasm32 build. |
 
 Details: [[Proof-Ledger]] and [[Trusted-Base-And-Open-Obligations]].
@@ -64,7 +64,6 @@ From the Zig/CBMC experiment and the Wasmtime 51.0.1 bump. Evidence and detail: 
 Found while writing this wiki. They are listed so they can be fixed in the repository; none of them changes a proof or a test.
 
 - `docs/architecture/THREAT-MODEL.adoc` is an unfilled estate template (placeholders such as `{{PROJECT_NAME}}`). The real threat discussion is in ADR 0006, the README's honesty section and the papers. See [[Security-And-Advisories]].
-- `QUICKSTART-DEV.adoc` says `just abi-conformance` needs Julia. The recipe now runs the Rust gate crate (`cargo run -p snif-gates --bin abi-conformance`); Julia is no longer needed for it.
 - `QUICKSTART-MAINTAINER.adoc` says `just changelog` writes `CHANGELOG.md`; the changelog is `CHANGELOG.adoc`. `just release-tag` also stages `CHANGELOG.md`.
 - The `SnifDemo.RustGuest` module doc says the Zig `checked_add` wraps on overflow. The Zig guest now traps on overflow (`@addWithOverflow` then `unreachable`).
 - `Snif`'s module doc says isolation is "tested by 11 ExUnit cases"; the suite now has 58 tests.

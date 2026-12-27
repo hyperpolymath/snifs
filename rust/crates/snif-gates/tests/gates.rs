@@ -63,6 +63,11 @@ fn real_models_parse_completely() {
     let b = model::parse(&buffer, "MkWasmSig", Format::Multi).unwrap();
     assert_eq!(f.len(), 8);
     assert_eq!(b.len(), 7);
+    for (file, count) in [("RustDemo.idr", 9), ("RustStandalone.idr", 4)] {
+        let text = std::fs::read_to_string(root.join(file)).unwrap();
+        let specs = model::parse(&text, "MkWasmSig", Format::Multi).unwrap();
+        assert_eq!(specs.len(), count, "{file}");
+    }
     let fib = f.iter().find(|s| s.name == b"fibonacci").unwrap();
     assert_eq!(
         (fib.params.as_slice(), fib.results.as_slice()),
@@ -77,8 +82,10 @@ fn wrapped_bindings_parse() {
     let text = "specA = MkWasmSig\n    \"scale_f32\"\n    [ I32\n    , I32\n    , F32 ]\n    []\n";
     let m = model::parse(text, "MkWasmSig", Format::Multi).unwrap();
     assert_eq!(m.len(), 1);
-    assert_eq!(m[0].params, vec![I32, I32, F32]);
-    assert!(m[0].results.is_empty());
+    assert_eq!(
+        (m[0].params.as_slice(), m[0].results.as_slice()),
+        (&[I32, I32, F32][..], &[][..])
+    );
 }
 
 #[test]
@@ -144,8 +151,10 @@ fn exports_resolve_through_imports_and_shared_types() {
         (x[0].params.as_slice(), x[0].results.as_slice()),
         (&[I32, I32][..], &[F32][..])
     );
-    assert_eq!(x[3].params, vec![I32, I32, F32]);
-    assert!(x[3].results.is_empty());
+    assert_eq!(
+        (x[3].params.as_slice(), x[3].results.as_slice()),
+        (&[I32, I32, F32][..], &[][..])
+    );
 }
 
 #[test]
@@ -583,13 +592,35 @@ fn module_for(specs: &[Spec]) -> Vec<u8> {
     wat::parse_str(&wat).unwrap()
 }
 
+#[test]
+fn guest_envelope_rejects_imports_and_unexpected_globals() {
+    use wasm::Toolchain::{Rust, Zig};
+    let inspect =
+        |wat: &str, toolchain| wasm::guest_exports(&wat::parse_str(wat).unwrap(), toolchain);
+    let memory = r#"(memory (export "memory") 1)"#;
+    let globals = r#"(global (export "__heap_base") i32 (i32.const 1))
+                      (global (export "__data_end") i32 (i32.const 1))"#;
+    let module = format!("(module {memory} {globals})");
+    assert!(inspect(&module, Rust).unwrap().is_empty());
+    assert!(inspect(&module, Zig).unwrap().iter().all(|e| !e.decoded));
+    for bad in [
+        module.replace("i32 (i32.const", "(mut i32) (i32.const"),
+        module.replace("i32", "i64"),
+        module.replace(memory, ""),
+        module.replace(memory, r#"(memory (export "memory") 1 1 shared)"#),
+        format!(r#"(module (import "host" "read" (func)) {memory})"#),
+    ] {
+        assert!(inspect(&bad, Rust).is_err(), "accepted {bad}");
+    }
+    let extra = module.replace("__heap_base", "unexpected");
+    assert!(!inspect(&extra, Rust).unwrap()[0].decoded);
+}
+
 /// A scratch repository with the real models and wasm built to match them.
 fn scratch_repo(tag: &str) -> std::path::PathBuf {
     let dir = std::env::temp_dir().join(format!("snif-gates-{tag}-{}", std::process::id()));
     let abi = dir.join("verification/proofs/idris2/ABI");
     std::fs::create_dir_all(&abi).unwrap();
-    std::fs::create_dir_all(dir.join("priv")).unwrap();
-    std::fs::create_dir_all(dir.join("zig/buffer_abi_build")).unwrap();
     for (file, ctor, fmt, out) in [
         (
             "Foreign.idr",
@@ -603,7 +634,20 @@ fn scratch_repo(tag: &str) -> std::path::PathBuf {
             Format::Multi,
             "zig/buffer_abi_build/buffer_abi_ReleaseSafe.wasm",
         ),
+        (
+            "RustDemo.idr",
+            "MkWasmSig",
+            Format::Multi,
+            "rust/target/wasm32-unknown-unknown/release/demo_guest.wasm",
+        ),
+        (
+            "RustStandalone.idr",
+            "MkWasmSig",
+            Format::Multi,
+            "rust-guest/target/wasm32-unknown-unknown/release/rust_guest.wasm",
+        ),
     ] {
+        std::fs::create_dir_all(dir.join(out).parent().unwrap()).unwrap();
         let text =
             std::fs::read_to_string(repo().join("verification/proofs/idris2/ABI").join(file))
                 .unwrap();
@@ -633,7 +677,7 @@ fn abi_conformance_end_to_end() {
     assert_eq!(code, 0, "{out}");
     assert!(
         out.contains(
-            "PASS: all 2 guest(s) conform (15 ABI specs verified against built artifacts)"
+            "PASS: all 4 guest(s) conform (28 ABI specs verified against built artifacts)"
         ),
         "{out}"
     );
@@ -651,6 +695,14 @@ fn abi_conformance_end_to_end() {
         1,
         "an unknown path is checked against safe_nif"
     );
+
+    // The two Rust binaries have different export sets, even though both use rust-lld.
+    let demo = dir.join("rust/target/wasm32-unknown-unknown/release/demo_guest.wasm");
+    let standalone = dir.join("rust-guest/target/wasm32-unknown-unknown/release/rust_guest.wasm");
+    let original = std::fs::read(&demo).unwrap();
+    std::fs::copy(&standalone, &demo).unwrap();
+    assert_eq!(run_in(&dir, &[]).0, 1);
+    std::fs::write(demo, original).unwrap();
 
     // Drift in one guest fails the whole run.
     std::fs::write(

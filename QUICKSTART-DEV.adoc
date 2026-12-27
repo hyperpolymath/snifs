@@ -47,8 +47,9 @@ cd demo && mix deps.get && mix test    # demo, metamorphic, host and pool suites
 
 == Check the Proofs
 
-Prerequisite: `just abi-conformance` and `just eval` run Julia scripts, so install Julia 1.11+
-first. With Nix, enter `nix shell nixpkgs#julia-bin` and run the recipes inside that shell.
+The ABI and evaluation checks use the Rust workspace. Install the wasm target
+with `rustup target add wasm32-unknown-unknown`. The ABI check rebuilds both
+Zig guests and both Rust guests. The evaluation also needs the Wasmtime CLI.
 
 [source,bash]
 ----

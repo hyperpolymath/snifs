@@ -1354,7 +1354,7 @@ proof-check-idris2:
     ERRORS=0
     for f in $(find verification/proofs/idris2 -name '*.idr' 2>/dev/null); do
         echo -n "  Checking $f ... "
-        if idris2 --check --source-dir verification/proofs/idris2 "$f" 2>/dev/null; then
+        if idris2 --check --source-dir verification/proofs/idris2 "$f"; then
             echo "OK"
         else
             echo "FAIL"
@@ -1493,24 +1493,9 @@ proof-scan-dangerous:
     fi
     echo "PASS: No dangerous patterns found in proofs"
 
-# ABI conformance — the gap-1 (interface) drift gate. The REAL built .wasm exports +
-# signatures must match the formally-verified Idris2 ABI model (Foreign.idr WasmFuncSpec).
-# Fails if the Zig source or the proof drift apart, so the proof can't silently diverge
-# from the shipped artifact. (Interface-level; behaviour faithfulness = the metamorphic tests.)
-abi-conformance:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    if [ ! -f priv/safe_nif_ReleaseSafe.wasm ]; then
-        echo "priv/safe_nif_ReleaseSafe.wasm missing — building first..."
-        just build-wasm
-    fi
-    if [ ! -f zig/buffer_abi_build/buffer_abi_ReleaseSafe.wasm ]; then
-        echo "buffer_abi_ReleaseSafe.wasm missing — building first..."
-        bash zig/buffer_abi_build.sh
-    fi
-    # No arg => check EVERY guest in the manifest (safe_nif + buffer_abi).
-    # The gate (rust/crates/snif-gates) validates each module and reads its
-    # exports with wasmparser; no wasm-tools, no Python.
+# Check every freshly built guest against its Idris2 interface model.
+abi-conformance: build-wasm build-buffer-abi build-rust-guest
+    cargo build --locked --release --manifest-path rust-guest/Cargo.toml --target wasm32-unknown-unknown
     cargo run --quiet --locked --manifest-path rust/Cargo.toml -p snif-gates --bin abi-conformance
 
 # Show proof status summary
@@ -1626,7 +1611,7 @@ build-wasm:
 # Build the canonical Rust guest (rust/crates/demo-guest) that SnifDemo.RustGuest
 # loads. demo/test/snif_rust_guest_test.exs needs it.
 build-rust-guest:
-    cd rust && cargo build --release --target wasm32-unknown-unknown
+    cd rust && cargo build --locked -p demo-guest --release --target wasm32-unknown-unknown
 
 # Build the Zig buffer guest (zig/src/buffer_abi.zig, both modes) into
 # zig/buffer_abi_build/. demo/test/snif_buffer_abi_test.exs needs it.

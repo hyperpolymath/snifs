@@ -10,7 +10,7 @@
 -- signature record (`resultTypes : List WasmValType`, where `[]` = void, `[t]` = one result).
 --
 -- Each spec records the WASM-level signature (i32/i64/f32/f64) of an export, exactly as it
--- appears in the built `buffer_abi_ReleaseSafe.wasm`. The Python conformance gate
+-- appears in the built `buffer_abi_ReleaseSafe.wasm`. The Rust conformance gate
 -- (rust/crates/snif-gates `abi-conformance`, "buffer_abi" guest) parses these specs and FAILS if
 -- the built artifact's real signatures drift from this verified model.
 --

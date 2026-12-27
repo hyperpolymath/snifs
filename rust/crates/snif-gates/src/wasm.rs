@@ -7,7 +7,8 @@
 // index-only exports and shared or reused type entries all resolve the same
 // way. Fail closed: an export whose signature is not plain numeric values, or
 // that is not a function, is reported undecoded and can never match a spec.
-// The one exception is a memory named "memory", which every guest exports.
+// Guest checks recognise the exported memory and the Rust linker's two
+// immutable wasm32 address globals. Other non-function exports fail.
 
 use crate::compare::Export;
 use crate::valtype;
@@ -29,13 +30,39 @@ fn code(t: ValType) -> Option<u8> {
 ///
 /// The bytes are not a valid wasm module, or a section cannot be read.
 pub fn exports(bytes: &[u8]) -> Result<Vec<Export>, String> {
+    inspect(bytes, None)
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Toolchain {
+    Zig,
+    Rust,
+}
+
+/// Check the freestanding wasm32 envelope as well as the function exports.
+///
+/// # Errors
+///
+/// Reject invalid modules, host imports, or missing/unusable linear memory.
+pub fn guest_exports(bytes: &[u8], toolchain: Toolchain) -> Result<Vec<Export>, String> {
+    inspect(bytes, Some(toolchain))
+}
+
+fn inspect(bytes: &[u8], guest: Option<Toolchain>) -> Result<Vec<Export>, String> {
     let types = Validator::new()
         .validate_all(bytes)
         .map_err(|e| format!("not a valid wasm module: {e}"))?;
     let types = types.as_ref();
     let mut out = Vec::new();
+    let mut has_memory = false;
     for payload in Parser::new(0).parse_all(bytes) {
         let payload = payload.map_err(|e| format!("cannot read wasm: {e}"))?;
+        if let Payload::ImportSection(imports) = &payload
+            && guest.is_some()
+            && imports.count() != 0
+        {
+            return Err("freestanding guests cannot import from the host".into());
+        }
         let Payload::ExportSection(reader) = payload else {
             continue;
         };
@@ -43,7 +70,21 @@ pub fn exports(bytes: &[u8]) -> Result<Vec<Export>, String> {
             let export = export.map_err(|e| format!("cannot read export: {e}"))?;
             let name = export.name.as_bytes().to_vec();
             match export.kind {
-                ExternalKind::Memory if export.name == "memory" => {}
+                ExternalKind::Memory if export.name == "memory" => {
+                    let memory = types.memory_at(export.index);
+                    has_memory = !memory.memory64 && !memory.shared;
+                }
+                // rust-lld emits two address constants alongside the functions.
+                // Keep mutable, non-i32 and unknown globals visible as failures.
+                ExternalKind::Global
+                    if guest == Some(Toolchain::Rust)
+                        && matches!(export.name, "__data_end" | "__heap_base") =>
+                {
+                    let global = types.global_at(export.index);
+                    if global.mutable || global.shared || global.content_type != ValType::I32 {
+                        return Err(format!("invalid Rust linker global {}", export.name));
+                    }
+                }
                 ExternalKind::Func => {
                     let id = types.core_function_at(export.index);
                     let sub = &types[id];
@@ -80,6 +121,9 @@ pub fn exports(bytes: &[u8]) -> Result<Vec<Export>, String> {
                 }),
             }
         }
+    }
+    if guest.is_some() && !has_memory {
+        return Err("guest must export an unshared wasm32 memory named memory".into());
     }
     Ok(out)
 }

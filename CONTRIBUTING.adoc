@@ -22,8 +22,8 @@ just --list     # every recipe
 ----
 
 The Justfile and `mise.toml` name the toolchains: Zig and Rust for guests,
-Elixir for the host, Idris2 for the ABI proofs, Julia for the tooling scripts.
-Julia is tooling only. No language on the estate's banned list may be added.
+Elixir for the host, Idris2 for the ABI proofs and Rust for the CI gates.
+No language on the estate's banned list may be added.
 
 == Check your change
 
@@ -48,7 +48,7 @@ file or `src/`, also run the proof checks before you submit:
 just proof-check-all   # Idris2 ABI, Lean4 API, Agda SEC-1 and the dangerous-pattern scan
 ----
 
-See "Check the Proofs" in `QUICKSTART-DEV.adoc` for the rest of the proof commands and the Julia 1.11+ prerequisite.
+See "Check the Proofs" in `QUICKSTART-DEV.adoc` for the proof and ABI commands.
 
 A change to a gate or a verification tool needs a test beside it. Run that
 test too.
@@ -62,7 +62,7 @@ test too.
 |`demo/lib/` |The Elixir host.
 |`zig/`, `rust/`, `rust-guest/` |The Zig and Rust guests.
 |`src/` |Source-unit manifests and docs, with a few Idris2 and Zig files.
-|`verification/` |Idris2 proofs, gates, receipts and the Julia tooling.
+|`verification/` |Idris2 proofs and verification receipts. The gate binaries live in `rust/crates/snif-gates/`.
 |`tests/`, `benches/`, `examples/` |Tests, benchmarks and examples.
 |`docs/` |Architecture, governance and guides.
 |`.github/` |CI workflows, issue forms and labels.

@@ -34,7 +34,7 @@
     command: [
       "bash",
       "-lc",
-      "nix shell nixpkgs#zig nixpkgs#cargo nixpkgs#rustc nixpkgs#just --command bash -c 'just abi-conformance'"
+      "nix shell nixpkgs#zig nixpkgs#rustup nixpkgs#just --command bash -c 'rustup toolchain install 1.95.0 --profile minimal --target wasm32-unknown-unknown && rustup run 1.95.0 just abi-conformance'"
     ],
     required_cap: "nix",
     github_context: "bag / ABI conformance (owned compute)"

@@ -14,7 +14,7 @@ TARGET="wasm32-unknown-unknown"   # ADR: no WASI (freestanding-equivalent, ADR-0
 rustup target add "$TARGET" >/dev/null 2>&1 || true
 
 echo ">> build"
-cargo build --release --target "$TARGET"
+cargo build --locked -p demo-guest --release --target "$TARGET"
 
 WASM="target/${TARGET}/release/demo_guest.wasm"
 

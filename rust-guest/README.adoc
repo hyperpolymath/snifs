@@ -23,5 +23,6 @@ workspace** at `rust/` (members `crates/snif-abi`, `crates/snif-logic`, `crates/
 Both are intentional and kept distinct — this is documented, not accidental duplication.
 The decision record for the Rust guest path is `docs/decisions/0005-rust-wasm32-guest-and-verifier.adoc`.
 
-ABI conformance for either Rust guest (signatures vs the verified Idris2 model) is pending the
-buffer-ABI multi-language gate — see `PROOF-NEEDS.adoc` (ABI-7 ledger).
+`just abi-conformance` checks the four functions here against `ABI.RustStandalone`
+and the nine demo functions against `ABI.RustDemo`. Each guest must export
+its own wasm32 memory and have zero host imports.
