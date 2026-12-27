@@ -37,7 +37,7 @@ jobs:
       # #![forbid(unsafe_code)] on snif-logic and #![deny(unsafe_code)] on the
       # others are enforced by these compiles.
       - name: Build guest (ReleaseSafe invariant from [profile.release])
-        run: cargo build --release --target wasm32-unknown-unknown
+        run: cargo build --locked -p demo-guest --release --target wasm32-unknown-unknown
 
       - name: wasm validate + assert ZERO imports (self-contained sandbox)
         run: |
@@ -52,7 +52,8 @@ jobs:
       - name: Clippy (pedantic, warnings = errors)
         run: |
           cargo clippy -p snif-logic -p snif-abi --all-targets -- -D warnings -W clippy::pedantic
-          cargo clippy --workspace --lib --release --target wasm32-unknown-unknown -- -D warnings -W clippy::pedantic
+          cargo clippy --locked -p snif-gates --all-targets -- -D warnings -W clippy::pedantic
+          cargo clippy --locked -p snif-logic -p snif-abi -p demo-guest --lib --release --target wasm32-unknown-unknown -- -D warnings -W clippy::pedantic
 
       # E1: the compile_fail doctests in snif_abi::sig are the negative controls for the
       # compile-time ABI signature check; the positive case is the demo-guest build above.

@@ -12,7 +12,7 @@ tags:
 
 # ABI proofs (Idris2 and Lean)
 
-Files: `verification/proofs/idris2/Types.idr` and `ABI/{Pointers,Layout,Platform,Foreign,Compliance,BufferAbi,Region}.idr`; `verification/proofs/lean4/ApiTypes.lean`. Idris2 is the policy home for ABI facts.
+Files: `verification/proofs/idris2/Types.idr` and `ABI/{Pointers,Layout,Platform,Foreign,Compliance,BufferAbi,Region,RustSignatures,RustDemo,RustStandalone}.idr`; `verification/proofs/lean4/ApiTypes.lean`. Idris2 is the policy home for ABI facts.
 
 ## Signature facts (ABI-1 to ABI-5, ABI-7a, TP-1)
 
@@ -24,7 +24,7 @@ Files: `verification/proofs/idris2/Types.idr` and `ABI/{Pointers,Layout,Platform
 - **ABI-7a** (`BufferAbi.idr`): the 7 `buffer_abi` records, for example `MkWasmSig "snif_alloc" [I32] [I32]`, have the stated types (3 return nothing), and there are 7.
 - **TP-1** (`Types.idr`): well-formedness of `WasmTrapKind`, `SNIFCallResult` and `CompilationMode`.
 
-These are facts about the *records*. That the compiled guests match the records is **ABI-C**, a gate run (`tested-only`): the `snif-gates` comparator, itself proven correct (GATE-1a/1b), accepts all 15 records and rejects a planted drift.
+These are facts about the *records*. That the compiled guests match the records is **ABI-C**, a gate run (`tested-only`): the `snif-gates` comparator, itself proven correct (GATE-1a/1b), checks 15 Zig and 13 Rust records. Tests swap the two Rust binaries to verify the gate rejects mismatches.
 
 **TP-2** (Lean, 17 theorems) covers functor and monad laws for `SNIFResult`, that ReleaseSafe and Debug are safe modes and ReleaseFast and ReleaseSmall are not, value sizes, and the export count. 14 theorems use `propext`; 3 use no axioms.
 
@@ -68,4 +68,4 @@ The estate is drafting an abstract guest-region rule (standards#1733, `docs/prop
 
 ## ABI-7b (open)
 
-No Idris2 records yet for `burble_fft` (5 exports) or the Rust guests.
+`RustDemo.idr` and `RustStandalone.idr` relate the 13 Rust signatures to the Zig records. The gate checks both linked modules, including their import and memory requirements. The five `burble_fft` functions remain open.

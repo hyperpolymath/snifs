@@ -28,15 +28,17 @@ struct Guest {
     model: &'static str,
     ctor: &'static str,
     fmt: model::Format,
+    toolchain: wasm::Toolchain,
 }
 
-const GUESTS: [Guest; 2] = [
+const GUESTS: [Guest; 4] = [
     Guest {
         name: "safe_nif",
         wasm: "priv/safe_nif_ReleaseSafe.wasm",
         model: "verification/proofs/idris2/ABI/Foreign.idr",
         ctor: "MkWasmFuncSpec",
         fmt: model::Format::Single,
+        toolchain: wasm::Toolchain::Zig,
     },
     Guest {
         name: "buffer_abi",
@@ -44,6 +46,23 @@ const GUESTS: [Guest; 2] = [
         model: "verification/proofs/idris2/ABI/BufferAbi.idr",
         ctor: "MkWasmSig",
         fmt: model::Format::Multi,
+        toolchain: wasm::Toolchain::Zig,
+    },
+    Guest {
+        name: "demo_guest",
+        wasm: "rust/target/wasm32-unknown-unknown/release/demo_guest.wasm",
+        model: "verification/proofs/idris2/ABI/RustDemo.idr",
+        ctor: "MkWasmSig",
+        fmt: model::Format::Multi,
+        toolchain: wasm::Toolchain::Rust,
+    },
+    Guest {
+        name: "rust_guest",
+        wasm: "rust-guest/target/wasm32-unknown-unknown/release/rust_guest.wasm",
+        model: "verification/proofs/idris2/ABI/RustStandalone.idr",
+        ctor: "MkWasmSig",
+        fmt: model::Format::Multi,
+        toolchain: wasm::Toolchain::Rust,
     },
 ];
 
@@ -54,7 +73,7 @@ fn check(repo: &Path, g: &Guest, wasm_path: &Path) -> Result<usize, ()> {
     };
     let bytes = std::fs::read(wasm_path).map_err(|e| {
         fatal(format!(
-            "wasm not readable: {} ({e}) (run `just build-wasm` / `bash zig/buffer_abi_build.sh`)",
+            "wasm not readable: {} ({e}) (run `just abi-conformance` to rebuild all guests)",
             wasm_path.display()
         ));
     })?;
@@ -70,8 +89,8 @@ fn check(repo: &Path, g: &Guest, wasm_path: &Path) -> Result<usize, ()> {
         fatal(format!("no specs found in {}", g.model));
         return Err(());
     }
-    let exports =
-        wasm::exports(&bytes).map_err(|e| fatal(format!("{}: {e}", wasm_path.display())))?;
+    let exports = wasm::guest_exports(&bytes, g.toolchain)
+        .map_err(|e| fatal(format!("{}: {e}", wasm_path.display())))?;
 
     println!(
         "== ABI conformance [{}]: {} vs {} ({} specs) ==",
@@ -86,7 +105,7 @@ fn check(repo: &Path, g: &Guest, wasm_path: &Path) -> Result<usize, ()> {
     }
     if out.ok {
         println!(
-            "PASS [{}]: all {} verified ABI specs conform, no other exports\n",
+            "PASS [{}]: all {} verified ABI specs conform, no other functions\n",
             g.name,
             specs.len()
         );

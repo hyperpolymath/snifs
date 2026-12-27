@@ -65,8 +65,7 @@ Why `deny` and not `forbid` in `demo-guest`: rustc classifies `#[no_mangle]` und
 4. Add it to `SnifDemo.RustGuest.exports/0`.
 5. Build: `just build-rust-guest`.
 6. Test it in `demo/test/snif_rust_guest_test.exs`.
-
-The Rust guest does not have Idris2 spec records yet (ledger row ABI-7b, open), so `abi-conformance` does not cover it.
+7. Update `verification/proofs/idris2/ABI/RustDemo.idr` and its signature equivalence proof. Run `just abi-conformance` to compare the compiled guest against the model. The standalone example uses `RustStandalone.idr`.
 
 ## Buffer exports
 

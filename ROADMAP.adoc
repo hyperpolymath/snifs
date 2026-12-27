@@ -5,6 +5,22 @@
 
 **The Universal Pattern Hub for Safe Native Interfaces**
 
+== 2.0 preparation
+
+* [x] Use one Rust workspace for ABI checks, evaluation assertions and
+  energy manifest validation. See the migration commands in `CHANGELOG.adoc`.
+* [x] Compare both Rust guests and both Zig guests to their Idris2
+  signatures after linking. Check imports and the exported memory as well.
+* [ ] Resolve the remaining ABI-7b scope for the experimental `burble_fft`
+  guest. Its Zig slice parameters need an explicit buffer contract before
+  the BEAM can call it.
+* [ ] Address SEC-1-TCB. The correspondence between Wasmtime and the
+  `FaithfulRuntime` model remains an assumption. Comparing guest signatures
+  does not prove the runtime implements those semantics.
+* [ ] Review the threat model and migration path before a major release.
+  Follow the approval process in `GOVERNANCE.adoc` and the signed-tag
+  procedure in `docs/handover/2026-12-24.adoc`.
+
 == v0.1.0 - BEAM Isolation (COMPLETED)
 * [x] Zig to WASM compilation patterns.
 * [x] BEAM fault trapping via `wasmex`.

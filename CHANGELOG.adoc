@@ -8,6 +8,19 @@ https://semver.org/spec/v2.0.0.html[Semantic Versioning].
 
 === [Unreleased]
 
+==== Changes for 2.0
+
+* `just abi-conformance` rebuilds all four supported guest artifacts and
+  checks 28 signatures against the Idris2 models. Install the Rust target
+  with `rustup target add wasm32-unknown-unknown`. A host import or a missing
+  wasm32 memory export fails the check.
+* The Rust `snif-gates` binaries replace the standalone Julia scripts.
+  For direct invocations, use
+  `cargo run --locked --manifest-path rust/Cargo.toml -p snif-gates --bin NAME --`
+  with `abi-conformance`, `assert-safer` or `validate-eclexiaiser`.
+  Pass an optional wasm path to the first, pipe evaluation JSON into the
+  second, or pass an optional manifest path to the third.
+
 === [1.1.1] — 2026-12-24
 
 A security and documentation release. The host pinned by 1.1.0 (Wasmtime

@@ -15,6 +15,8 @@ on:
     paths:
       - 'verification/**'
       - 'zig/**'
+      - 'rust/**'
+      - 'rust-guest/**'
       - 'Justfile'
       - '.github/workflows/proofs.yml'
   pull_request:
@@ -22,6 +24,8 @@ on:
     paths:
       - 'verification/**'
       - 'zig/**'
+      - 'rust/**'
+      - 'rust-guest/**'
       - 'Justfile'
       - '.github/workflows/proofs.yml'
   workflow_dispatch:
@@ -72,20 +76,11 @@ jobs:
           sudo apt-get install -y --no-install-recommends just
           rustup toolchain install 1.95.0 --profile minimal
           rustup default 1.95.0
+          rustup target add wasm32-unknown-unknown
 
       - name: Test the gate crate (parity cases and planted-violation controls)
         working-directory: rust
         run: cargo test --locked -p snif-gates
 
-      - name: Install Julia
-        working-directory: ${{ runner.temp }}
-        run: |
-          julia=julia-1.12.5-linux-x86_64
-          curl --proto '=https' --proto-redir '=https' -fsSLo julia.tgz "https://julialang-s3.julialang.org/bin/linux/x64/1.12/$julia.tar.gz"
-          echo '41b84d727e4e96fbf3ed9e92fa195d773d247b9097f73fad688f8b699758bae7  julia.tgz' | sha256sum -c -
-          tar -xzf julia.tgz
-          echo "$RUNNER_TEMP/julia-1.12.5/bin" >> "$GITHUB_PATH"
-
-      # The recipe builds both guests and checks them against Foreign.idr / BufferAbi.idr.
       - name: Build wasm guests + check ABI signatures vs the verified Idris2 model
         run: just abi-conformance

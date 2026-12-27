@@ -122,7 +122,7 @@ Verus) |`+proven+` |n/a |n/a |`+R/kani.txt+`
 |n/a |n/a |`+R/kani.txt+`
 
 |ABI-C |The Idris2 spec records agree with the exports of the compiled
-Zig guests (`+just abi-conformance+`): every spec has a decoded export with
+Zig and Rust guests (`+just abi-conformance+`): every spec has a decoded export with
 the same name and types, every export is specified, no name repeats |gate
 run (`+rust/crates/snif-gates+`) |`+tested-only+` |n/a |n/a
 |`+G/gate-real.txt+` (15 specs pass; a planted drift fails)
@@ -187,8 +187,11 @@ only. *Open:* read/write agree with `+Heap.write+`
 and `+_↦_∈_+` modulo `+F32Codec+` |Idris2 / Agda |`+open+` (soundness half
 proved, `+B/idris2.txt+`) |n/a |n/a |`+B/idris2.txt+`
 
-|ABI-7b |Model `+burble_fft+` (5 exports) and both Rust guests |Idris2
-|`+open+` |n/a |n/a |none
+|ABI-7b |The Rust demo (9 functions) and standalone guest (4) have
+Idris2 signature lists equal to the corresponding Zig signatures, with
+the standalone addition renamed. The gate tests the compiled interfaces.
+Five `+burble_fft+` exports remain open. |Idris2
+|`+open+` |n/a |n/a |`+ABI/RustDemo.idr+`, `+ABI/RustStandalone.idr+` and Proof Gate
 
 |MODEL-1r |`+SnifIsolation.agda+`, `+Model.alloc-failure-traps+`: in a
 `+bufferCall+` (allocator, then kernel, then free), an allocator value the

@@ -263,33 +263,8 @@ jobs:
 
           echo "has_manifest=true" >> "$GITHUB_OUTPUT"
 
-          # Validate the manifest structure with awk (no interpreter needed)
-          awk '
-            function val(line,   s) {
-              if (!match(line, /"[^"]*"/)) return ""
-              s = substr(line, RSTART + 1, RLENGTH - 2)
-              gsub(/^[ \t]+|[ \t]+$/, "", s)
-              return s
-            }
-            /^[ \t]*\[\[functions\]\]/ { sec = "fn"; nf++; next }
-            /^[ \t]*\[project\]/ { sec = "project"; next }
-            /^[ \t]*\[/ { sec = "other"; next }
-            sec == "project" && /^[ \t]*name[ \t]*=/ { pname = val($0) }
-            sec == "fn" && /^[ \t]*name[ \t]*=/ { fname[nf] = val($0) }
-            sec == "fn" && /^[ \t]*source[ \t]*=/ { fsrc[nf] = val($0) }
-            END {
-              if (pname == "") { print "ERROR: project.name is required" > "/dev/stderr"; exit 1 }
-              if (nf == 0) { print "ERROR: at least one [[functions]] entry is required" > "/dev/stderr"; exit 1 }
-              for (i = 1; i <= nf; i++) {
-                if (fname[i] == "") { print "ERROR: function name cannot be empty" > "/dev/stderr"; exit 1 }
-                if (fsrc[i] == "") { print "ERROR: function " fname[i] " has no source path" > "/dev/stderr"; exit 1 }
-              }
-              print "Valid: " pname " (" nf " function(s))"
-            }
-          ' eclexiaiser.toml || {
-            echo "::error file=eclexiaiser.toml::Invalid eclexiaiser.toml — see step output for details"
-            exit 1
-          }
+          cargo run --locked --quiet --manifest-path rust/Cargo.toml \
+            -p snif-gates --bin validate-eclexiaiser -- eclexiaiser.toml
 
       - name: Write summary
         run: |
