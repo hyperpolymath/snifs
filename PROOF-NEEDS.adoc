@@ -114,7 +114,7 @@ not proven)
 |`+verification/proofs/idris2/ABI/Region.idr+`
 
 |ABI-7 |Coverage: model + gate every real guest export |ABI |Idris2 +
-Rust |◐ 15/20 Zig sites and 13/13 Rust sites checked. The five `+burble_fft+` sites remain open |`+verification/proofs/idris2/ABI/BufferAbi.idr+`,
+Rust |21 Zig and 13 Rust functions in scope. ABI-7b awaits receipts for the extended set |`+verification/proofs/idris2/ABI/BurbleFFT.idr+`,
 `+rust/crates/snif-gates+` (`+abi-conformance+`)
 
 |GAP-1b |Behaviour faithfulness: metamorphic relations prove kernels
@@ -157,16 +157,12 @@ Lean statement exists. Correspondence stays `+AGDA-VERIFIED+`
 |`+verification/proofs/coq/+` (slot)
 |===
 
-*Ledgered out of current scope (named, not silently dropped):* -
-`+zig/src/burble_fft.zig+`
-(`+fft+`/`+ifft+`/`+crash_oob_fft+`/`+test_constant+`): not built into
-any artifact dir, and its slice params are `+(ptr,len)+` marshalling =
-*ABI-6* territory. Model once ABI-6 lands and the guest is built. - Rust
-guests: `+rust/crates/demo-guest+` (canonical, loaded by the demo) and
-the standalone `+rust-guest/+` experiment share the buffer ABI; their
-conformance is pending the buffer-ABI multi-language gate (and the
-`+rust/+` vs `+rust-guest/+` relationship is documented, not merged —
-see PROOF-STATUS).
+*Remaining FFT obligations.* The Idris2 records cover six function
+signatures. The implementation's scratch ownership and lifetime, address
+and count checks, little-endian float marshalling, calling convention and
+numerical correctness still need a refinement argument. The Wasmex tests
+exercise concrete cases. The ABI-6 allocator model does not automatically
+apply to this fixed per-instance buffer.
 
 === Dangerous Patterns (BANNED — scanned by `+just proof-scan-dangerous+`, part of the gate)
 

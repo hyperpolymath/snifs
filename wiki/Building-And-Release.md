@@ -17,6 +17,7 @@ tags:
 ```bash
 just build-wasm          # Zig safe_nif guest, ReleaseSafe and ReleaseFast -> priv/
 just build-buffer-abi    # Zig buffer guest, both modes -> zig/buffer_abi_build/
+just build-burble-fft    # Zig FFT guest, ReleaseSafe -> priv/burble_fft_ReleaseSafe.wasm
 just build-rust-guest    # Rust demo-guest -> rust/target/wasm32-unknown-unknown/release/demo_guest.wasm
 cd demo && mix deps.get && mix test
 ```

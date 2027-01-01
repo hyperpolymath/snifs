@@ -86,7 +86,7 @@ ambition lives in groove/cleave, not here.
 | Technology / Pattern | Used here | Also used in
 
 | Idris2 ABI / capability proofs
-| `verification/proofs/idris2/ABI/` models the export signatures of the `safe_nif` and `buffer_abi` Zig guests (15 of 20 Zig sites; not `burble_fft`, not the Rust guests); the conformance gate fails on model↔binary drift for those guests.
+| `verification/proofs/idris2/ABI/` models 21 Zig and 13 Rust export signatures. The conformance gate checks all five compiled guests against those records.
 | link:https://github.com/hyperpolymath/bag-of-actions[bag-of-actions] (capability `Protocol.idr`), link:https://github.com/hyperpolymath/proven[proven] (Idris2 proven-library)
 
 | Zig → wasm32-freestanding (`-OReleaseSafe`) guests
@@ -110,11 +110,10 @@ see `PROOF-STATUS.adoc` for the trusted-base statement.
 
 [CAUTION]
 ====
-*The Idris2 ABI model covers 15 of 20 Zig export sites.* `safe_nif` (8 of 8)
-and `buffer_abi` (7 of 7) are modelled; `burble_fft` (5) is not, and neither
-Rust guest is. The conformance gate that compares the model with the compiled
-guests was not re-run on 2026-11-30 (see `PROOF-STATUS.adoc`, Ledger). Tracked
-in `PROOF-NEEDS.adoc` (ABI-7).
+*Signature checks leave behaviour open.* The FFT records cover six
+functions. A matching signature alone cannot establish buffer ownership,
+marshalling or numerical correctness. See `PROOF-STATUS.adoc` for ABI-7b
+and `demo/test/burble_fft_test.exs` for the runtime cases.
 ====
 
 [CAUTION]

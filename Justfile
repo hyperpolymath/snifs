@@ -1494,7 +1494,7 @@ proof-scan-dangerous:
     echo "PASS: No dangerous patterns found in proofs"
 
 # Check every freshly built guest against its Idris2 interface model.
-abi-conformance: build-wasm build-buffer-abi build-rust-guest
+abi-conformance: build-wasm build-buffer-abi build-burble-fft build-rust-guest
     cargo build --locked --release --manifest-path rust-guest/Cargo.toml --target wasm32-unknown-unknown
     cargo run --quiet --locked --manifest-path rust/Cargo.toml -p snif-gates --bin abi-conformance
 
@@ -1618,9 +1618,19 @@ build-rust-guest:
 build-buffer-abi:
     bash zig/buffer_abi_build.sh
 
+# Build the bounded, per-instance FFT guest for Wasmex and the ABI gate.
+build-burble-fft:
+    mkdir -p priv
+    zig build-exe zig/src/burble_fft.zig \
+        -target wasm32-freestanding -OReleaseSafe -fno-entry \
+        --export=fft_buffer_ptr --export=fft --export=ifft \
+        --export=crash_oob_fft --export=still_alive --export=test_constant \
+        --name burble_fft_ReleaseSafe \
+        -femit-bin=priv/burble_fft_ReleaseSafe.wasm
+
 # Run Elixir demo tests (depends on fresh wasm artifacts so a stale priv/*.wasm
 # can't silently pass the build-mode invariant test against old codegen)
-test-demo: build-wasm build-rust-guest build-buffer-abi
+test-demo: build-wasm build-rust-guest build-buffer-abi build-burble-fft
     cd demo && mix deps.get && mix test
 
 # ── SNIF EVALUATION (substantiate "Safer" + the overhead story) ───────────────

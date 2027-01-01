@@ -40,14 +40,14 @@ The open rows:
 |---|---|
 | SEC-1-TCB | A proof that Wasmtime satisfies `FaithfulRuntime`. Not critical for v1 by owner ruling (2026-12-01); planned against WasmCert-Coq in v2. |
 | ABI-6-REF | Half done. `regionRefinesValid` is proved against a transcribed copy of the estate's abstract region rule; the transcription is checked by inspection only, and read/write agreement is still open. |
-| ABI-7b | Model and build `burble_fft` (5 exports). Both Rust guests have signature checks. |
+| ABI-7b | Record receipts for the six FFT signatures and both Rust guests under the extended conformance gate. |
 | RUST-2r | The `unsafe impl GlobalAlloc` bump allocator itself, and any model check of the wasm32 build. |
 
 Details: [[Proof-Ledger]] and [[Trusted-Base-And-Open-Obligations]].
 
 ## Tests
 
-58 ExUnit tests on `main`, run by the E2E workflow on x86-64 and ARM. See [[Testing]].
+The E2E workflow runs ExUnit on x86-64 and ARM. See [[Testing]] for coverage by guest.
 
 ## Open owner decisions (2026-12-08)
 
@@ -66,5 +66,5 @@ Found while writing this wiki. They are listed so they can be fixed in the repos
 - `docs/architecture/THREAT-MODEL.adoc` is an unfilled estate template (placeholders such as `{{PROJECT_NAME}}`). The real threat discussion is in ADR 0006, the README's honesty section and the papers. See [[Security-And-Advisories]].
 - `QUICKSTART-MAINTAINER.adoc` says `just changelog` writes `CHANGELOG.md`; the changelog is `CHANGELOG.adoc`. `just release-tag` also stages `CHANGELOG.md`.
 - The `SnifDemo.RustGuest` module doc says the Zig `checked_add` wraps on overflow. The Zig guest now traps on overflow (`@addWithOverflow` then `unreachable`).
-- `Snif`'s module doc says isolation is "tested by 11 ExUnit cases"; the suite now has 58 tests.
+- `Snif`'s module doc refers to 11 ExUnit cases. See [[Testing]] for the full suite.
 - The README says "10 proofs" and links `CHANGELOG.md`.

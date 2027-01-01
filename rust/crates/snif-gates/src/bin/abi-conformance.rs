@@ -31,7 +31,7 @@ struct Guest {
     toolchain: wasm::Toolchain,
 }
 
-const GUESTS: [Guest; 4] = [
+const GUESTS: [Guest; 5] = [
     Guest {
         name: "safe_nif",
         wasm: "priv/safe_nif_ReleaseSafe.wasm",
@@ -44,6 +44,14 @@ const GUESTS: [Guest; 4] = [
         name: "buffer_abi",
         wasm: "zig/buffer_abi_build/buffer_abi_ReleaseSafe.wasm",
         model: "verification/proofs/idris2/ABI/BufferAbi.idr",
+        ctor: "MkWasmSig",
+        fmt: model::Format::Multi,
+        toolchain: wasm::Toolchain::Zig,
+    },
+    Guest {
+        name: "burble_fft",
+        wasm: "priv/burble_fft_ReleaseSafe.wasm",
+        model: "verification/proofs/idris2/ABI/BurbleFFT.idr",
         ctor: "MkWasmSig",
         fmt: model::Format::Multi,
         toolchain: wasm::Toolchain::Zig,

@@ -111,10 +111,11 @@ link:PROOF-STATUS.adoc[PROOF-STATUS]. Five bounded Kani harnesses in
 them. The `GlobalAlloc` implementation itself has no harness, and the wasm32
 model check is still open.
 
-*In-BEAM tests:* The 58 ExUnit tests cover guest traps, ReleaseSafe and
-ReleaseFast behavior, metamorphic arithmetic relations, pool isolation,
-store recycling and rejection of WASI. Run `just test-demo` to build both
-Zig guests and exercise them through the source-built Wasmex host.
+*In-BEAM tests:* The ExUnit suite covers guest traps, ReleaseSafe and
+ReleaseFast behavior, FFT vectors and buffer bounds, metamorphic arithmetic
+relations, pool isolation, store recycling and rejection of WASI.
+Run `just test-demo` to build the three Zig guests and the Rust demo guest
+and exercise them through the source-built Wasmex host.
 
 [[honesty]]
 == Honesty: what is proven, what is tested, what is trusted

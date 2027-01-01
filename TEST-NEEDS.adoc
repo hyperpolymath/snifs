@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC-BY-SA-4.0
 = SNIF test inventory
 
-Run `just test-demo` to build the Zig guest in ReleaseSafe and ReleaseFast modes
-and exercise both artifacts from the BEAM.
+Run `just test-demo` to build the scalar and buffer guests in both modes,
+the ReleaseSafe FFT guest and the Rust demo guest, then exercise them from the BEAM.
 
 [cols="1,2"]
 |===
@@ -11,7 +11,7 @@ and exercise both artifacts from the BEAM.
 |link:demo/test/snif_metamorphic_test.exs[Metamorphic] |Relations between outputs of the compiled arithmetic kernels.
 |link:demo/test/snif_host_test.exs[Host profile] |WASI store creation and WASI import rejection.
 |link:demo/test/snif_pool_test.exs[Worker pool] |Isolation and lifecycle of pooled guest calls.
-|link:demo/test/burble_fft_test.exs[Burble integration] |Repeated calls and trap handling through the loader.
+|link:demo/test/burble_fft_test.exs[Burble integration] |Known FFT vectors, inverse round trips, input and scratch bounds, trap recovery and rejection of the wrong guest.
 |===
 
 See link:verification/[verification] for proof and ABI checks and

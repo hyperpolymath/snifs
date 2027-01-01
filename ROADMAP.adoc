@@ -9,11 +9,10 @@
 
 * [x] Use one Rust workspace for ABI checks, evaluation assertions and
   energy manifest validation. See the migration commands in `CHANGELOG.adoc`.
-* [x] Compare both Rust guests and both Zig guests to their Idris2
+* [x] Compare both Rust guests and all three Zig guests to their Idris2
   signatures after linking. Check imports and the exported memory as well.
-* [ ] Resolve the remaining ABI-7b scope for the experimental `burble_fft`
-  guest. Its Zig slice parameters need an explicit buffer contract before
-  the BEAM can call it.
+* [x] Give `burble_fft` an explicit buffer contract and exercise it from
+  the BEAM. Track the signature proof receipts separately under ABI-7b.
 * [ ] Address SEC-1-TCB. The correspondence between Wasmtime and the
   `FaithfulRuntime` model remains an assumption. Comparing guest signatures
   does not prove the runtime implements those semantics.
