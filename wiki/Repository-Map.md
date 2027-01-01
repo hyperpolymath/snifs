@@ -22,7 +22,7 @@ snifs/
 │   ├── lib/snif_demo/loader.ex    old per-call path
 │   ├── lib/snif_demo/burble_fft.ex FFT guest wrapper (per-call path)
 │   ├── lib/snif_demo/application.ex starts the SafeNif pool
-│   └── test/                  the 58 ExUnit tests
+│   └── test/                  ExUnit guest and host tests
 ├── zig/src/
 │   ├── safe_nif.zig           scalar kernels and the crash demos
 │   ├── buffer_abi.zig         buffer ABI v1: allocator, block table, region check

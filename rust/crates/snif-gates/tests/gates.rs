@@ -63,7 +63,11 @@ fn real_models_parse_completely() {
     let b = model::parse(&buffer, "MkWasmSig", Format::Multi).unwrap();
     assert_eq!(f.len(), 8);
     assert_eq!(b.len(), 7);
-    for (file, count) in [("RustDemo.idr", 9), ("RustStandalone.idr", 4)] {
+    for (file, count) in [
+        ("BurbleFFT.idr", 6),
+        ("RustDemo.idr", 9),
+        ("RustStandalone.idr", 4),
+    ] {
         let text = std::fs::read_to_string(root.join(file)).unwrap();
         let specs = model::parse(&text, "MkWasmSig", Format::Multi).unwrap();
         assert_eq!(specs.len(), count, "{file}");
@@ -635,6 +639,12 @@ fn scratch_repo(tag: &str) -> std::path::PathBuf {
             "zig/buffer_abi_build/buffer_abi_ReleaseSafe.wasm",
         ),
         (
+            "BurbleFFT.idr",
+            "MkWasmSig",
+            Format::Multi,
+            "priv/burble_fft_ReleaseSafe.wasm",
+        ),
+        (
             "RustDemo.idr",
             "MkWasmSig",
             Format::Multi,
@@ -677,7 +687,7 @@ fn abi_conformance_end_to_end() {
     assert_eq!(code, 0, "{out}");
     assert!(
         out.contains(
-            "PASS: all 4 guest(s) conform (28 ABI specs verified against built artifacts)"
+            "PASS: all 5 guest(s) conform (34 ABI specs verified against built artifacts)"
         ),
         "{out}"
     );
@@ -695,6 +705,13 @@ fn abi_conformance_end_to_end() {
         1,
         "an unknown path is checked against safe_nif"
     );
+
+    // A scalar demo guest in the FFT slot must fail, even with a liveness probe.
+    let fft = dir.join("priv/burble_fft_ReleaseSafe.wasm");
+    let original = std::fs::read(&fft).unwrap();
+    std::fs::copy(dir.join("priv/safe_nif_ReleaseSafe.wasm"), &fft).unwrap();
+    assert_eq!(run_in(&dir, &[]).0, 1);
+    std::fs::write(fft, original).unwrap();
 
     // The two Rust binaries have different export sets, even though both use rust-lld.
     let demo = dir.join("rust/target/wasm32-unknown-unknown/release/demo_guest.wasm");

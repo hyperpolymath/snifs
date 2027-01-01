@@ -31,7 +31,7 @@ cd snifs
 just test-demo
 ```
 
-`just test-demo` builds the Zig guests (`just build-wasm`, both ReleaseSafe and ReleaseFast), the Rust guest (`just build-rust-guest`) and the Zig buffer guest (`just build-buffer-abi`), then runs `mix deps.get && mix test` in `demo/`.
+`just test-demo` builds the scalar and buffer guests in both modes, the ReleaseSafe FFT guest (`just build-burble-fft`) and the Rust demo guest. It then runs `mix deps.get && mix test` in `demo/`.
 
 The suite triggers every guest failure mode (out-of-bounds read, `unreachable`, `@panic`, overflow, divide by zero, runaway loops, bad array ranges) and checks that each returns `{:error, _}` while the caller stays alive.
 

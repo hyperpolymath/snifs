@@ -13,10 +13,6 @@ pub fn build(b: *std.Build) void {
         "crash_panic", "crash_overflow", "crash_div_zero", "still_alive",
     };
 
-    const fft_exports = [_][]const u8{
-        "fft", "ifft", "crash_oob_fft", "still_alive", "test_constant",
-    };
-
     // Build original SNIF demos
     inline for (modes) |mode| {
         const name = "safe_nif_" ++ mode[0];
@@ -46,7 +42,6 @@ pub fn build(b: *std.Build) void {
         .optimize = .ReleaseSafe,
     });
     burble_fft.entry = .disabled;
-    for (fft_exports) |exp| burble_fft.rdynamic = true;
-    _ = fft_exports;
+    burble_fft.rdynamic = true;
     b.installArtifact(burble_fft);
 }

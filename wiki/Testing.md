@@ -11,7 +11,7 @@ tags:
 
 # Testing
 
-All host tests are ExUnit tests in `demo/test/`. On `main` there are 58. CI runs them on x86-64 and ARM (see [[CI-And-Gates]]).
+All host tests are ExUnit tests in `demo/test/`. CI runs them on x86-64 and ARM (see [[CI-And-Gates]]).
 
 ## Running
 
@@ -31,8 +31,8 @@ cd demo && mix test test/snif_pool_test.exs
 | `snif_buffer_abi_test.exs` | 22 | 11 cases × {ReleaseSafe, ReleaseFast}: honoured request, empty request, past-block, unaligned, freed, never-allocated, mismatched free, allocator refuses instead of overflowing, no overlap, reset, survival. |
 | `snif_rust_guest_test.exs` | 4 | Rust guest buffer sum, empty buffer, `alloc_failed` verdict, pool survives allocation failure. |
 | `snif_host_test.exs` | 2 | Host rejects WASI store creation; a core module cannot resolve WASI imports. |
-| `burble_fft_test.exs` | 4 | FFT guest: liveness, out-of-bounds survival, repeated calls, module calls. |
-| **Total** | **58** | |
+| `burble_fft_test.exs` | 9 | Known vectors, complex round trip, minimum and maximum sizes, host input and pointer validation, guest traps, recovery and wrong-module rejection. |
+| **Total** | **63** | |
 
 ## Writing a good SNIF test
 

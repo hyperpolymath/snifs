@@ -12,7 +12,7 @@ tags:
 
 # ABI proofs (Idris2 and Lean)
 
-Files: `verification/proofs/idris2/Types.idr` and `ABI/{Pointers,Layout,Platform,Foreign,Compliance,BufferAbi,Region,RustSignatures,RustDemo,RustStandalone}.idr`; `verification/proofs/lean4/ApiTypes.lean`. Idris2 is the policy home for ABI facts.
+Files include `verification/proofs/idris2/Types.idr`, the modules under `verification/proofs/idris2/ABI/` and `verification/proofs/lean4/ApiTypes.lean`. Idris2 is the policy home for ABI facts.
 
 ## Signature facts (ABI-1 to ABI-5, ABI-7a, TP-1)
 
@@ -24,7 +24,7 @@ Files: `verification/proofs/idris2/Types.idr` and `ABI/{Pointers,Layout,Platform
 - **ABI-7a** (`BufferAbi.idr`): the 7 `buffer_abi` records, for example `MkWasmSig "snif_alloc" [I32] [I32]`, have the stated types (3 return nothing), and there are 7.
 - **TP-1** (`Types.idr`): well-formedness of `WasmTrapKind`, `SNIFCallResult` and `CompilationMode`.
 
-These are facts about the *records*. That the compiled guests match the records is **ABI-C**, a gate run (`tested-only`): the `snif-gates` comparator, itself proven correct (GATE-1a/1b), checks 15 Zig and 13 Rust records. Tests swap the two Rust binaries to verify the gate rejects mismatches.
+These are facts about the *records*. **ABI-C** compares linked guests with 21 Zig and 13 Rust records. The gate tests swap the Rust binaries and substitute the scalar guest for the FFT guest to check that mismatches fail.
 
 **TP-2** (Lean, 17 theorems) covers functor and monad laws for `SNIFResult`, that ReleaseSafe and Debug are safe modes and ReleaseFast and ReleaseSmall are not, value sizes, and the export count. 14 theorems use `propext`; 3 use no axioms.
 
@@ -68,4 +68,8 @@ The estate is drafting an abstract guest-region rule (standards#1733, `docs/prop
 
 ## ABI-7b (open)
 
-`RustDemo.idr` and `RustStandalone.idr` relate the 13 Rust signatures to the Zig records. The gate checks both linked modules, including their import and memory requirements. The five `burble_fft` functions remain open.
+`RustDemo.idr` and `RustStandalone.idr` relate the 13 Rust signatures to the Zig records. `BurbleFFT.idr` models six FFT guest functions. The ledger awaits receipts for this extended set.
+
+The FFT guest owns a 32 KiB scratch buffer. `fft_buffer_ptr()` returns its byte address. The host writes pairs of little-endian f32 values (real then imaginary) and calls `fft(ptr, n)` or `ifft(ptr, n)` in place. The count is in complex samples and must be a power of two from 1 to 4096. The host reads back exactly `8 * n` bytes before discarding the instance. Each transform gets a fresh instance.
+
+The Idris2 records describe the wasm32 function types. Buffer ownership, address checks, encoding, numerical accuracy and implementation correspondence remain separate obligations.

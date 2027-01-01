@@ -125,7 +125,8 @@ Verus) |`+proven+` |n/a |n/a |`+R/kani.txt+`
 Zig and Rust guests (`+just abi-conformance+`): every spec has a decoded export with
 the same name and types, every export is specified, no name repeats |gate
 run (`+rust/crates/snif-gates+`) |`+tested-only+` |n/a |n/a
-|`+G/gate-real.txt+` (15 specs pass; a planted drift fails)
+|`+G/gate-real.txt+` (historical 15-spec run with a planted drift).
+The expanded gate targets 34 signatures across five modules.
 
 |GATE-1a |`+conforms(m, x)+` in `+snif-gates/src/compare.rs+` returns true
 exactly when model and export names are each unique, every spec is matched
@@ -190,8 +191,9 @@ proved, `+B/idris2.txt+`) |n/a |n/a |`+B/idris2.txt+`
 |ABI-7b |The Rust demo (9 functions) and standalone guest (4) have
 Idris2 signature lists equal to the corresponding Zig signatures, with
 the standalone addition renamed. The gate tests the compiled interfaces.
-Five `+burble_fft+` exports remain open. |Idris2
-|`+open+` |n/a |n/a |`+ABI/RustDemo.idr+`, `+ABI/RustStandalone.idr+` and Proof Gate
+The six `+burble_fft+` records specify parameter and result lists only.
+|Idris2 |`+open+` |n/a |n/a |Awaiting receipts for `+ABI/BurbleFFT.idr+`,
+`+ABI/RustDemo.idr+`, `+ABI/RustStandalone.idr+` and the extended Proof Gate
 
 |MODEL-1r |`+SnifIsolation.agda+`, `+Model.alloc-failure-traps+`: in a
 `+bufferCall+` (allocator, then kernel, then free), an allocator value the
@@ -645,14 +647,10 @@ assumption that is currently in the theorem’s _type_ but not proven.
 "`powerful`" NIFs; FFT) |ABI |Idris2 |`+Compliance.WasmArray*+` is only
 a framework today
 
-|ABI-7 |◐ *Coverage 15 of 20 — buffer_abi DONE 2026-06-16.* `+safe_nif+`
-(8, `+Foreign.idr+`) + `+buffer_abi+` (7, `+BufferAbi.idr+`, incl. 3
-void returns) are modelled+gated, both in the `+abi_conformance.jl+`
-guest manifest. *Remaining (ledgered):* `+zig/src/burble_fft.zig+` (5 —
-`+fft+`/`+ifft+`/… use `+(ptr,len)+` slice marshalling = ABI-6, and it
-is not built into any artifact) + the Rust buffer guest |ABI |Idris2 +
-Julia |Buffer guest closed; FFT + Rust pending the multi-language
-buffer-ABI gate
+|ABI-7 |The gate compares `+safe_nif+` (8), `+buffer_abi+` (7),
+`+burble_fft+` (6) and the Rust guests (9 and 4) against their signature
+records |ABI |Idris2 + Rust |See ABI-7b for pending receipts. FFT buffer
+ownership, marshalling and numerical correctness remain unproved.
 
 |GAP-1b |◐ *Behaviour faithfulness — scalar kernels DONE 2026-06-16.*
 `+demo/test/snif_metamorphic_test.exs+` (dep-free, 9 metamorphic tests,

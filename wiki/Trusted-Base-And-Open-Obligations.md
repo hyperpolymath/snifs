@@ -36,9 +36,9 @@ The plan is to discharge it against WasmCert-Coq in Rocq. Owner ruling (2026-12-
 
 Half done (see [[ABI-Proofs]]). Open: read/write agreement, and a mechanical check of the transcription that is now checked by inspection.
 
-### ABI-7b: more models
+### ABI-7b signature receipts
 
-Idris2 records for `burble_fft` (5 exports) and both Rust guests, so that `abi-conformance` covers them.
+The gate includes six `burble_fft` exports and both Rust guests. The ledger still needs receipts for the extended signature checks. The FFT implementation's ownership and numerical behaviour remain unproved.
 
 ### RUST-2r: the allocator itself
 

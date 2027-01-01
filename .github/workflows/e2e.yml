@@ -94,6 +94,11 @@ jobs:
           test -f zig/buffer_abi_build/buffer_abi_ReleaseSafe.wasm
           test -f zig/buffer_abi_build/buffer_abi_ReleaseFast.wasm
 
+      - name: Build the ReleaseSafe FFT guest for the Wasmex tests
+        run: |
+          just build-burble-fft
+          test -s priv/burble_fft_ReleaseSafe.wasm
+
       - name: Build the Rust guest (demo/test/snif_rust_guest_test.exs loads it)
         run: |
           rustup target add wasm32-unknown-unknown

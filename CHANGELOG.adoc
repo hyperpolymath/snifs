@@ -16,8 +16,11 @@ https://semver.org/spec/v2.0.0.html[Semantic Versioning].
 
 ==== Changes for 2.0
 
-* `just abi-conformance` rebuilds all four supported guest artifacts and
-  checks 28 signatures against the Idris2 models. Install the Rust target
+* `just build-burble-fft` builds the ReleaseSafe FFT guest. The demo now
+  passes interleaved real and imaginary components through guest memory.
+  The transforms accept 1 to 4096 complex samples in powers of two.
+* `just abi-conformance` rebuilds all five supported guest artifacts and
+  checks 34 signatures against the Idris2 models. Install the Rust target
   with `rustup target add wasm32-unknown-unknown`. A host import or a missing
   wasm32 memory export fails the check.
 * The Rust `snif-gates` binaries replace the standalone Julia scripts.

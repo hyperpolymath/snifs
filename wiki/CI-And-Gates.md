@@ -21,12 +21,12 @@ Workflows live in `.github/workflows/`. Actions are pinned by commit SHA. This p
 Runs on pushes and pull requests that touch the guests or the host, and on demand. Matrix: `ubuntu-24.04` and `ubuntu-24.04-arm`.
 
 1. Install Zig 0.15.1 and `just`.
-2. Build both Zig guests in both modes, then check the outputs exist.
+2. Build the scalar and buffer guests in both modes and the FFT guest in ReleaseSafe, then check the outputs exist.
 3. Build the Rust guest.
 4. Install Erlang/Elixir.
 5. Build, audit and test the pinned host: lock check, `cargo audit`, dependency-tree check (Cranelift present; no WASI or Winch), NIF build, lockfile unchanged, `mix test --trace`. See [[Host-Runtime]].
 
-This is where the 58 ExUnit tests run.
+See [[Testing]] for the ExUnit inventory.
 
 ### Proof Gate (`proofs.yml`)
 
@@ -54,7 +54,7 @@ Runs when a `v*` tag is pushed. Creates the GitHub release with the academic PDF
 
 `rust/crates/snif-gates` holds two binaries:
 
-- **`abi-conformance`**: validates each compiled module, reads its exports with `wasmparser`, and checks them against the model. Passes only if model names are unique, export names are unique, every spec has an export with the same name, parameter types and result types, and every export is in the model. Ledger row ABI-C (tested-only, 15 specs pass and a planted drift fails); the comparator itself is proven in Creusot (GATE-1a) and Verus (GATE-1b).
+- **`abi-conformance`** examines 34 function signatures in five linked modules. The gate checks uniqueness and exact agreement of names, parameters and results with the model. It also checks imports and exported memory. The comparator has separate Creusot and Verus proofs (GATE-1a and GATE-1b). See ABI-C for recorded runs.
 - **`assert-safer`**: checks the evaluation output from `just eval`.
 
 ## Estate-wide workflows
