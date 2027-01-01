@@ -66,9 +66,9 @@ The refusals are about *making* a region. In the guests a refused region is a tr
 
 The estate is drafting an abstract guest-region rule (standards#1733, `docs/proposals/guest-region/GuestRegion.agda`). Done: `regionRefinesValid` proves every `Region` satisfies the abstract `valid tbl ⟨addr, 4n⟩`, against a transcribed copy of `inside` and `valid`. The transcription was checked **by inspection** against `GuestRegion.agda` at `d9716281`, not mechanically, so the correspondence is BRIDGE-PENDING. `Disjoint` and the cross-block frame match the draft's `WellFormed` and `frame-blocks` in intent, also by inspection. Open: read/write agreement. Re-check if #1733 changes those lines.
 
-## ABI-7b (open)
+## ABI-7b signature proofs
 
-`RustDemo.idr` and `RustStandalone.idr` relate the 13 Rust signatures to the Zig records. `BurbleFFT.idr` models six FFT guest functions. The ledger awaits receipts for this extended set.
+`RustDemo.idr` and `RustStandalone.idr` relate the 13 Rust signatures to the Zig records. `BurbleFFT.idr` models six FFT guest functions. The checks and three deliberately mismatched controls are recorded in `verification/receipts/2027-01-01-abi-7b/`.
 
 The FFT guest owns a 32 KiB scratch buffer. `fft_buffer_ptr()` returns its byte address. The host writes pairs of little-endian f32 values (real then imaginary) and calls `fft(ptr, n)` or `ifft(ptr, n)` in place. The count is in complex samples and must be a power of two from 1 to 4096. The host reads back exactly `8 * n` bytes before discarding the instance. Each transform gets a fresh instance.
 

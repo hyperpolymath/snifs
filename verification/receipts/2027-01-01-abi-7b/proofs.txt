@@ -1,0 +1,28 @@
+  Checking verification/proofs/idris2/Types.idr ... 1/1: Building Types (verification/proofs/idris2/Types.idr)
+OK
+  Checking verification/proofs/idris2/ABI/Pointers.idr ... 1/1: Building ABI.Pointers (verification/proofs/idris2/ABI/Pointers.idr)
+OK
+  Checking verification/proofs/idris2/ABI/Foreign.idr ... 1/2: Building ABI.Layout (verification/proofs/idris2/ABI/Layout.idr)
+2/2: Building ABI.Foreign (verification/proofs/idris2/ABI/Foreign.idr)
+OK
+  Checking verification/proofs/idris2/ABI/RustStandalone.idr ... 2/5: Building ABI.BufferAbi (verification/proofs/idris2/ABI/BufferAbi.idr)
+4/5: Building ABI.RustSignatures (verification/proofs/idris2/ABI/RustSignatures.idr)
+5/5: Building ABI.RustStandalone (verification/proofs/idris2/ABI/RustStandalone.idr)
+OK
+  Checking verification/proofs/idris2/ABI/RustSignatures.idr ... OK
+  Checking verification/proofs/idris2/ABI/Region.idr ... 1/1: Building ABI.Region (verification/proofs/idris2/ABI/Region.idr)
+OK
+  Checking verification/proofs/idris2/ABI/BurbleFFT.idr ... 3/3: Building ABI.BurbleFFT (verification/proofs/idris2/ABI/BurbleFFT.idr)
+OK
+  Checking verification/proofs/idris2/ABI/BufferAbi.idr ... OK
+  Checking verification/proofs/idris2/ABI/RustDemo.idr ... 5/5: Building ABI.RustDemo (verification/proofs/idris2/ABI/RustDemo.idr)
+OK
+  Checking verification/proofs/idris2/ABI/Platform.idr ... 2/2: Building ABI.Platform (verification/proofs/idris2/ABI/Platform.idr)
+OK
+  Checking verification/proofs/idris2/ABI/Layout.idr ... OK
+  Checking verification/proofs/idris2/ABI/Compliance.idr ... 4/4: Building ABI.Compliance (verification/proofs/idris2/ABI/Compliance.idr)
+OK
+PASS: All Idris2 proofs verified
+PASS: All Lean4 proofs verified
+PASS: SnifVerdict + SnifIsolation verified
+PASS: No dangerous patterns found in proofs

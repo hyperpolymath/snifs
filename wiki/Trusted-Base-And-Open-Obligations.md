@@ -26,7 +26,7 @@ tags:
 | Compilers: rustc, Zig, Cranelift | — | trusted |
 | The checkers: Agda, Idris2, Lean, Creusot/Why3 and solvers, Verus/Z3, Kani/CBMC | — | trusted; receipts record versions |
 
-## The four open rows
+## The three open rows
 
 ### SEC-1-TCB: `wasmtime ⊨ FaithfulRuntime`
 
@@ -35,10 +35,6 @@ The plan is to discharge it against WasmCert-Coq in Rocq. Owner ruling (2026-12-
 ### ABI-6-REF: refinement to the estate region rule
 
 Half done (see [[ABI-Proofs]]). Open: read/write agreement, and a mechanical check of the transcription that is now checked by inspection.
-
-### ABI-7b signature receipts
-
-The gate includes six `burble_fft` exports and both Rust guests. The ledger still needs receipts for the extended signature checks. The FFT implementation's ownership and numerical behaviour remain unproved.
 
 ### RUST-2r: the allocator itself
 

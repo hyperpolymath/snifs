@@ -15,7 +15,7 @@ defmodule Snif do
     1. ISOLATION (unchanged from the per-call model):
        A guest trap surfaces as `{:error, reason}` and NEVER kills the
        calling BEAM process nor the pool. This is the existing SNIF
-       crash-isolation guarantee (tested by 11 ExUnit cases).
+       crash-isolation guarantee (covered by the ExUnit suite).
 
     2. NO-SHARED-STATE between calls:
        Two calls — even back-to-back on the same physical OS thread / pool

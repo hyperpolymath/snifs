@@ -114,7 +114,7 @@ not proven)
 |`+verification/proofs/idris2/ABI/Region.idr+`
 
 |ABI-7 |Coverage: model + gate every real guest export |ABI |Idris2 +
-Rust |21 Zig and 13 Rust functions in scope. ABI-7b awaits receipts for the extended set |`+verification/proofs/idris2/ABI/BurbleFFT.idr+`,
+Rust |21 Zig and 13 Rust signatures checked. ABI-7b covers the records, ABI-C tests the artifacts |`+verification/proofs/idris2/ABI/BurbleFFT.idr+`,
 `+rust/crates/snif-gates+` (`+abi-conformance+`)
 
 |GAP-1b |Behaviour faithfulness: metamorphic relations prove kernels

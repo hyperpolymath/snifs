@@ -11,7 +11,7 @@ tags:
 
 # Status and open items
 
-Last updated: 2026-12-24. This page records facts with dates. When it disagrees with `PROOF-STATUS.adoc` or `CHANGELOG.adoc` on `main`, those files win.
+Last updated: 2027-01-01. This page records facts with dates. When it disagrees with `PROOF-STATUS.adoc` or `CHANGELOG.adoc` on `main`, those files win.
 
 ## Release
 
@@ -25,14 +25,14 @@ Denominator: the 27 rows of `PROOF-STATUS.adoc` on `main`.
 
 | Status | Rows |
 |---|---|
-| `proven` | 21 |
+| `proven` | 22 |
 | `proven-with-postulates` | 0 |
 | `tested-only` | 2 |
 | `argued` | 0 |
-| `open` | 4 |
+| `open` | 3 |
 | **Total** | **27** |
 
-Of the 21 proven rows, 3 are bounded model checks (KANI-3, KANI-4, RUST-2) and 2 are conditional on stated assumptions (SEC-1 and MODEL-1r on `FaithfulRuntime`; ABI-6 on `F32Codec`). The 3 theory rows (DOM-1, SEC-1, MODEL-1r) are `AGDA-VERIFIED` and `PWG-3`.
+Of the 22 proven rows, 3 are bounded model checks (KANI-3, KANI-4, RUST-2) and 3 are conditional on stated assumptions (SEC-1 and MODEL-1r on `FaithfulRuntime`; ABI-6 on `F32Codec`). The 3 theory rows (DOM-1, SEC-1, MODEL-1r) are `AGDA-VERIFIED` and `PWG-3`.
 
 The open rows:
 
@@ -40,7 +40,6 @@ The open rows:
 |---|---|
 | SEC-1-TCB | A proof that Wasmtime satisfies `FaithfulRuntime`. Not critical for v1 by owner ruling (2026-12-01); planned against WasmCert-Coq in v2. |
 | ABI-6-REF | Half done. `regionRefinesValid` is proved against a transcribed copy of the estate's abstract region rule; the transcription is checked by inspection only, and read/write agreement is still open. |
-| ABI-7b | Record receipts for the six FFT signatures and both Rust guests under the extended conformance gate. |
 | RUST-2r | The `unsafe impl GlobalAlloc` bump allocator itself, and any model check of the wasm32 build. |
 
 Details: [[Proof-Ledger]] and [[Trusted-Base-And-Open-Obligations]].
@@ -59,12 +58,6 @@ From the Zig/CBMC experiment and the Wasmtime 51.0.1 bump. Evidence and detail: 
 - Not done: CBMC harnesses for `snif_dealloc`, `scale_f32` and cross-block disjointness; the wasm32 CBMC mode has never been run.
 - `.zenodo.json` and the papers now say Wasmtime 51.0.1; revert them if a released version should keep saying 51.0.0.
 
-## Known documentation gaps
+## Preparing a release
 
-Found while writing this wiki. They are listed so they can be fixed in the repository; none of them changes a proof or a test.
-
-- `docs/architecture/THREAT-MODEL.adoc` is an unfilled estate template (placeholders such as `{{PROJECT_NAME}}`). The real threat discussion is in ADR 0006, the README's honesty section and the papers. See [[Security-And-Advisories]].
-- `QUICKSTART-MAINTAINER.adoc` says `just changelog` writes `CHANGELOG.md`; the changelog is `CHANGELOG.adoc`. `just release-tag` also stages `CHANGELOG.md`.
-- The `SnifDemo.RustGuest` module doc says the Zig `checked_add` wraps on overflow. The Zig guest now traps on overflow (`@addWithOverflow` then `unreachable`).
-- `Snif`'s module doc refers to 11 ExUnit cases. See [[Testing]] for the full suite.
-- The README says "10 proofs" and links `CHANGELOG.md`.
+Check the native interface inventory and runtime assumptions in `docs/architecture/THREAT-MODEL.adoc`. See [[Building-And-Release]] for signed tags and [[Testing]] for the current demo suite.

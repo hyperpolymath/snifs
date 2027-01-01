@@ -1244,30 +1244,43 @@ status:
 log count="20":
     @git log --oneline -{{count}}
 
-# Generate CHANGELOG.md with git-cliff
+# Show the maintained release history without overwriting it.
 changelog:
-    @command -v git-cliff >/dev/null || { echo "git-cliff not found — install: cargo install git-cliff"; exit 1; }
-    git cliff --config .machine_readable/configs/git-cliff/cliff.toml --output CHANGELOG.md
-    @echo "Generated CHANGELOG.md"
+    @cat CHANGELOG.adoc
 
-# Preview changelog for unreleased commits (does not write)
+# Preview unreleased entries for review before editing CHANGELOG.adoc.
 changelog-preview:
-    @command -v git-cliff >/dev/null || { echo "git-cliff not found — install: cargo install git-cliff"; exit 1; }
+    @command -v git-cliff >/dev/null || { echo "git-cliff is required for changelog-preview"; exit 1; }
     git cliff --config .machine_readable/configs/git-cliff/cliff.toml --unreleased --strip header
 
-# Tag a new release (usage: just release-tag 1.2.3)
-release-tag version:
+# Check the committed release metadata without modifying the index or creating a tag.
+release-check version revision="HEAD":
     #!/usr/bin/env bash
-    TAG="v{{version}}"
-    if git rev-parse "$TAG" >/dev/null 2>&1; then
-        echo "Tag $TAG already exists"
-        exit 1
-    fi
-    just changelog
-    git add CHANGELOG.md
-    git commit -m "chore(release): prepare $TAG"
-    git tag -a "$TAG" -m "Release $TAG"
-    echo "Created tag $TAG — push with: git push origin main --tags"
+    set -euo pipefail
+    version={{quote(version)}}
+    revision={{quote(revision)}}
+    commit=$(git rev-parse --verify --end-of-options "$revision^{commit}")
+    git check-ref-format "refs/tags/v$version"
+    citation=$(git show "$commit:CITATION.cff")
+    zenodo=$(git show "$commit:.zenodo.json")
+    changelog=$(git show "$commit:CHANGELOG.adoc")
+    date=$(sed -n 's/^date-released: *//p' <<< "$citation")
+    grep -Fxq "version: $version" <<< "$citation" || { echo "CITATION.cff version mismatch" >&2; exit 1; }
+    [[ "$date" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "Invalid date-released" >&2; exit 1; }
+    jq -e --arg v "$version" --arg d "$date" '.version == $v and .publication_date == $d' <<< "$zenodo" >/dev/null || { echo "Zenodo metadata mismatch" >&2; exit 1; }
+    grep -Fxq "=== [$version] — $date" <<< "$changelog" || { echo "Missing dated CHANGELOG.adoc entry" >&2; exit 1; }
+    echo "Metadata agrees for v$version at $commit ($date)"
+
+# Sign a reviewed commit locally. Publishing the tag is a separate owner action.
+release-tag version revision="HEAD":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    version={{quote(version)}}
+    revision={{quote(revision)}}
+    commit=$(git rev-parse --verify --end-of-options "$revision^{commit}")
+    just release-check "$version" "$commit"
+    git tag --sign --message "Release v$version" "v$version" "$commit"
+    echo "Signed v$version locally. Verify the tag before publishing it."
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # UTILITIES

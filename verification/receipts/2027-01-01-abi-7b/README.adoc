@@ -1,0 +1,51 @@
+= ABI-7b evidence for the five SNIFS guests
+
+The source for these checks is
+https://github.com/hyperpolymath/snifs/commit/1adbd4d496f76bef5b1cea8e10d077b9a4e26573[1adbd4d]
+in pull request 165. The job logs below are excerpts. Timestamps and terminal
+colour codes have been removed.
+
+== Model
+
+`idris2.txt` records fresh local checks on Linux with Idris2 0.8.0-b6cbc25d5.
+Copy `verification/proofs/idris2` to a clean directory as `idris2`, then run
+the three commands in the file. The import cone contains `ABI.Layout`,
+`ABI.BufferAbi`, `ABI.Foreign` and `ABI.RustSignatures` plus library imports.
+
+* `fftExportCount`, `fftNames`, `fftParameters` and `fftResults` fix the
+  shape of the six FFT records.
+* `demoMatchesZig` and `standaloneMatchesZig` relate the nine and four Rust
+  records to the shared scalar and buffer signatures. The standalone
+  addition has a distinct name.
+
+`controls.txt` records expected failures in disposable copies. Delete the
+second `I32` parameter from the FFT record, or change the result of
+`still_alive` to `I64` in either Rust list. Repeat the matching check.
+Each edit must fail at the named equality. No changed record was committed.
+
+`proofs.txt` records the
+https://github.com/hyperpolymath/snifs/actions/runs/53214604247/job/164791035567[hosted formal check].
+The workflow bootstrapped Idris2 at `15a3e4e70843f7a34100f6470c04b791330788df`
+and ran `just proof-check-all` with the repository source directory.
+
+== Linked modules and the host
+
+`abi.txt` records the
+https://github.com/hyperpolymath/snifs/actions/runs/53214604247/job/164791035319[interface job].
+It ran the Rust gate tests and `just abi-conformance` with Zig 0.15.1 and
+Rust 1.95.0. The gate matched 34 signatures across all five modules and
+checked their import and memory requirements. The tests include swapping
+the Rust artifacts and putting the scalar module in the FFT slot.
+
+`x86_64.txt` and `aarch64.txt` record the
+https://github.com/hyperpolymath/snifs/actions/runs/53214604097/job/164791035109[x86-64]
+and
+https://github.com/hyperpolymath/snifs/actions/runs/53214604097/job/164791034930[ARM]
+runs. Both audited the locked host and passed 63 of 63 ExUnit tests. The
+host is Wasmex at `15447b998a1ddc2e516917767b2b1e05862cb92b`, with
+Wasmtime 51.0.2. The workflow selects Erlang/OTP 28.3 and Elixir 1.19.4.
+
+Only the signature propositions change the proof census. Comparison of
+compiled artifacts (ABI-C) remains empirical. These runs do not establish
+compiler lowering, calling convention correctness, ownership, marshaling,
+allocator refinement, FFT accuracy for all inputs or runtime faithfulness.

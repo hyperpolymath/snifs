@@ -1,0 +1,8 @@
+      Loaded 1729 security advisories (from /home/runner/.cargo/advisory-db)
+    Scanning deps/wasmex/native/wasmex/Cargo.lock for vulnerabilities (149 crate dependencies)
+BurbleFFTTest [test/burble_fft_test.exs]
+  * test complex data round-trips through two fresh instances (24.9ms) [L#27]
+  * test the FFT bounds trap is isolated and the next transform succeeds (17.5ms) [L#94]
+  * test ReleaseSafe a freed block traps, even when its bytes are not reclaimed (5.6ms) [L#95]
+  * test ReleaseFast a freed block traps, even when its bytes are not reclaimed (3.5ms) [L#95]
+63 tests, 0 failures

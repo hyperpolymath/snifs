@@ -12,11 +12,12 @@
 * [x] Compare both Rust guests and all three Zig guests to their Idris2
   signatures after linking. Check imports and the exported memory as well.
 * [x] Give `burble_fft` an explicit buffer contract and exercise it from
-  the BEAM. Track the signature proof receipts separately under ABI-7b.
+  the BEAM. The ABI-7b receipts cover the signature models.
 * [ ] Address SEC-1-TCB. The correspondence between Wasmtime and the
   `FaithfulRuntime` model remains an assumption. Comparing guest signatures
   does not prove the runtime implements those semantics.
-* [ ] Review the threat model and migration path before a major release.
+* [x] Record the native boundary in `docs/architecture/THREAT-MODEL.adoc`.
+* [ ] Obtain owner review of the migration and release evidence.
   Follow the approval process in `GOVERNANCE.adoc` and the signed-tag
   procedure in `docs/handover/2026-12-24.adoc`.
 

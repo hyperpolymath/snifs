@@ -1,164 +1,143 @@
 // SPDX-License-Identifier: CC-BY-SA-4.0
 // Copyright (c) Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>
-= Threat Model
-<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
-<!-- Copyright (c) {{CURRENT_YEAR}} {{AUTHOR}} (hyperpolymath) <{{AUTHOR_EMAIL}}> -->
+= SNIFS threat model and native interface inventory
+:toc: macro
 
-# Threat Model: {{PROJECT_NAME}}
+This document covers the SNIFS demo, the source-built Wasmex fork and the
+guest builds in this repository. It records the SNIFS portion of the C06
+inventory. Other applications need their own call-site review.
 
-## Document Info
+toc::[]
 
-| Field         | Value                          |
-|---------------|--------------------------------|
-| Project       | {{PROJECT_NAME}}               |
-| Version       | 1.0                            |
-| Last Reviewed | {{DATE}}                       |
-| Author        | {{AUTHOR}}                     |
-| Methodology   | STRIDE                         |
+== What the boundary protects
 
-## Scope
+A caller should be able to handle a guest trap and call a healthy guest
+afterwards. The caller's BEAM process, the rest of the VM and data from
+earlier calls should survive a guest fault. That claim depends on the host
+runtime implementing WebAssembly correctly. The design does not protect
+against a compromised native runtime, malicious BEAM code, a compromised
+build machine or every form of denial of service.
 
-### In Scope
+The application selects the guest module and its path. Treat numeric inputs,
+lengths and guest results as untrusted. An arbitrary module supplied by a
+remote caller is outside the demo's deployment model. A passing signature
+check alone cannot authorise such a module.
 
-- Application source code and build pipeline
-- CI/CD workflows (GitHub Actions)
-- Container images and runtime environment
-- Secrets and credential management
-- Dependencies (direct and transitive)
-- Deployment artifacts (binaries, containers, SBOM)
+== Which operations can cross into a guest
 
-### Out of Scope
+[cols="2,2,3",options="header"]
+|===
+|Surface |Execution and data |Decision and evidence
 
-- Physical security of hosting infrastructure
-- GitHub/GitLab platform-level vulnerabilities
-- End-user device security
-- Social engineering attacks against maintainers (handled by org policy)
+|Scalar arithmetic and fault probes
+|Zig `zig/src/safe_nif.zig` and Rust `rust/crates/demo-guest` compile to
+WebAssembly. The host copies flat numbers.
+|Keep these computations in the guest. The host selects exports and arities.
+`snif_demo_test.exs`, `snif_metamorphic_test.exs` and `snif_rust_guest_test.exs`
+exercise results and traps.
 
-## System Overview
+|Buffers and signal processing
+|`zig/src/buffer_abi.zig`, `zig/src/burble_fft.zig`, the Rust demo and
+`rust-guest/` operate on guest memory. A wasm32 offset is meaningful only
+inside the instance that produced it.
+|Copy values across the boundary. Validate the count, alignment, live range
+and ownership for the relevant guest. The standalone Rust experiment has
+a separate signature check. Do not infer its memory behaviour from the Zig
+tests or reuse a pointer in a fresh instance.
 
-Brief description of {{PROJECT_NAME}} and its architecture.
+|Wasmex and Rustler
+|`demo/mix.exs` selects the fork and `demo/mix.lock` selects its commit.
+The fork's `lib/wasmex/native.ex` loads a Rustler NIF registered in
+`native/wasmex/src/lib.rs`. Wasmtime compiles and runs guest code inside
+the BEAM process.
+|Retain a trusted native host. Stores, engine and instance handles, term
+decoding, binary copies and replies to PIDs require host resources.
+The NIF remains capable of affecting the entire VM. Review the exact
+fork revision and native lockfile on each upgrade.
 
-> See [STATE-VISUALIZER.adoc](../STATE-VISUALIZER.adoc) for the full architecture diagram and completion dashboard.
+|Scheduling, file I/O and callbacks
+|`demo/lib/snif_demo/worker.ex`, `pool.ex`, `loader.ex` and guest wrappers
+manage files, processes, timeouts and resource lifetimes.
+|Keep these operations in trusted host code. A transaction callback is
+trusted BEAM code with access to the store. It must not leak handles.
+No files, sockets or WASI imports are granted to these guests.
 
-## Assets
+|Build and verification
+|`rust/crates/snif-gates`, the proof checkers and the build recipes run
+outside the BEAM process.
+|Keep these as tooling. They do not load as production NIFs and do not
+make unchecked runtime inputs safe.
+|===
 
-| Asset                | Classification | Owner       | Notes                                      |
-|----------------------|----------------|-------------|--------------------------------------------|
-| Source code           | Internal       | Maintainers | Public repos are still internal-integrity  |
-| Signing keys          | Restricted     | Release lead | Signing keys (e.g., Ed25519), GPG keys     |
-| CI/CD secrets         | Restricted     | Maintainers | GITHUB_TOKEN, deploy tokens, PATs          |
-| User/contributor data | Confidential   | Org          | Emails, contributor identity                |
-| Build artifacts       | Internal       | CI pipeline  | Binaries, WASM bundles                     |
-| Container images      | Internal       | CI pipeline  | Chainguard-based, signed via image signing tool |
-| SBOM / provenance     | Public         | CI pipeline  | SLSA attestations                          |
-| Dependencies          | Public         | Lockfile     | Cargo.lock, deno.lock, gleam.toml          |
-| Infrastructure config | Confidential   | Maintainers | Containerfiles, compose files, orchestration config |
+For a proposed migration, first identify the native entry point, the owner of
+each buffer and resource, the lifetime of each handle, effects and the error
+contract. Move only the part expressible as numbers or bounded copied data.
+Keep VM terms, resource destructors, I/O and callbacks in a reviewed host
+adapter. Require a known-answer case and a refused or trapped input before
+claiming equivalent behaviour.
 
-## Trust Boundaries
+== Controls and limits
 
-| Boundary                    | From (Lower Trust)        | To (Higher Trust)          |
-|-----------------------------|---------------------------|----------------------------|
-| Pull request submission      | External contributor       | Repository codebase        |
-| CI/CD workflow execution     | Workflow definition        | Runner with secrets access |
-| Container build boundary     | Build stage                | Runtime stage              |
-| External API calls           | Third-party service        | Application internals      |
-| User input (CLI/Web)         | End user                   | Application logic          |
-| Dependency resolution        | Package registry           | Build environment          |
-| Forge mirroring              | GitHub                     | GitLab / Bitbucket         |
+[cols="2,3,3",options="header"]
+|===
+|Risk |Control |Limit or negative control
 
-## Threat Actors
+|Guest reads stale state
+|The pool creates a fresh instance per call or transaction. Workers recycle
+stores after a bounded number of instantiations.
+|A transaction intentionally shares one memory across its steps. Recycling
+does not erase copies held by host code. See `snif_pool_test.exs`.
 
-| Actor                    | Motivation                    | Capability |
-|--------------------------|-------------------------------|------------|
-| Script kiddie            | Vandalism, clout              | Low        |
-| Disgruntled contributor  | Sabotage, backdoor insertion  | Medium     |
-| Supply chain attacker    | Wide-impact compromise        | High       |
-| Nation state             | Espionage, disruption         | Very High  |
-| Automated bot            | Credential stuffing, spam PRs | Low-Medium |
+|Unbounded computation or allocation
+|`SnifDemo.SafeNif` configures 5,000,000 units of fuel and a 16 MiB linear
+memory limit. The worker also bounds its wait for a reply.
+|These values belong to the scalar pool. Direct Wasmex calls do not inherit
+them. A caller timeout alone does not cancel native execution. Bound inputs
+and concurrency separately.
 
-## STRIDE Analysis
+|Invalid buffer or result
+|The buffer guest checks live blocks. The FFT wrapper checks the base,
+alignment and capacity of one 32 KiB scratch region per instance. The guest
+checks the exact pointer and a power-of-two count from 1 to 4096.
+|`snif_buffer_abi_test.exs` and `burble_fft_test.exs` exercise rejected
+ranges and check that refused writes preserve data. Bounds checks do not
+establish numerical accuracy for arbitrary floating-point input.
 
-### Spoofing
+|Guest crash or silent incorrect result
+|Build the shipped Zig guests with ReleaseSafe. Keep Rust overflow checks
+enabled. Check known results as well as survival after a trap.
+|ReleaseFast is a test control. It can silently return a wrong result and
+must not replace a ReleaseSafe artifact.
 
-| Threat                          | Affected Asset    | Likelihood | Impact | Risk   | Mitigation                                    |
-|---------------------------------|-------------------|------------|--------|--------|------------------------------------------------|
-| Unsigned commits impersonate maintainer | Source code  | Medium     | High   | High   | Require GPG-signed commits; vigilant code review |
-| Forged bot actions (automated agents) | CI/CD pipeline  | Low        | High   | Medium | Bot tokens scoped minimally; audit bot activity |
-| Spoofed package registry identity | Dependencies    | Low        | High   | Medium | Pin dependencies by hash; verify provenance    |
+|Unexpected imports or runtime features
+|The interface check rejects imports and requires an unshared wasm32
+memory. The E2E job checks for Cranelift and excludes WASI and Winch
+from the native dependency tree.
+|`snif_host_test.exs` checks both WASI store creation and import resolution.
+A host dependency audit cannot prove engine correctness or absence of future
+advisories.
 
-### Tampering
+|Stale or substituted artifacts
+|Build from source before running `just abi-conformance` and `just test-demo`.
+Use the locked Wasmex revision. Review changes to workflows and their inputs.
+|An export list establishes names and types. It does not authenticate module
+bytes or prove the compiler, lowering, calling convention, marshaling, memory
+ownership or runtime behaviour.
+|===
 
-| Threat                          | Affected Asset    | Likelihood | Impact | Risk   | Mitigation                                    |
-|---------------------------------|-------------------|------------|--------|--------|------------------------------------------------|
-| Malicious pull request          | Source code        | Medium     | High   | High   | Branch protection; required reviews; CodeQL    |
-| Dependency poisoning (typosquat) | Dependencies     | Medium     | High   | High   | Lockfiles; secret-scanner; security scans      |
-| Tampered container base image   | Container images   | Low        | High   | Medium | Chainguard images; image signing verification  |
-| Workflow file modification      | CI/CD pipeline     | Low        | High   | Medium | CODEOWNERS on .github/; workflow-linter        |
+== Evidence and review
 
-### Repudiation
+Run `just proof-check-all`, `just abi-conformance` and `just test-demo` from
+the repository root. The E2E workflow also audits the locked host and runs
+the demo suite on x86-64 and aarch64 Linux. Test files above live under
+`demo/test/`. See link:../decisions/0006-snif-host-runtime-patched-wasmtime.adoc[ADR 0006]
+for the host profile and link:../../PROOF-STATUS.adoc[the proof ledger] for
+the exact claims. In particular, SEC-1-TCB remains an assumption about
+Wasmtime. ABI-6-REF and RUST-2r track separate memory obligations.
 
-| Threat                          | Affected Asset    | Likelihood | Impact | Risk   | Mitigation                                    |
-|---------------------------------|-------------------|------------|--------|--------|------------------------------------------------|
-| Unlogged deployment             | Build artifacts    | Medium     | Medium | Medium | SLSA provenance; deployment audit trail        |
-| Denied merge of vulnerable code | Source code        | Low        | Medium | Low    | Git history is immutable; signed commits       |
-| Secret rotation without record  | CI/CD secrets      | Low        | Low    | Low    | Secret rotation logged in STATE.a2ml           |
-
-### Information Disclosure
-
-| Threat                          | Affected Asset    | Likelihood | Impact | Risk   | Mitigation                                    |
-|---------------------------------|-------------------|------------|--------|--------|------------------------------------------------|
-| Secrets leaked in git history   | CI/CD secrets      | Medium     | High   | High   | TruffleHog in CI; secret-scanner workflow      |
-| Verbose error messages in prod  | Application logic  | Medium     | Medium | Medium | Sanitize outputs; structured logging           |
-| SBOM reveals internal structure | Infrastructure     | Low        | Low    | Low    | Accepted risk; SBOM is intentionally public    |
-
-### Denial of Service
-
-| Threat                          | Affected Asset    | Likelihood | Impact | Risk   | Mitigation                                    |
-|---------------------------------|-------------------|------------|--------|--------|------------------------------------------------|
-| CI resource exhaustion (fork bomb in PR) | CI/CD pipeline | Medium | Medium | Medium | Concurrency limits; timeout on workflows       |
-| Spam issues/PRs flooding triage | Maintainer time    | Medium     | Low    | Low    | GitHub rate limits; bot auto-close stale        |
-| Large binary commits bloating repo | Source code      | Low        | Medium | Low    | .gitattributes LFS policy; pre-commit hooks    |
-
-### Elevation of Privilege
-
-| Threat                          | Affected Asset    | Likelihood | Impact | Risk   | Mitigation                                    |
-|---------------------------------|-------------------|------------|--------|--------|------------------------------------------------|
-| Workflow injection via PR title/body | CI/CD pipeline | Medium   | High   | High   | Never interpolate PR fields in `run:`; use env vars |
-| GITHUB_TOKEN over-scoped         | CI/CD secrets     | Medium     | High   | High   | `permissions: read-all` default; per-job scoping |
-| Container escape                 | Runtime environment | Low      | High   | Medium | Hardened container runtime; read-only rootfs; no-new-privileges |
-| Compromised action dependency    | CI/CD pipeline     | Medium     | High   | High   | SHA-pin all actions; never use `@latest` tags  |
-
-## Mitigations in Place
-
-- **SLSA Provenance**: Build attestations via slsa-github-generator
-- **Secret Scanning**: TruffleHog + secret-scanner workflow on every push
-- **Static Analysis**: CodeQL on supported languages
-- **Supply Chain**: OpenSSF Scorecard (scorecard.yml + scorecard-enforcer.yml)
-- **Container Signing**: Ed25519 signatures on all published images (optional: use your signing tool)
-- **Container Runtime**: Hardened container runtime with formal verification (optional)
-- **Dependency Pinning**: All GitHub Actions SHA-pinned; lockfiles committed
-- **Workflow Validation**: workflow-linter.yml checks all workflow changes
-- **Security Scanning**: Neurosymbolic scanning (hypatia-scan.yml, optional)
-- **Bot Governance**: Bot orchestration with confidence thresholds (optional)
-- **Edge Security**: Gateway with policy enforcement (optional, where applicable)
-- **SBOM**: Generated and published with releases
-
-## Residual Risks
-
-| Risk                                          | Accepted Because                                  | Review Trigger          |
-|-----------------------------------------------|---------------------------------------------------|-------------------------|
-| Zero-day in GitHub Actions runner              | Platform responsibility; no feasible mitigation    | GitHub advisory          |
-| Maintainer account compromise                  | Mitigated by 2FA requirement; residual remains     | Any suspicious activity  |
-| Transitive dependency vulnerability (0-day)    | Lockfiles limit blast radius; scanning catches known CVEs | CVE database update |
-| SBOM exposes internal component names          | Transparency is a design goal                      | Policy change            |
-
-## Review Schedule
-
-This threat model should be reviewed:
-
-- **Quarterly** as a standing item
-- **When architecture changes** (new services, new trust boundaries, new deployment targets)
-- **Before major releases** (v1.0, v2.0, etc.)
-- **After any security incident** affecting this project or its dependencies
-
-Reviewer should update the "Last Reviewed" date and version in Document Info above.
+Review this inventory when changing a guest ABI, runtime pin, import set,
+host resource lifetime, pool budget or release build mode. Stop a release
+if an applicable audit or isolation check fails. Reproduce the failing run
+on the proposed fix, keep the negative controls and record the commit and
+both architecture results. Use the repository's private reporting process
+for sensitive findings.
