@@ -32,8 +32,9 @@ The asset is the BEAM node: its memory, its schedulers and every process on it. 
 ## Advisories already handled
 
 - **GHSA-xx5w-cvp6-jv83** (Winch, aarch64, sandbox escape). Winch is not built.
-- **GHSA-jhxm-h53p-jm7w** (Cranelift aarch64 heap access miscompile, sandbox escape). Fixed in Wasmtime 42.0.2; the host pins 51.0.1 (51.0.0 until the 2026-12-07 bump).
+- **GHSA-jhxm-h53p-jm7w** (Cranelift aarch64 heap access miscompile, sandbox escape). Fixed in Wasmtime 42.0.2; the host now pins 51.0.2.
 - **RUSTSEC-2026-0633, -0634, -0636, -0637, -0638, -0639, -0640, -0641, -0642, -0643, -0645, -0646 and -0648** (13 Wasmtime advisories, one high at 7.5, published 2026-12-04) and **RUSTSEC-2026-0649, -0650** (`serde_json`). All fixed by Wasmtime 51.0.1 and `serde_json` 1.0.157; the `cargo audit` gate caught them. See the 2026-12-07 amendment to ADR 0006.
+- [RUSTSEC-2026-0691](https://rustsec.org/advisories/RUSTSEC-2026-0691.html), [RUSTSEC-2026-0692](https://rustsec.org/advisories/RUSTSEC-2026-0692.html) and [RUSTSEC-2026-0693](https://rustsec.org/advisories/RUSTSEC-2026-0693.html) affect the previously locked version 51.0.1. Wasmtime 51.0.2 covers all three. The version audit is independent of whether each affected feature is enabled.
 
 ## What is trusted, not proven
 

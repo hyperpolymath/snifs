@@ -16,7 +16,7 @@ Last updated: 2026-12-24. This page records facts with dates. When it disagrees 
 ## Release
 
 - Tagged releases: `v1.0.0`, `v1.0.1`.
-- Release 1.1.0: dated 2026-12-07 in `CHANGELOG.adoc`, `CITATION.cff` and `.zenodo.json` (#145, merged). **Not yet tagged.** Tags here are admin-only and must be signed (`Immutable-Tags` ruleset), so the owner pushes `v1.1.0`; that runs `.github/workflows/release.yml`. The commit the date describes, `578f1d7`, still pins Wasmtime 51.0.0; `main` pins 51.0.1. The owner decided on 2026-12-24 to tag `578f1d7` and follow it with `v1.1.1` on `1db33e0` (dated 2026-12-24, #158 and #159, also not yet tagged), because the 51.0.0 host has known advisories: see `docs/handover/2026-12-24.adoc`.
+- Release 1.1.0: dated 2026-12-07 in `CHANGELOG.adoc`, `CITATION.cff` and `.zenodo.json` (#145, merged). **Not yet tagged.** Tags here are admin-only and must be signed (`Immutable-Tags` ruleset), so the owner pushes `v1.1.0`; that runs `.github/workflows/release.yml`. The commit the date describes, `578f1d7`, still pins Wasmtime 51.0.0; the 1.1.1 candidate pins 51.0.1 and `main` now pins 51.0.2. Both earlier pins have since been flagged by RustSec. See [[Security-And-Advisories]] before tagging. The owner decided on 2026-12-24 to tag `578f1d7` and follow it with `v1.1.1` on `1db33e0` (dated 2026-12-24, #158 and #159, also not yet tagged), because the 51.0.0 host has known advisories: see `docs/handover/2026-12-24.adoc`.
 - Both papers were updated for 1.1.0 and have no pending markers.
 
 ## Proof census
@@ -53,7 +53,7 @@ Details: [[Proof-Ledger]] and [[Trusted-Base-And-Open-Obligations]].
 
 From the Zig/CBMC experiment and the Wasmtime 51.0.1 bump. Evidence and detail: `docs/handover/2026-12-08.adoc`.
 
-- Read the Wasmtime 51.0.1 release notes (ADR 0006 pins the version on purpose).
+- Reviewed the Wasmtime 51.0.1 and 51.0.2 release notes for ADR 0006.
 - Map the bounded, tested Zig result to a PROOF-POLICY section 5 token. No ledger row moved to `proven`.
 - Decide whether `verification/cbmc-zig/exhaustive.sh` goes into CI. `run.sh` (CBMC) stays out until CBMC has an upstream-verified digest.
 - Not done: CBMC harnesses for `snif_dealloc`, `scale_f32` and cross-block disjointness; the wasm32 CBMC mode has never been run.

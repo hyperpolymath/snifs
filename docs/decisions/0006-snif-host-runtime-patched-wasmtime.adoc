@@ -7,7 +7,7 @@ Date: 2026-06-25
 == Status
 
 Accepted. The SNIF host uses the core-module profile described below.
-Amended 2026-12-07 (Wasmtime 51.0.0 to 51.0.1; see the amendment at the end).
+Amended for Wasmtime 51.0.1 and 51.0.2. See the amendments below.
 
 == Context
 
@@ -42,7 +42,7 @@ whatever wasmex happens to bundle. The SNIF host runtime is:
 
 . **Patched Wasmtime.** The SNIF fork of Wasmex builds the native Rustler NIF
   from source. Its Cargo manifest pins Wasmtime (51.0.0 when this ADR was
-  accepted, 51.0.1 since the 2026-12-07 amendment below), and the demo Mix lock
+  accepted, now 51.0.2), and the demo Mix lock
   records the exact revision of `hyperpolymath/wasmex@snif-wasmtime-patched`.
 . **Cranelift only.** The fork disables Wasmtime default features and selects
   Cranelift explicitly. Its runtime and async features support native execution
@@ -114,3 +114,23 @@ difference was not reviewed here), and the aarch64 leg, which only CI runs.
 - ADR 0004 — fuel-metered liveness guard.
 - GHSA-xx5w-cvp6-jv83, GHSA-jhxm-h53p-jm7w (wasmtime aarch64 sandbox escapes).
 - RUSTSEC-2026-0633, -0634, -0636, -0637, -0638, -0639, -0640, -0641, -0642, -0643, -0645, -0646, -0648 (Wasmtime) and RUSTSEC-2026-0649, -0650 (`serde_json`), fixed by the 2026-12-07 amendment.
+
+== Amendment — Wasmtime 51.0.1 to 51.0.2
+
+The locked audit reported RUSTSEC-2026-0691 (nested asynchronous entry),
+RUSTSEC-2026-0692 (Winch) and RUSTSEC-2026-0693 (GC). The audit checks
+versions independently of enabled features. The host uses async and
+Cranelift and continues to exclude Winch and WASI.
+
+https://github.com/hyperpolymath/wasmex/pull/2[Wasmex PR 2] pins
+`=51.0.2` and replaces the yanked `serde`, `serde_core` and `serde_derive`
+1.0.229 packages with 1.0.230. The demo locks the merged fork at
+`15447b998a1ddc2e516917767b2b1e05862cb92b`. No host features or audit exceptions changed.
+
+With the same advisory database, cargo-audit 0.23.0 reported three
+vulnerabilities and three yanked packages before this update, and none
+after it. The dependency tree retained Cranelift and excluded WASI and
+Winch. The https://github.com/bytecodealliance/wasmtime/releases/tag/v51.0.1[51.0.1]
+and https://github.com/bytecodealliance/wasmtime/releases/tag/v51.0.2[51.0.2]
+release notes describe upstream fixes. Runtime correspondence remains an
+assumption (SEC-1-TCB). Earlier test receipts apply to their recorded pins.
