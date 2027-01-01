@@ -13,3 +13,6 @@ crate-type = ["cdylib"]
 [dependencies]
 snif-abi   = { path = "../snif-abi" }
 snif-logic = { path = "../snif-logic" }
+
+[lints]
+workspace = true

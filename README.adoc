@@ -96,13 +96,11 @@ hot loop the ~29 µs floor dominates (batch such calls).
 
 == Key result
 
-*Formal verification:* 10 proofs machine-checked and CI-gated (`just proof-check-all`) — 6 Idris2
-ABI proofs (incl. the buffer-guest ABI), 1 Idris2 core-types proof, 1 Lean4 API proof, and 2 Agda
-proofs: the `SnifVerdict` echo×epistemic safety bridge (crash-isolation dichotomy, non-forgery,
-restricted deniability) *and* `SnifIsolation` / *SEC-1* — the operational crash-isolation theorem
-(host survives every outcome; deniability re-derived over the run; a 6-origin trap taxonomy),
-proven-modulo-an-explicit-runtime-TCB. *The ABI/verdict proofs verify a logical model of the
-interface; SEC-1 adds the operational layer modulo that TCB* — see <<honesty>>.
+*Formal verification:* `just proof-check-all` checks the Idris2 interface
+models, Lean API facts, and the Agda verdict and isolation theorems.
+The isolation result assumes a faithful runtime. `just abi-conformance`
+separately compares the compiled guest signatures against the models.
+See <<honesty>> and the link:docs/architecture/THREAT-MODEL.adoc[threat model].
 The Rust logic crate is checked by Creusot and by Verus (run locally, not
 yet in CI), and four Kani harnesses on it run in CI. The current ledger,
 with receipts, status tokens and a census, is the "Ledger" section of
@@ -122,7 +120,7 @@ and exercise them through the source-built Wasmex host.
 
 The safety story is *layered*, and the name "Safer" (not "Safe") encodes the top of it:
 
-* *Proven (machine-checked):* the 10 proofs verify a *logical model* — the ABI layout, the
+* *Proven (machine-checked):* the interface proofs cover a *logical model* — the ABI layout, the
   result-type algebra, and the verdict's structural properties (ok⊕trap; a trap yields no value;
   the residue is deniable). A proof guarantees the *model* is internally consistent.
 * *The model↔code gap (NOT proven):* that the model faithfully mirrors the actual Zig/Rust/wasmex
@@ -195,7 +193,7 @@ Requires Zig 0.15+.
 * link:PROOF-STATUS.adoc[Proof status] — what is proven, what is tested, what is trusted.
 * link:CONTRIBUTING.adoc[Contributing]
 * link:SECURITY.md[Security policy]
-* link:CHANGELOG.md[Changelog]
+* link:CHANGELOG.adoc[Changelog]
 * link:docs/whitepapers/academic/snif.pdf[Paper (PDF)]
 
 == License

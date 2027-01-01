@@ -56,15 +56,11 @@ The project's release practice, used for 1.1.0:
 1. Write the changelog entry in `CHANGELOG.adoc` under the new version.
 2. In one pull request, set the release date in three places: the `CHANGELOG.adoc` heading, `date-released` in `CITATION.cff`, and `publication_date` in `.zenodo.json`. Check the JSON parses (for example with `jq`).
 3. The owner reviews and merges. Agents open draft pull requests only and never merge.
-4. Tag the merge commit with an annotated tag and push it:
-   ```bash
-   git tag -a v1.1.0 -m "Release v1.1.0" <merge-commit>
-   git push origin v1.1.0
-   ```
+4. Rebuild the academic PDF before merging the release changes. Check the exact commit with `just release-check "$version" "$commit"` (Bash and jq). The owner signs the reviewed revision with `just release-tag "$version" "$commit"`, verifies it with `git tag --verify "v$version"`, then publishes only that tag with `git push origin "refs/tags/v$version"`.
 5. The tag push runs `.github/workflows/release.yml`, which creates the GitHub release and attaches `docs/whitepapers/academic/snif.pdf`. The workflow has `permissions: read-all` at the top level and grants `contents: write` only to the release job.
 6. The Zenodo record is how the version is cited (`CITATION.cff`, DOI 10.5281/zenodo.19680824).
 
-Caution: `just release-tag` and `just changelog` come from the estate template. They generate and stage `CHANGELOG.md` with git-cliff, but this repository keeps `CHANGELOG.adoc`. Use the manual steps above until the recipes are fixed.
+`just changelog` displays the curated AsciiDoc history. The release helpers do not generate Markdown or commit files. Matching metadata alone does not establish that a release is safe.
 
 ## Containers
 

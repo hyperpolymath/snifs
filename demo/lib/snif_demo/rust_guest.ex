@@ -10,10 +10,9 @@ defmodule SnifDemo.RustGuest do
   `exports/0` whitelist (adds the Buffer ABI). The pool, isolation, no-shared-
   state, and liveness machinery are unchanged.
 
-  The Rust guest is STRICTER than the Zig one in one respect: `checked_add`
-  TRAPS on overflow (the Zig demo wraps with `+%`). Both are valid SNIFs; the
-  Rust one demonstrates verifier-on-by-default making the safe choice the
-  default choice.
+  The Rust and Zig guests both trap on `checked_add` overflow. The Rust
+  build keeps overflow checks enabled and the Zig guest checks the
+  overflow flag explicitly.
 
   ## Buffer ABI
 

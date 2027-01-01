@@ -35,18 +35,18 @@ tags:
 
 ## Census
 
-Denominator: 27 rows, on `main` as of 2026-12-07.
+The 27 rows in `PROOF-STATUS.adoc` include the ABI-7b receipt dated 2027-01-01.
 
 | Token | Rows |
 |---|---|
-| `proven` | 21 |
+| `proven` | 22 |
 | `proven-with-postulates` | 0 |
 | `tested-only` | 2 (ABI-C, GAP-1b) |
 | `argued` | 0 |
-| `open` | 4 (SEC-1-TCB, ABI-6-REF, ABI-7b, RUST-2r) |
+| `open` | 3 (SEC-1-TCB, ABI-6-REF, RUST-2r) |
 | **Total** | **27** |
 
-Receipts for the 21 proven rows: 12 in `R/` (`2026-11-30`), 4 in `R1/` (Rust-1), 1 in `R2/` (Rust-2), 1 in `M/` (MODEL-1r), 2 in `G/` (gates), 1 in `B/` (ABI-6).
+Receipts for the 22 proven rows: 12 in `R/` (`2026-11-30`), 4 in `R1/` (Rust-1), 1 in `R2/` (Rust-2), 1 in `M/` (MODEL-1r), 2 in `G/` (gates), 1 in `B/` (ABI-6) and 1 in `2027-01-01-abi-7b/`.
 
 ## All rows
 
@@ -73,11 +73,11 @@ Receipts for the 21 proven rows: 12 in `R/` (`2026-11-30`), 4 in `R1/` (Rust-1),
 | GATE-1a | the gate comparator `conforms` is exactly the conformance relation | Creusot | proven |
 | GATE-1b | same statement | Verus | proven |
 | ABI-6 | byte-level region contract | Idris2 | proven, conditional on `F32Codec` |
-| ABI-C | spec records agree with compiled Zig exports | gate run | tested-only |
+| ABI-C | spec records agree with compiled Zig and Rust exports | gate run | tested-only |
 | GAP-1b | metamorphic tests of scalar kernels | ExUnit | tested-only |
 | SEC-1-TCB | `wasmtime ⊨ FaithfulRuntime` | Rocq (WasmCert-Coq) | open |
 | ABI-6-REF | `Region.idr` refines the estate guest-region rule | Idris2 | open (half done) |
-| ABI-7b | models for `burble_fft` and both Rust guests | Idris2 | open |
+| ABI-7b | signature lists for `burble_fft` and both Rust guests | Idris2 | proven |
 | RUST-2r | the `GlobalAlloc` bump allocator itself; the wasm32 build | Kani | open |
 
 ## Theory-row grades

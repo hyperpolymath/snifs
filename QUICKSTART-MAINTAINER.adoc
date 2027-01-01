@@ -61,12 +61,31 @@ The container build keys off the repo-root `Containerfile`; the
 
 == Cutting a Release
 
+The owner selects the reviewed commit and release date. Update
+`CHANGELOG.adoc`, `CITATION.cff` and `.zenodo.json` together and rebuild
+the academic PDF before merging the release PR. Verify the host lock and
+release assets against the chosen commit. The release workflow attaches
+the tracked PDF.
+
 [source,bash]
 ----
-just changelog-preview   # preview unreleased changelog entries (no write)
-just changelog           # generate CHANGELOG.md with git-cliff
-just release-tag <version>
+just changelog-preview       # optional git-cliff draft
+just changelog               # display the maintained AsciiDoc history
+just release-check "$version" "$commit"
 ----
+
+The check reads all three files from that commit and requires Bash and jq.
+It checks metadata only. Verify the commit's audit and test runs separately.
+After review, the owner can create and verify a signed local tag.
+
+[source,bash]
+----
+just release-tag "$version" "$commit"
+git tag --verify "v$version"
+----
+
+Only the owner publishes the selected tag with
+`git push origin "refs/tags/v$version"`. This starts the release workflow.
 
 Tags and the Zenodo DOI are how downstream consumers cite a fixed version (see the
 `Citation` block in `README.adoc`).

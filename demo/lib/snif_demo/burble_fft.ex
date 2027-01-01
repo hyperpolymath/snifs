@@ -16,7 +16,7 @@ defmodule SnifDemo.BurbleFFT do
   def ifft(path, spectrum), do: transform(path, "ifft", spectrum)
 
   defp transform(path, fun, values)
-       when is_list(values) and length(values) in 2..(2 * @max_samples) and
+       when is_list(values) and length(values) in 2..(2 * @max_samples)//1 and
               rem(length(values), 2) == 0 do
     n = div(length(values), 2)
 

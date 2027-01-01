@@ -1,0 +1,6 @@
+BurbleFFT: remove the complex-count parameter from the fft record.
+Error: While processing right hand side of fftParameters. When unifying:
+RustDemo: change the still_alive result from I32 to I64.
+Error: While processing right hand side of demoMatchesZig. When unifying:
+RustStandalone: change the still_alive result from I32 to I64.
+Error: While processing right hand side of standaloneMatchesZig. When unifying:

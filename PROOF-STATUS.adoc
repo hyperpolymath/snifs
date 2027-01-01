@@ -33,7 +33,7 @@ Kani covers those values for bounded inputs (KANI-3, KANI-4). Not yet in CI
 by Kani harnesses and 1 by a harness on its arithmetic only; the other 9 are
 `+#[unsafe(no_mangle)]+` attributes with no unsafe operation (RUST-2,
 RUST-2r, #126)
-|APIs, ABIs, engineering invariants |Idris2 |7 Idris2 files. One Lean
+|APIs, ABIs, engineering invariants |Idris2 |11 Idris2 files. One Lean
 file (`+ApiTypes.lean+`) also states engineering facts (TP-2-HOME open)
 |Theory |Agda, rechecked in Rocq and Lean |2 Agda files. No Rocq or Lean
 recheck exists (THY-RECHECK open)
@@ -126,7 +126,7 @@ Zig and Rust guests (`+just abi-conformance+`): every spec has a decoded export 
 the same name and types, every export is specified, no name repeats |gate
 run (`+rust/crates/snif-gates+`) |`+tested-only+` |n/a |n/a
 |`+G/gate-real.txt+` (historical 15-spec run with a planted drift).
-The expanded gate targets 34 signatures across five modules.
+The expanded gate checked 34 signatures across five modules. See `+verification/receipts/2027-01-01-abi-7b/abi.txt+`.
 
 |GATE-1a |`+conforms(m, x)+` in `+snif-gates/src/compare.rs+` returns true
 exactly when model and export names are each unique, every spec is matched
@@ -191,9 +191,10 @@ proved, `+B/idris2.txt+`) |n/a |n/a |`+B/idris2.txt+`
 |ABI-7b |The Rust demo (9 functions) and standalone guest (4) have
 Idris2 signature lists equal to the corresponding Zig signatures, with
 the standalone addition renamed. The gate tests the compiled interfaces.
-The six `+burble_fft+` records specify parameter and result lists only.
-|Idris2 |`+open+` |n/a |n/a |Awaiting receipts for `+ABI/BurbleFFT.idr+`,
-`+ABI/RustDemo.idr+`, `+ABI/RustStandalone.idr+` and the extended Proof Gate
+For the six `+burble_fft+` records the model proves the exact function
+names, parameters and result lists. ABI-C covers the separate comparison
+with linked artifacts. |Idris2 | `+proven+` |n/a |n/a
+|`+verification/receipts/2027-01-01-abi-7b/idris2.txt+` and `+controls.txt+`
 
 |MODEL-1r |`+SnifIsolation.agda+`, `+Model.alloc-failure-traps+`: in a
 `+bufferCall+` (allocator, then kernel, then free), an allocator value the
@@ -253,11 +254,11 @@ Denominator: the 27 rows above.
 [cols="3,1",options="header"]
 |===
 |Status token |Rows
-|`+proven+` |21 (12 with a receipt in `+R/+`, 4 in `+R1/+`, 1 in `+R2/+`, 1 in `+M/+`, 2 in `+G/+`, 1 in `+B/+`)
+|`+proven+` |22 (12 with a receipt in `+R/+`, 4 in `+R1/+`, 1 in `+R2/+`, 1 in `+M/+`, 2 in `+G/+`, 1 in `+B/+`, 1 in `+2027-01-01-abi-7b/+`)
 |`+proven-with-postulates+` |0
 |`+tested-only+` |2 (ABI-C re-run, `+G/gate-real.txt+`)
 |`+argued+` |0
-|`+open+` |4
+|`+open+` |3
 |*Total* |*27*
 |===
 
@@ -649,7 +650,7 @@ a framework today
 
 |ABI-7 |The gate compares `+safe_nif+` (8), `+buffer_abi+` (7),
 `+burble_fft+` (6) and the Rust guests (9 and 4) against their signature
-records |ABI |Idris2 + Rust |See ABI-7b for pending receipts. FFT buffer
+records |ABI |Idris2 + Rust |See the ABI-7b receipts. FFT buffer
 ownership, marshalling and numerical correctness remain unproved.
 
 |GAP-1b |◐ *Behaviour faithfulness — scalar kernels DONE 2026-06-16.*

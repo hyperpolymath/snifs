@@ -4,10 +4,7 @@
 % SNIFs: Safer Native Implemented Functions for the BEAM via WebAssembly Sandboxing
 % Prepared for Zenodo deposit.
 %
-% Revision for 1.1.0 (December 2026), DRAFT. Every claim rests on merged work
-% (all PENDING markers resolved after #128 and #133 merged); the owner reviews
-% before any submission. The committed
-% snif.pdf is the April deposit and is deliberately not regenerated here.
+% Development draft for owner review. The tagged history is unchanged.
 
 \documentclass[11pt,a4paper]{article}
 
@@ -20,7 +17,8 @@
 \usepackage{listings}
 \usepackage{booktabs}
 \usepackage{tabularx}
-\usepackage{hyperref}
+\usepackage[hidelinks]{hyperref}
+\setlength{\emergencystretch}{2em}
 \usepackage[margin=2.5cm]{geometry}
 \usepackage{xcolor}
 \usepackage{enumitem}
@@ -86,7 +84,7 @@
 \author{Jonathan D.A. Jewell\\
         \small The Open University\\
         \small \texttt{j.d.a.jewell@open.ac.uk}}
-\date{April 2026; revised December 2026 (draft for release 1.1.0)}
+\date{April 2026, revised January 2027 (development draft)}
 
 \begin{document}
 \maketitle
@@ -105,7 +103,7 @@ reason\}} tuples before they reach the BEAM scheduler. We provide an empirical
 evaluation across three Zig optimisation modes and five failure categories,
 show the compiled WASM instructions that explain each result, and demonstrate
 integration tests in which the BEAM process survives every trap class (11 in
-the original evaluation; 58 ExUnit tests on the current main branch). We
+the original evaluation; 63 ExUnit tests in the January 2027 run). We
 identify a critical mode invariant---\textit{ReleaseSafe} must be used;
 \textit{ReleaseFast} converts undefined behaviour into silent wrong
 answers---and connect the architecture to the typed-wasm level framework,
@@ -115,12 +113,13 @@ This revision adds a pooled host that re-instantiates the guest on every call
 with a fuel budget, a Rust guest beside the Zig one, a pinned Wasmtime host
 with no WASI, and a proof ledger. The ledger lists every statement with its
 checker and status, with a receipt where the check has been run, and counts them against a fixed denominator: on main, 27
-rows, of which 21 are proven, 2 tested only and 4 open. The isolation theorem
+rows, of which 22 are proven, 2 tested only and 3 open. The isolation theorem
 is proven in Agda \emph{conditional on} a hypothesis that the runtime is
 faithful to the WebAssembly semantics. That Wasmtime satisfies the hypothesis
 is not proven.
 \end{abstract}
 
+\clearpage
 \tableofcontents
 \newpage
 
@@ -163,12 +162,10 @@ This paper makes four contributions, and the December 2026 revision adds a
 fifth (\S\ref{sec:verification}):
 
 \begin{enumerate}
-  \item An architecture (\S\ref{sec:architecture}) in which Zig source is
-        compiled to WebAssembly (\texttt{wasm32-freestanding}), loaded by the
-        \texttt{wasmex} Elixir library (which embeds Wasmtime as an OTP
-        application), and called from Elixir with standard function-call
-        syntax. WASM traps are returned as \texttt{\{:error, reason\}} tuples;
-        the BEAM process remains alive.
+  \item An architecture (\S\ref{sec:architecture}) that runs Zig code
+        compiled for the freestanding WebAssembly target. Elixir calls
+        the module through Wasmex and its Wasmtime host. A guest trap
+        returns an error tuple while the calling BEAM process stays alive.
 
   \item An empirical evaluation (\S\ref{sec:evaluation}) of three Zig
         optimisation modes (\textit{Debug}, \textit{ReleaseSafe},
@@ -293,7 +290,9 @@ process boundary.
 
 \begin{table}[h]
 \centering
-\begin{tabular}{llll}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \toprule
 \textbf{Property} & \textbf{NIF} & \textbf{SNIF} & \textbf{Port} \\
 \midrule
@@ -301,11 +300,11 @@ Crash isolation       & None (VM dies)      & WASM sandbox          & OS process
 On guest fault        & VM terminates       & \texttt{\{:error, trap\}} & Port closes \\
 Supervisor recovery   & Impossible          & Automatic             & Via port supervisor \\
 Call syntax           & Normal              & Normal                & Binary protocol \\
-Data marshalling      & C types via erl\_nif & Numeric direct; binary via \texttt{Wasmex.Memory} & Byte stream \\
+Data marshalling      & C types via erl\_nif & Scalars or copied buffers & Byte stream \\
 Process boundary?     & No                  & No                    & Yes \\
 \bottomrule
-\end{tabular}
-\caption{NIF vs SNIF vs Port: isolation and call model.}
+\end{tabularx}
+\caption{NIF, SNIF and port isolation and call models.}
 \label{tab:comparison}
 \end{table}
 
@@ -391,12 +390,11 @@ reports a guest that did not meet it.
 
 \subsection{Experimental setup}
 
-The tables in this section are from the original evaluation (April 2026). CI
-now runs the same suite on every change on x86-64 and aarch64, with Zig
-0.15.1, OTP 28.3 and Elixir 1.19.4 against the pinned host described in
-\S\ref{sec:architecture}. On main that suite is 58 ExUnit tests, all passing
-(receipt \texttt{verification/receipts/2026-12-01-zig-region/full-suite.txt}, taken with an earlier pin, Wasmtime 51.0.0; it is not evidence about 51.0.2).
-The original setup was:
+The tables report the original April 2026 evaluation. In January 2027
+the expanded suite passed all 63 ExUnit tests on both x86-64 and aarch64
+Linux with Zig 0.15.1, OTP 28.3 and Elixir 1.19.4. The host used
+Wasmtime 51.0.2. The repository records both runs under
+\path{verification/receipts/2027-01-01-abi-7b/}. The original setup was:
 
 \begin{itemize}
   \item \textbf{Platform:} Fedora Linux 43, x86-64
@@ -607,9 +605,8 @@ Under \textit{ReleaseSafe}, every Zig safety violation (OOB, overflow,
 divide-by-zero, \texttt{unreachable}, \texttt{@panic}) produces a WASM
 \texttt{unreachable} instruction---either directly or via a panic handler
 that terminates with one (Table~\ref{tab:disasm}). The WASM specification
-requires that reaching \texttt{unreachable} raises a trap. Wasmtime catches
-it and returns \texttt{\{:error, reason\}} through \texttt{wasmex}'s
-\texttt{Wasmex.call\_function/3}. The \texttt{wasmex} GenServer remains
+requires a trap when execution reaches this instruction. Wasmtime reports
+it to Wasmex. The call returns an error tuple. The Wasmex GenServer remains
 alive; the calling process receives the error tuple. The BEAM scheduler is
 not involved in Unix signal delivery and is not interrupted.
 
@@ -699,8 +696,8 @@ reporting percentages.
 
 \subsection{Census on main}
 
-On the main branch the ledger has 27 rows: 21 proven, 2 tested only, 0
-argued and 4 open (Table~\ref{tab:census}). The three theory rows (DOM-1,
+On the main branch the ledger has 27 rows: 22 proven, 2 tested only, 0
+argued and 3 open (Table~\ref{tab:census}). The three theory rows (DOM-1,
 SEC-1, MODEL-1r) are checked in Agda; none has a Rocq or Lean recheck yet.
 Three proven rows are bounded model checks that hold up to stated sizes
 (KANI-3, KANI-4, RUST-2). KANI-1 and KANI-2 are Kani checks over every value
@@ -709,7 +706,10 @@ deductive proofs.
 
 \begin{table}[h]
 \centering
-\begin{tabularx}{\textwidth}{lXll}
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}Xll@{}}
 \toprule
 \textbf{Row} & \textbf{Statement (paraphrase)} & \textbf{Checker} & \textbf{Status} \\
 \midrule
@@ -741,10 +741,10 @@ GAP-1b & Metamorphic tests of the scalar kernels & ExUnit & tested only \\
 SEC-1-TCB & Wasmtime satisfies \texttt{FaithfulRuntime} & Rocq & open \\
 ABI-6-REF & ABI-6 refines the estate's abstract guest-region rule &
   Idris2 / Agda & open \\
-ABI-7b & Records for the FFT guest and both Rust guests & Idris2 & open \\
+ABI-7b & FFT and Rust guest signature lists & Idris2 & proven \\
 RUST-2r & The bump allocator itself and the wasm32 build & Kani & open \\
 \midrule
-\multicolumn{3}{l}{\textbf{Total}: 27 rows} & 21 / 2 / 4 \\
+\multicolumn{3}{l}{\textbf{Total}: 27 rows} & 22 / 2 / 3 \\
 \bottomrule
 \end{tabularx}
 \caption{The proof ledger on main (proven / tested only / open).}
@@ -831,8 +831,8 @@ and zero-copy binaries are out of scope by design. The array path copies
 into and out of guest memory, and its contract is ABI-6 (\S\ref{sec:abi6}).
 
 \paragraph{Open proof obligations.}
-Four rows are open on main (Table~\ref{tab:census}): SEC-1-TCB, ABI-6-REF,
-ABI-7b and RUST-2r. The most consequential
+Three rows are open (Table~\ref{tab:census}): SEC-1-TCB, ABI-6-REF
+and RUST-2r. The most consequential
 are SEC-1-TCB, which would discharge the runtime hypothesis, and the
 read/write half of the ABI-6 refinement. The Kani results for the Rust guest (the
 unsafe sites and the f32 fold) are bounded; its Creusot and Verus contract
@@ -846,11 +846,10 @@ checks, and Zig NIF implementations that lack explicit guards at the SNIF
 boundary, could be detected before compilation.
 
 \paragraph{Idris2 ABI formalisation.}
-The Idris2 ABI layer is no longer a sketch: the export records and their
-well-formedness are proven (ABI-1--5, ABI-7a), and a test compares them with
-the compiled guests (ABI-C). The Zig and Rust code is still written by hand
-against those records rather than derived from them.
-
+Idris2 checks the ABI records, including the FFT and Rust guest
+signatures (ABI-1--5, ABI-7a, ABI-7b). A separate test compares all
+34 functions across five compiled modules with those records (ABI-C).
+It does not prove correct lowering, ownership or numerical behaviour.
 \paragraph{WASI target.}
 Our WASM modules use \texttt{wasm32-freestanding}. The WASI target provides a
 richer system interface (I/O, clock, environment) at the cost of slightly more
@@ -888,7 +887,7 @@ explicit \texttt{unreachable}, \texttt{@panic}, integer overflow, and
 divide-by-zero---produces a catchable \texttt{\{:error, reason\}} tuple in
 Elixir under \textit{ReleaseSafe} compilation. The BEAM process remains alive
 after every trap. 11 integration tests confirmed this end-to-end on OTP 28 in
-the original evaluation; the suite on main is now 58 tests, run on x86-64 and
+the original evaluation; the expanded suite has 63 tests, run on x86-64 and
 aarch64.
 
 The critical invariant is compilation mode: \textit{ReleaseSafe} converts all

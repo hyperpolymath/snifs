@@ -93,7 +93,7 @@ defmodule BurbleFFTTest do
 
   test "the FFT bounds trap is isolated and the next transform succeeds" do
     assert {:error, :crash_isolated, reason: _} = BurbleFFT.test_crash_isolation(@wasm)
-    assert {:ok, [1.0, 0.0]} = BurbleFFT.fft(@wasm, [1, 0])
+    assert {:ok, [1.0, +0.0]} = BurbleFFT.fft(@wasm, [1, 0])
   end
 
   test "a different guest cannot pass as an isolated FFT crash" do
