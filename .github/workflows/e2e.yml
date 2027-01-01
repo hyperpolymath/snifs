@@ -49,9 +49,11 @@ jobs:
         include:
           - arch: x86_64
             runner: ubuntu-24.04
+            just_sha256: fa2a8ec1015d9df5330941ade12437488fc40d33f9c9f8cd4eb70a26de11b639
             audit_sha256: b77993532b253fcbf550996d7716465ec3d734d4e74e7f87bfb65a19add0fb59
           - arch: aarch64
             runner: ubuntu-24.04-arm
+            just_sha256: c8c1d656e9f47569ec1ae2bf8779af2621cdeea6bbbba3b0cacd64f951d25e2b
             audit_sha256: 00eff3158429b9629abe8748e971f29f99ee53d4cff54a25072cbb15167bdda8
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 40
@@ -64,10 +66,18 @@ jobs:
         with:
           version: 0.15.1
 
-      - name: Install just
+      - name: Install just 1.56.0
+        env:
+          ARCH: ${{ matrix.arch }}
+          JUST_SHA256: ${{ matrix.just_sha256 }}
         run: |
-          curl --proto '=https' --tlsv1.2 -sSf https://just.systems/install.sh \
-            | bash -s -- --to /usr/local/bin
+          archive="just-1.56.0-${ARCH}-unknown-linux-musl.tar.gz"
+          mkdir -p "$RUNNER_TEMP/just-bin"
+          curl --proto '=https' --proto-redir '=https' --retry 3 -fsSLo "$RUNNER_TEMP/just.tgz" \
+            "https://github.com/casey/just/releases/download/1.56.0/$archive"
+          echo "$JUST_SHA256  $RUNNER_TEMP/just.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/just.tgz" -C "$RUNNER_TEMP/just-bin" just
+          echo "$RUNNER_TEMP/just-bin" >> "$GITHUB_PATH"
 
       - name: Build wasm artifacts (both modes, from source)
         run: just build-wasm
