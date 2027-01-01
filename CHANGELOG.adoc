@@ -8,6 +8,12 @@ https://semver.org/spec/v2.0.0.html[Semantic Versioning].
 
 === [Unreleased]
 
+==== Host security
+
+* Pin the no-WASI host to Wasmtime 51.0.2 for RUSTSEC-2026-0691,
+  RUSTSEC-2026-0692 and RUSTSEC-2026-0693. Replace the three yanked
+  Serde 1.0.229 packages with 1.0.230. See ADR 0006.
+
 ==== Changes for 2.0
 
 * `just abi-conformance` rebuilds all four supported guest artifacts and

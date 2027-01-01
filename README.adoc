@@ -25,7 +25,8 @@ A normal NIF runs native code *inside* the VM's address space, so any fault in i
 (out-of-bounds access, overflow, `@panic`, …) kills the entire BEAM VM. A SNIF keeps
 the NIF's *interface* (you call a native-implemented function and get a value) but
 changes its *implementation*: the guest is compiled to WebAssembly (Zig and Rust today)
-and run in a `wasmtime` sandbox via `wasmex`, so a guest fault becomes a catchable
+and run in a Wasmtime 51.0.2 sandbox via the no-WASI `wasmex` fork (ADR 0006),
+so a guest fault becomes a catchable
 `{:error, reason}` tuple and the calling BEAM process survives.
 
 It is a like-for-like replacement for the dominant kind of NIF — *pure native computation
