@@ -10,8 +10,8 @@ workflows:
         - 'github/codeql-action@536ab0cf61cdc964bbc218ac93b5274e7c297b2c'
     '.github/workflows/dogfood-gate.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
-        - 'hyperpolymath/deed-ecosystem@4ff521ae48bac639c8258fd4da1b73101988e1f1'
-        - 'hyperpolymath/k9-ecosystem@4dddc3999d56caad60cc78d7dd8629d4dd824cae'
+        - 'hyperpolymath/deed-ecosystem@f7854f338f29d4e2996ea667f178259d9a1d56a7'
+        - 'hyperpolymath/k9-ecosystem@cd18142066bc05ca4e13b6e3441599689187c108'
     '.github/workflows/e2e.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124'
@@ -21,7 +21,7 @@ workflows:
     '.github/workflows/hypatia-scan.yml':
         - 'metadatastician/standards@64a9d9e8e0aa53388f097aa442235fbf291fef61'
     '.github/workflows/instant-sync.yml':
-        - 'peter-evans/repository-dispatch@28959ce8df70de7be546dd1250a005dd32156697'
+        - 'peter-evans/repository-dispatch@3f40440ec41d4ddbb8d5547227de8c83cd0ca85d'
     '.github/workflows/label-triage.yml': []
     '.github/workflows/labels.yml': []
     '.github/workflows/mirror.yml':
@@ -39,7 +39,7 @@ workflows:
         - 'hyperpolymath/smtp-notify-action@e384daf6167a7a7567642d6a62060106244d2413'
     '.github/workflows/release.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
-        - 'softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3'
+        - 'softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5'
     '.github/workflows/rhodibot.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
     '.github/workflows/rust-guest-verify.yml':
@@ -116,14 +116,14 @@ dependencies:
         commit: 'sha1-abea47f85e598557f500fa1fd2ab7464fcb39406'
         owner_id: 1006268
         repo_id: 212984112
-    'hyperpolymath/deed-ecosystem@4ff521ae48bac639c8258fd4da1b73101988e1f1':
+    'hyperpolymath/deed-ecosystem@f7854f338f29d4e2996ea667f178259d9a1d56a7':
         ref: 'main'
-        commit: 'sha1-4ff521ae48bac639c8258fd4da1b73101988e1f1'
+        commit: 'sha1-f7854f338f29d4e2996ea667f178259d9a1d56a7'
         owner_id: 6759885
         repo_id: 1275649586
-    'hyperpolymath/k9-ecosystem@4dddc3999d56caad60cc78d7dd8629d4dd824cae':
+    'hyperpolymath/k9-ecosystem@cd18142066bc05ca4e13b6e3441599689187c108':
         ref: 'main'
-        commit: 'sha1-4dddc3999d56caad60cc78d7dd8629d4dd824cae'
+        commit: 'sha1-cd18142066bc05ca4e13b6e3441599689187c108'
         owner_id: 6759885
         repo_id: 1275650185
     'hyperpolymath/smtp-notify-action@e384daf6167a7a7567642d6a62060106244d2413':
@@ -167,13 +167,13 @@ dependencies:
         commit: 'sha1-0c5077e51419868618aeaa5fe8019c62421857d6'
         owner_id: 108928776
         repo_id: 512644635
-    'peter-evans/repository-dispatch@28959ce8df70de7be546dd1250a005dd32156697':
-        ref: 'v4.0.1'
-        commit: 'sha1-28959ce8df70de7be546dd1250a005dd32156697'
+    'peter-evans/repository-dispatch@3f40440ec41d4ddbb8d5547227de8c83cd0ca85d':
+        ref: 'v4.0.2'
+        commit: 'sha1-3f40440ec41d4ddbb8d5547227de8c83cd0ca85d'
         owner_id: 18365890
         repo_id: 220359305
-    'softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3':
-        ref: 'v3.1.0'
-        commit: 'sha1-b8fc24e13ab96efed5a0dd7ec0e96411a26065e3'
+    'softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5':
+        ref: 'v3.1.1'
+        commit: 'sha1-4b16ca36ffa01f3b44351ceb81325d21f48602d5'
         owner_id: 2242
         repo_id: 204253808
